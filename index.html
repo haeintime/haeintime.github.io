@@ -346,7 +346,7 @@
     .tl-title{margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:#12263A;letter-spacing:-.02em;word-break:keep-all}
     .tl-desc{margin:3px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all}
 
-    /* ───────── 02 교육 타임블럭 (빈 시간 확인 전용 · NH농협손보 블루/화이트) ───────── */
+    /* ───────── 02 교육 타임블럭 (교육 가능 시간 안내 · NH농협손보 블루/화이트) ───────── */
     .edu-topic{margin:7px 0 0;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--blue-deep);letter-spacing:-.02em;display:flex;align-items:center;gap:7px;word-break:keep-all}
     .edu-topic::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--yellow);flex:none}
     .edu-board{
@@ -380,7 +380,6 @@
     .tb-lg-closed b{color:#64748B}
     .tb-lg-holiday i{background:#D9383A;box-shadow:0 0 0 2px rgba(217,56,58,.14)}
     .tb-lg-holiday b{color:#C0262B}
-    .tb-purpose{margin-left:auto;padding:2px 8px;border-radius:999px;background:#F0F6FC;border:1px solid #DCE6F0;font-size:10px;font-weight:800;color:#4C6B8A;letter-spacing:-.01em;white-space:nowrap}
     .cal-dow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 4px}
     .cal-dow span{display:grid;place-items:center;min-height:22px;border-radius:8px;background:var(--sky-soft);border:1px solid #D6E7F8;font-size:12px;font-weight:800;line-height:1;color:var(--blue-deep)}
     .cal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 5px}
@@ -916,7 +915,7 @@
       </div>
     </section>
 
-    <!-- ══════════ 02 교육일정 문의 — 빈 시간 확인 전용 타임블럭 (예약 기능 없음) ══════════ -->
+    <!-- ══════════ 02 교육일정 문의 — 교육 가능 시간 타임블럭 (예약 기능 없음) ══════════ -->
     <section class="section" id="education" aria-labelledby="education-title">
       <div class="sec-head">
         <p class="eyebrow">02 · Education</p>
@@ -924,7 +923,7 @@
         <p class="sec-lead edu-topic">이달의 주력상품·영업전략</p>
       </div>
 
-      <!-- 빈 시간 확인 전용 월간 달력 · 오직 '가능/일부/마감' 상태만 표시 (일정 제목·대리점 이름 없음)
+      <!-- 교육 가능 시간 월간 달력 · 오직 '가능/일부/마감' 상태만 표시 (일정 제목·대리점 이름 없음)
            데이터(CONFIG.BUSY_EVENTS)와 90분 이동 버퍼 계산은 아래 스크립트에서 처리합니다. -->
       <div class="edu-board">
         <div class="cal-head">
@@ -937,7 +936,6 @@
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.6a1 1 0 0 1 1.6-.8l9.2 7.2a1 1 0 0 1 0 1.6l-9.2 7.2a1 1 0 0 1-1.6-.8V4.6Z"/></svg>
             </button>
           </div>
-          <span class="tb-purpose">빈 시간 확인 전용</span>
         </div>
 
         <div class="tb-legend">
@@ -1263,7 +1261,7 @@
     });
   });
 
-  /* 2) 교육 타임블럭 — 빈 시간 확인 전용 (예약 기능 없음) ─────────
+  /* 2) 교육 타임블럭 — 교육 가능 시간 안내 (예약 기능 없음) ─────────
      · 표시는 오직 '가능'(파랑) / '마감'(회색) 두 상태뿐.
        개인 일정 제목·대리점 이름은 어떤 경우에도 표시하지 않습니다.
      · 이동 버퍼 규칙 (TRAVEL_BUFFER_MIN = 90분):
