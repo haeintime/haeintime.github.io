@@ -78,6 +78,11 @@
       OG_IMAGE: "https://haeintime.github.io/og-image-v3.jpg",
       REGION: "충청권(충남전지역)",
       NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj",
+      /* ⑥ REVIEWS — 현장 한 줄 후기. 사진 없이 텍스트만 카드로 표시합니다.
+         · 빈 배열 [] 이면 "첫 번째 현장 후기를 기다리고 있습니다." 빈 상태 카드가 보입니다.
+         · 항목 예) { text: "어려운 약관을 3줄로 정리해 주셔서 바로 써먹었어요!", who: "지역 · 소속" }
+         · who 는 선택 — 생략하면 후기 글만 표시됩니다. */
+      REVIEWS: [],
       /* ⑥ BUSY_EVENTS — 교육 불가 일정. 제목 없이 날짜·시각만 넣습니다.
          예) [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
          · 90분 이동 버퍼: 일정 시작 시각 T 기준 |슬롯 - T| < 90분 → 자동 '마감'
@@ -305,7 +310,7 @@
     .sec-title{margin:7px 0 0;font-size:24px;font-weight:800;line-height:1.3;color:var(--blue);letter-spacing:-.025em;word-break:keep-all}
     .sec-lead{margin:7px 0 0;font-size:14px;font-weight:500;line-height:1.62;color:#40556B;word-break:keep-all}
 
-    /* ───────── 02 경력 및 전문성 ───────── */
+    /* ───────── 03 경력 및 전문성 ───────── */
     .panel{
       padding:17px 16px 15px;background:#FFFFFF;border:1px solid var(--line);border-radius:20px;
       box-shadow:0 10px 26px rgba(0,94,184,.06);
@@ -436,7 +441,7 @@
     }
     .guide b{font-weight:800;color:var(--blue-deep)}
 
-    /* ───────── 03 신입·경력 매니저 입사 문의 ───────── */
+    /* ───────── 04 신입·경력 매니저 입사 문의 ───────── */
     .recruit-cards{display:grid;gap:10px;margin-top:2px}
     .rcard{
       position:relative;padding:15px 15px 14px;border-radius:17px;border:1px solid var(--line);background:#FFFFFF;overflow:hidden;
@@ -469,6 +474,84 @@
       font-size:12.5px;font-weight:600;line-height:1.6;color:#33485E;word-break:keep-all;
     }
     .notice svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--blue)}
+
+    /* ───────── 02 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ───────── */
+    .rv-empty{
+      position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
+      padding:26px 18px 24px;border:1px solid var(--line);border-radius:20px;overflow:hidden;
+      background:linear-gradient(180deg,#F5FAFF 0%,#FFFFFF 58%);
+      box-shadow:0 10px 26px rgba(0,94,184,.08);
+    }
+    .rv-empty::after{content:"";position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(214,233,251,.85) 0,rgba(214,233,251,0) 70%)}
+    .rv-empty-star{position:relative;z-index:1;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+      background:#FFF8E1;border:1px solid #F4D788;color:#FDB913}
+    .rv-empty-star svg{width:24px;height:24px}
+    .rv-empty-title{position:relative;z-index:1;margin:13px 0 0;font-size:16px;font-weight:800;line-height:1.45;letter-spacing:-.025em;color:#12263A;word-break:keep-all}
+    .rv-empty-sub{position:relative;z-index:1;margin:6px 0 0;font-size:12.5px;font-weight:500;line-height:1.6;color:var(--muted);word-break:keep-all}
+    .rv-rail{
+      display:flex;gap:10px;margin:0;padding:2px 0 4px;list-style:none;
+      overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
+      -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    }
+    .rv-rail::-webkit-scrollbar{display:none}
+    .rv-card{
+      position:relative;flex:0 0 84%;min-width:0;scroll-snap-align:start;
+      display:flex;flex-direction:column;padding:15px 15px 14px;
+      background:linear-gradient(180deg,#F5FAFF 0%,#FFFFFF 52%);
+      border:1px solid var(--line);border-radius:20px;
+      box-shadow:0 10px 26px rgba(0,94,184,.08);overflow:hidden;
+    }
+    .rv-card::after{content:"";position:absolute;right:-30px;top:-30px;width:96px;height:96px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(214,233,251,.75) 0,rgba(214,233,251,0) 70%)}
+    .rv-body{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-width:0}
+    .rv-stars{display:flex;align-items:center;gap:2px;margin:0;color:#FDB913}
+    .rv-stars svg{width:15px;height:15px;flex:none}
+    .rv-quote{margin:8px 0 0;padding:0;border:0;font-size:15.5px;font-weight:700;line-height:1.66;letter-spacing:-.025em;color:#14283E;word-break:keep-all}
+    .rv-quote::before{content:"\201C";color:var(--blue);font-weight:800}
+    .rv-quote::after{content:"\201D";color:var(--blue);font-weight:800}
+    .rv-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:12px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:#40556B;word-break:keep-all}
+    .rv-city{flex:none;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue-deep);font-size:10.5px;font-weight:800;line-height:1.4}
+    .rv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 0}
+    .rv-dots{display:inline-flex;align-items:center;gap:5px}
+    .rv-dot{display:block;width:6px;height:6px;border-radius:50%;background:#C8D9EB;transition:width .2s ease,background .2s ease}
+    .rv-dot.is-on{width:16px;border-radius:999px;background:var(--blue)}
+    .rv-swipe{font-size:10.5px;font-weight:700;line-height:1.4;letter-spacing:-.01em;color:#6D8399;white-space:nowrap}
+    .rv-cta{margin-top:12px}
+    .rv-cta svg{width:19px;height:19px}
+
+    /* 후기 작성 시트 (문자 앱으로 전달) */
+    .rv-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+    .rv-modal[hidden]{display:none}
+    .rv-modal-dim{position:absolute;inset:0;background:rgba(14,36,60,.46);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+    .rv-sheet{
+      position:relative;z-index:1;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;
+      padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));
+      background:#FFFFFF;border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,40,90,.18);
+      animation:rvSheetUp .24s cubic-bezier(.2,.75,.25,1) both;
+    }
+    @keyframes rvSheetUp{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
+    .rv-sheet-grab{width:38px;height:4px;margin:0 auto 12px;border-radius:999px;background:#D6E2EE}
+    .rv-sheet-eyebrow{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--blue)}
+    .rv-sheet-eyebrow::before{content:"";width:12px;height:3px;border-radius:3px;background:#FDB913}
+    .rv-sheet-title{margin:6px 0 0;font-size:20px;font-weight:800;line-height:1.32;letter-spacing:-.03em;color:#12263A;word-break:keep-all}
+    .rv-sheet-lead{margin:6px 0 0;font-size:12.5px;line-height:1.62;color:#40556B;word-break:keep-all}
+    .rv-field{display:block;margin-top:12px}
+    .rv-field span{display:block;margin-bottom:5px;font-size:11.5px;font-weight:800;color:var(--blue-deep);letter-spacing:-.01em}
+    .rv-field textarea,.rv-field input{
+      display:block;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid #CFE0F1;background:#F8FBFE;
+      font:inherit;font-size:14px;line-height:1.55;color:#12263A;letter-spacing:-.02em;outline:none;
+      transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+    }
+    .rv-field textarea{resize:none;min-height:84px}
+    .rv-field textarea::placeholder,.rv-field input::placeholder{color:#93A5B8}
+    .rv-field textarea:focus,.rv-field input:focus{border-color:var(--blue);background:#FFFFFF;box-shadow:0 0 0 3px rgba(0,94,184,.12)}
+    .rv-sheet-send{margin-top:14px}
+    .rv-sheet-close{
+      display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:12px;background:transparent;
+      font:inherit;font-size:13px;font-weight:700;color:#6D8399;cursor:pointer;
+    }
+    .rv-sheet-close:active{background:var(--soft)}
 
     /* ───────── 푸터 고지 ───────── */
     .site-footer{
@@ -713,10 +796,28 @@
       <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 지역</p>
     </section>
 
-    <!-- ══════════ 02 경력 및 전문성 ══════════ -->
+    <!-- ══════════ 02 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ══════════ -->
+    <section class="section" id="reviews" aria-labelledby="reviews-title">
+      <div class="sec-head">
+        <p class="eyebrow">02 · Review</p>
+        <h2 class="sec-title" id="reviews-title">현장 한 줄 후기</h2>
+        <p class="sec-lead">교육 현장에서 전해주신 한 줄 후기를 모아 둡니다.</p>
+      </div>
+
+      <div id="rvArea"></div>
+
+      <div class="cta-single">
+        <button type="button" class="btn btn-outline rv-cta" id="rvOpen" data-goatcounter-click="click-review" aria-haspopup="dialog" aria-controls="rvModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
+          후기 한 줄 남기기
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════════ 03 경력 및 전문성 ══════════ -->
     <section class="section" id="career" aria-labelledby="career-title">
       <div class="sec-head">
-        <p class="eyebrow">02 · Career</p>
+        <p class="eyebrow">03 · Career</p>
         <h2 class="sec-title" id="career-title">경력 및 전문성</h2>
       </div>
 
@@ -738,11 +839,11 @@
       </div>
     </section>
 
-    <!-- ══════════ 03 신입·경력 매니저 입사 문의 ══════════ -->
+    <!-- ══════════ 04 신입·경력 매니저 입사 문의 ══════════ -->
     <div class="band">
       <section class="section" id="recruit" aria-labelledby="recruit-title">
         <div class="sec-head">
-          <p class="eyebrow">03 · Recruit</p>
+          <p class="eyebrow">04 · Recruit</p>
           <h2 class="sec-title" id="recruit-title">신입·경력 매니저 입사 문의</h2>
           <p class="sec-lead">보험 매니저로 함께하실 분을 위한 상담 창구입니다.<br>신입·경력 모두 편하게 문의해 주세요.</p>
         </div>
@@ -825,6 +926,32 @@
       문자 문의
     </a>
   </nav>
+</div>
+
+<!-- ══════════ 후기 작성 시트 (문자 앱으로 전달) ══════════ -->
+<div class="rv-modal" id="rvModal" hidden>
+  <div class="rv-modal-dim" data-rv-close></div>
+  <div class="rv-sheet" role="dialog" aria-modal="true" aria-labelledby="rvSheetTitle" aria-describedby="rvSheetLead">
+    <div class="rv-sheet-grab" aria-hidden="true"></div>
+    <p class="rv-sheet-eyebrow">현장 한 줄 후기</p>
+    <h3 class="rv-sheet-title" id="rvSheetTitle">한 줄만 남겨 주세요</h3>
+    <p class="rv-sheet-lead" id="rvSheetLead">교육 현장에서 느낀 점을 한 줄로 적어 보내주시면 카드로 예쁘게 올려드릴게요.</p>
+
+    <label class="rv-field">
+      <span>한 줄 후기</span>
+      <textarea id="rvText" rows="3" maxlength="80" placeholder="예) 어려운 약관을 딱 3줄로 정리해 주셔서 바로 써먹었어요!"></textarea>
+    </label>
+    <label class="rv-field">
+      <span>지역 · 소속 (선택)</span>
+      <input id="rvWho" type="text" maxlength="30" placeholder="예) 지역 · 소속" autocomplete="off">
+    </label>
+
+    <a class="btn btn-blue rv-sheet-send" id="rvSend" data-cfg="sms" href="sms:01084746778">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
+      문자 앱으로 보내기
+    </a>
+    <button type="button" class="rv-sheet-close" data-rv-close>닫기</button>
+  </div>
 </div>
 
 <!-- 구조화 데이터 (검색용) -->
@@ -1183,6 +1310,125 @@
     targets.forEach(function (el) { io.observe(el); });
   }
 
+})();
+</script>
+
+<!-- 현장 한 줄 후기 렌더러 + 후기 작성 시트 (문자 앱으로 전달) -->
+<script>
+(function () {
+  'use strict';
+
+  var cfg = (typeof CONFIG !== 'undefined') ? CONFIG : {};
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* 1) 후기 카드 렌더 — CONFIG.REVIEWS 배열이 비어 있으면 빈 상태 카드,
+        항목이 있으면 사진 없는 한 줄 텍스트 카드로 자동 전환.
+        항목 예) { text: "한 줄 후기", who: "지역 · 소속" }  (who 는 선택) */
+  var rvArea = document.getElementById('rvArea');
+  var reviews = (cfg.REVIEWS && Array.isArray(cfg.REVIEWS)) ? cfg.REVIEWS.filter(function (r) { return r && String(r.text || '').trim(); }) : [];
+  var STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>';
+
+  function syncDots(rail) {
+    var dots = Array.prototype.slice.call(document.querySelectorAll('#rvArea .rv-dot'));
+    if (!rail || !dots.length) return;
+    var max = rail.scrollWidth - rail.clientWidth;
+    var idx = max > 0 ? Math.round(rail.scrollLeft / max * (dots.length - 1)) : 0;
+    dots.forEach(function (d, i) { d.classList.toggle('is-on', i === idx); });
+  }
+
+  function renderReviews() {
+    if (!rvArea) return;
+    if (!reviews.length) {
+      rvArea.innerHTML =
+        '<div class="rv-empty">' +
+          '<span class="rv-empty-star" aria-hidden="true">' + STAR + '</span>' +
+          '<p class="rv-empty-title">첫 번째 현장 후기를 기다리고 있습니다.</p>' +
+          '<p class="rv-empty-sub">오늘 교육이 도움이 되셨다면 짧은 한 줄을 남겨 주세요.</p>' +
+        '</div>';
+      return;
+    }
+    var cards = reviews.map(function (r) {
+      var who = String(r.who || '').trim();
+      var whoHtml = '';
+      if (who) {
+        var parts = who.split('·');
+        var city = parts.length > 1 ? parts[0].trim() : '';
+        var rest = parts.length > 1 ? parts.slice(1).join('·').trim() : who;
+        whoHtml = '<p class="rv-who">' + (city ? '<span class="rv-city">' + escHtml(city) + '</span>' : '') + escHtml(rest) + '</p>';
+      }
+      return '<article class="rv-card" role="listitem">' +
+        '<div class="rv-body">' +
+          '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
+          '<blockquote class="rv-quote">' + escHtml(String(r.text).trim()) + '</blockquote>' +
+          whoHtml +
+        '</div>' +
+      '</article>';
+    }).join('');
+    var nav = reviews.length > 1
+      ? '<div class="rv-nav"><span class="rv-dots" aria-hidden="true">' +
+          reviews.map(function (_, i) { return '<i class="rv-dot' + (i === 0 ? ' is-on' : '') + '"></i>'; }).join('') +
+        '</span><span class="rv-swipe">옆으로 넘겨 보세요 →</span></div>'
+      : '';
+    rvArea.innerHTML =
+      '<div class="rv-rail" id="rvRail" role="list" aria-label="현장 한 줄 후기 카드 — 좌우로 넘겨서 볼 수 있습니다">' + cards + '</div>' + nav;
+    var rail = document.getElementById('rvRail');
+    if (rail) {
+      rail.addEventListener('scroll', function () { window.requestAnimationFrame(function () { syncDots(rail); }); }, { passive: true });
+      window.addEventListener('resize', function () { syncDots(rail); });
+      syncDots(rail);
+    }
+  }
+  renderReviews();
+
+  /* 2) 후기 한 줄 남기기 → 작성 시트(문자 앱에 양식 채워 전달) */
+  var modal = document.getElementById('rvModal');
+  var openBtn = document.getElementById('rvOpen');
+  var textEl = document.getElementById('rvText');
+  var whoEl = document.getElementById('rvWho');
+  var sendEl = document.getElementById('rvSend');
+  if (!modal || !openBtn) return;
+
+  var digits = String(cfg.PHONE || '').replace(/[^0-9]/g, '');
+
+  function buildBody() {
+    var t = textEl ? textEl.value.trim() : '';
+    var w = whoEl ? whoEl.value.trim() : '';
+    var lines = ['[현장 한 줄 후기]'];
+    if (w) lines.push('지역·소속 : ' + w);
+    lines.push('후기 : ' + t);
+    return lines.join('\n');
+  }
+  function syncSend() {
+    if (!sendEl) return;
+    sendEl.setAttribute('href', digits ? 'sms:' + digits + '?body=' + encodeURIComponent(buildBody()) : '#');
+  }
+  function openSheet() {
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    syncSend();
+    window.setTimeout(function () { if (textEl) textEl.focus(); }, 60);
+  }
+  function closeSheet() {
+    modal.hidden = true;
+    document.documentElement.style.overflow = '';
+    openBtn.focus();
+  }
+  openBtn.addEventListener('click', openSheet);
+  modal.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-rv-close]')) closeSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeSheet();
+  });
+  if (textEl) textEl.addEventListener('input', syncSend);
+  if (whoEl) whoEl.addEventListener('input', syncSend);
+  syncSend();
 })();
 </script>
 
