@@ -80,10 +80,11 @@
       NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj",
       /* ⑥ REVIEWS — 현장 한 줄 후기. 사진 없이 텍스트만 카드로 표시합니다.
          · REVIEWS_API_URL: Google Apps Script 웹앱 주소(…/exec). 비어 있으면 아래 REVIEWS 배열만 표시.
-         · 페이지 로드 시 이 주소에서 GET → 공개 후기 [{ ts, region, text }] 를 받아 실시간 카드로 표시.
+         · 페이지 로드 시 이 주소에서 GET → 공개 후기 [{ ts, region, text, author }] 를 받아 실시간 카드로 표시.
+         · author는 서버에서 가운데를 가린 값(예: "김*인")만 내려옵니다. 원본 성함·연락처 뒷 4자리는 받지 않습니다.
          · 등록하기 → POST { region, text, name, phone4 } → 구글 시트에 저장 후 바로 공개(카드 맨 앞에 추가).
          · 빈 배열 [] 이면 "첫 번째 현장 후기를 기다리고 있습니다." 빈 상태 카드가 보입니다.
-         · 항목 예) { ts: "2026-12-23T20:45:00+09:00", region: "천안", text: "어려운 약관을 3줄로 정리해 주셔서 바로 써먹었어요!" } */
+         · 항목 예) { ts: "2026-12-23T20:45:00+09:00", region: "천안", text: "어려운 약관을 3줄로 정리해 주셔서 바로 써먹었어요!", author: "김*인" } */
       REVIEWS_API_URL: "https://script.google.com/macros/s/AKfycbxeHmpif3ikHkTWnq61C5ykfxBksIEmf43fUH2wtSnD6jJepiDMNEDjJfN-e-1udLek/exec",
       REVIEWS: [],
       /* ⑥ BUSY_EVENTS — 교육 불가 일정. 제목 없이 날짜·시각만 넣습니다.
@@ -536,6 +537,7 @@
     .rv-quote::after{content:"\201D";color:var(--blue);font-weight:800}
     .rv-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:12px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:#40556B;word-break:keep-all}
     .rv-city{flex:none;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue-deep);font-size:10.5px;font-weight:800;line-height:1.4}
+    .rv-author{font-weight:800;color:#1E3A56}
     .rv-date{font-size:11px;font-weight:600;color:#6D8399}
     .rv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 0}
     .rv-dots{display:inline-flex;align-items:center;gap:5px}
@@ -1097,7 +1099,7 @@
           <input id="rvPhone4" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="0000" autocomplete="off">
         </label>
       </div>
-      <p class="rv-privacy">성함·연락처 뒷 4자리는 본인 확인용으로 시트에만 보관되며, 화면에 공개되지 않습니다.</p>
+      <p class="rv-privacy">성함은 '김*인'처럼 가운데를 가려 표시되며, 연락처 뒷 4자리는 공개되지 않습니다.</p>
     </div>
     <div class="rv-field">
       <span id="rvRegionLabel">지역 (선택)</span>
@@ -1573,7 +1575,8 @@
     return '';
   }
 
-  /* 공개 후기 항목 정리 — 공개 필드(ts, region, text)만 다룹니다. */
+  /* 공개 후기 항목 정리 — 공개 필드(ts, region, text, author)만 다룹니다.
+     author는 서버가 가운데를 가린 값(예: "김*인")이며 원본 성함이 아닙니다. */
   function publicItem(r) {
     if (!r) return null;
     var text = String(r.text == null ? '' : r.text).trim();
@@ -1581,8 +1584,18 @@
     return {
       ts: String(r.ts == null ? '' : r.ts).trim(),
       region: String(r.region == null ? '' : r.region).trim(),
-      text: text
+      text: text,
+      author: String(r.author == null ? '' : r.author).trim()
     };
+  }
+
+  /* 카드 하단 메타: 지역 · 성함(가운데 가림) · 작성일 — 값이 있는 항목만 '·'로 연결 */
+  function reviewMetaHtml(r, dateTxt) {
+    var parts = [];
+    if (r.region) parts.push('<span class="rv-city">' + escHtml(r.region) + '</span>');
+    if (r.author) parts.push('<span class="rv-author">' + escHtml(r.author) + '</span>');
+    if (dateTxt) parts.push('<span class="rv-date">' + escHtml(dateTxt) + '</span>');
+    return parts.join('<span class="rv-all-dot" aria-hidden="true">·</span>');
   }
 
   /* 1) 후기 카드 렌더 — reviews 가 비어 있으면 빈 상태 카드,
@@ -1632,10 +1645,7 @@
     rvAllList.setAttribute('role', 'list');
     rvAllList.innerHTML = shown.map(function (r) {
       var dateTxt = fmtDate(r.ts);
-      var meta = '';
-      if (r.region) meta += '<span class="rv-city">' + escHtml(r.region) + '</span>';
-      if (r.region && dateTxt) meta += '<span class="rv-all-dot" aria-hidden="true">·</span>';
-      if (dateTxt) meta += '<span class="rv-date">' + escHtml(dateTxt) + '</span>';
+      var meta = reviewMetaHtml(r, dateTxt);
       return '<article class="rv-all-item" role="listitem">' +
         '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
         '<blockquote class="rv-all-quote">' + escHtml(r.text) + '</blockquote>' +
@@ -1690,9 +1700,7 @@
     }
     var cards = reviews.map(function (r) {
       var dateTxt = fmtDate(r.ts);
-      var meta = '';
-      if (r.region) meta += '<span class="rv-city">' + escHtml(r.region) + '</span>';
-      if (dateTxt) meta += '<span class="rv-date">' + escHtml(dateTxt) + '</span>';
+      var meta = reviewMetaHtml(r, dateTxt);
       return '<article class="rv-card" role="listitem">' +
         '<div class="rv-body">' +
           '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
@@ -1883,11 +1891,13 @@
           showError((data && data.message) ? String(data.message) : '등록에 실패했어요. 잠시 후 다시 시도해 주세요.');
           return;
         }
-        /* 응답·화면에는 공개 필드(ts, region, text)만 사용합니다. (성함·연락처 뒷 4자리는 DOM에 남기지 않음) */
+        /* 응답·화면에는 공개 필드(ts, region, text, author)만 사용합니다.
+           author는 서버가 가운데를 가린 값(예: "김*인")이며, 사용자가 입력한 원본 성함은 DOM에 넣지 않습니다. */
         var added = publicItem({
           ts: (data.item && data.item.ts) || '',
           region: (data.item && data.item.region != null) ? data.item.region : region,
-          text: (data.item && data.item.text != null) ? data.item.text : text
+          text: (data.item && data.item.text != null) ? data.item.text : text,
+          author: (data.item && data.item.author != null) ? data.item.author : ''
         });
         if (added) {
           reviews.unshift(added);
