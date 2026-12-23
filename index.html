@@ -425,14 +425,11 @@
       position:relative;padding:15px 15px 14px;border-radius:17px;border:1px solid var(--line);background:#FFFFFF;overflow:hidden;
     }
     .rcard::after{content:"";position:absolute;right:-26px;top:-26px;width:92px;height:92px;border-radius:50%;pointer-events:none}
-    .rcard-new::after{background:radial-gradient(circle,rgba(214,233,251,.9) 0,rgba(214,233,251,0) 70%)}
-    .rcard-career::after{background:radial-gradient(circle,rgba(255,241,194,.95) 0,rgba(255,241,194,0) 70%)}
+    .rcard-join::after{background:radial-gradient(circle,rgba(214,233,251,.9) 0,rgba(214,233,251,0) 70%)}
     .rcard-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px}
     .rcard-badge{padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.1em}
     .badge-blue{background:var(--blue);color:#FFFFFF}
-    .badge-yellow{background:var(--lemon);color:#7A5310}
     .rcard-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--sky-soft);color:var(--blue);flex:none}
-    .rcard-career .rcard-ico{background:#FFF6D6}
     .rcard-ico svg{width:18px;height:18px}
     .rcard h3{position:relative;z-index:1;margin:9px 0 0;font-size:16.5px;font-weight:800;color:#12263A;letter-spacing:-.025em;line-height:1.35}
     .rcard p{position:relative;z-index:1;margin:5px 0 0;font-size:13px;line-height:1.66;color:var(--ink);word-break:keep-all}
@@ -722,35 +719,20 @@
         </div>
 
         <div class="recruit-cards">
-          <article class="rcard rcard-new">
+          <article class="rcard rcard-join">
             <div class="rcard-top">
-              <span class="rcard-badge badge-blue">NEW</span>
-              <span class="rcard-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7"/><path d="M12 14c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z"/><path d="M12 14c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z"/></svg>
-              </span>
-            </div>
-            <h3>신입 매니저</h3>
-            <p>보험업이 처음이신 분도 기초부터 차근차근 시작할 수 있도록 함께합니다. 궁금한 점은 편하게 문의해 주세요.</p>
-            <ul class="rtags">
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>보험업 첫걸음</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>기초 안내</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>정착 상담</li>
-            </ul>
-          </article>
-
-          <article class="rcard rcard-career">
-            <div class="rcard-top">
-              <span class="rcard-badge badge-yellow">CAREER</span>
+              <span class="rcard-badge badge-blue">NEW · CAREER</span>
               <span class="rcard-ico" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3.5 12.5h17"/></svg>
               </span>
             </div>
-            <h3>경력 매니저</h3>
-            <p>다른 환경에서 경험을 쌓으신 분이라면, 그동안의 경력과 앞으로의 방향을 함께 살펴봅니다.</p>
+            <h3>신입 · 경력 매니저</h3>
+            <p>보험업이 처음이신 분도, 다른 환경에서 경험을 쌓으신 분도 함께합니다. 각자에게 맞는 시작점부터 차근차근 안내해 드립니다.</p>
             <ul class="rtags">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>보험업 첫걸음</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>기초·정착 안내</li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>경력·방향 상담</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>교육 일정 안내</li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>조건 상담</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>조건·교육 안내</li>
             </ul>
           </article>
         </div>
