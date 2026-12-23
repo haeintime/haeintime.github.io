@@ -61,13 +61,16 @@
        ③ CAREER_BEFORE '이전 경력' 문구   예) "손해보험사 부지점장 6년"
        ④ OG_IMAGE      공유 썸네일 이미지  (og:image / twitter:image 주소도 같게)
        ⑤ REGION        활동 지역 문구
+       ⑥ NEWSLETTER_URL '이번 달 소식지 보기' 배너 링크 (NH농협손해보험 GA파트너스 공식 카카오톡 채널)
+                          빈 문자열 "" 로 바꾸면 배너가 자동으로 숨겨집니다.
        ============================================================ */
     const CONFIG = {
       PHONE: "010-8474-6778",
       KAKAO_URL: "https://qr.kakao.com/talk/ULiO2YI8keJalWHNyZbsWhtLfRA-",
       CAREER_BEFORE: "손해보험사 부지점장 6년",
       OG_IMAGE: "https://haeintime.github.io/og-image.jpg?v=2",
-      REGION: "충청권 (천안·아산·청주 등)"
+      REGION: "충청권 (천안·아산·청주 등)",
+      NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj"
     };
   </script>
   <!-- ↑↑↑ ★ 설정 끝 ★ ↑↑↑ -->
@@ -187,6 +190,30 @@
       transition:background .15s ease,border-color .15s ease;
     }
     .quick a:active{background:var(--sky-soft);border-color:var(--blue)}
+
+    /* ───────── 이번 달 소식지 바로가기 배너 ───────── */
+    .newsletter{
+      display:flex;align-items:center;gap:12px;margin:12px 14px 0;padding:13px 14px;
+      border-radius:18px;border:1px solid #CFE4FA;
+      background:linear-gradient(135deg,#F4FAFF 0%,#FFFFFF 55%,#EAF4FD 100%);
+      box-shadow:0 10px 24px rgba(0,94,184,.08);
+      text-decoration:none;
+      transition:border-color .15s ease,box-shadow .15s ease,transform .14s ease;
+    }
+    .newsletter:active{transform:scale(.99);border-color:var(--blue);box-shadow:0 6px 16px rgba(0,94,184,.14)}
+    .nl-ico{
+      flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+      background:var(--blue);color:#FFFFFF;box-shadow:0 6px 14px rgba(0,94,184,.24);
+    }
+    .nl-ico svg{width:21px;height:21px}
+    .nl-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+    .nl-label{font-size:10.5px;font-weight:700;line-height:1.4;color:#4C6B8A;letter-spacing:-.01em;word-break:keep-all}
+    .nl-title{font-size:15.5px;font-weight:800;line-height:1.35;color:var(--blue-deep);letter-spacing:-.025em;word-break:keep-all}
+    .nl-arrow{
+      flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+      background:#FFFFFF;border:1px solid #CFE4FA;color:var(--blue);
+    }
+    .nl-arrow svg{width:15px;height:15px}
 
     /* ───────── 공통 섹션 ───────── */
     .section{padding:34px 18px 0;scroll-margin-top:8px}
@@ -434,6 +461,21 @@
       <a href="#recruit">입사문의</a>
     </nav>
   </section>
+
+  <!-- ══════════ 이번 달 소식지 바로가기 (NH농협손해보험 GA파트너스 공식 카카오톡 채널) ══════════ -->
+  <!-- 주소는 CONFIG.NEWSLETTER_URL에서 바꿉니다. 비어 있으면 이 배너가 자동으로 숨겨집니다. -->
+  <a class="newsletter" data-cfg="newsletter" href="https://pf.kakao.com/_xnvEqxj" target="_blank" rel="noopener noreferrer" aria-label="이번 달 소식지 보기 — NH농협손해보험 GA파트너스 공식 카카오톡 채널 (새 창)">
+    <span class="nl-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h13a1 1 0 0 1 1 1V18a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 17.5V5.5Z"/><path d="M18 9h2v9a1.5 1.5 0 0 1-1.5 1.5"/><path d="M7.5 9h7M7.5 12.5h7M7.5 16h4"/></svg>
+    </span>
+    <span class="nl-body">
+      <span class="nl-label">NH농협손해보험 GA파트너스 공식 채널</span>
+      <span class="nl-title">이번 달 소식지 보기</span>
+    </span>
+    <span class="nl-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>
+    </span>
+  </a>
 
   <main>
     <!-- ══════════ 01 경력 및 전문성 ══════════ -->
@@ -705,6 +747,10 @@
   $$('[data-cfg="kakao"]').forEach(function (el) { el.setAttribute('href', cfg.KAKAO_URL || '#'); });
   $$('[data-cfg="region"]').forEach(function (el) { el.textContent = cfg.REGION || ''; });
   $$('[data-cfg="career-before"]').forEach(function (el) { el.textContent = cfg.CAREER_BEFORE || ''; });
+  $$('[data-cfg="newsletter"]').forEach(function (el) { el.setAttribute('href', cfg.NEWSLETTER_URL || '#'); });
+  if (!cfg.NEWSLETTER_URL) {
+    $$('[data-cfg="newsletter"]').forEach(function (el) { el.hidden = true; });
+  }
 
   /* 전화번호를 비워 두면 전화·문자 버튼은 자동으로 숨깁니다 */
   if (!phoneDigits) {
