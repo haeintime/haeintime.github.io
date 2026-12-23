@@ -79,9 +79,12 @@
       REGION: "충청권(충남전지역)",
       NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj",
       /* ⑥ REVIEWS — 현장 한 줄 후기. 사진 없이 텍스트만 카드로 표시합니다.
+         · REVIEWS_API_URL: Google Apps Script 웹앱 주소(…/exec). 비어 있으면 아래 REVIEWS 배열만 표시.
+         · 페이지 로드 시 이 주소에서 GET → 공개 후기 [{ ts, region, text }] 를 받아 실시간 카드로 표시.
+         · 등록하기 → POST { region, text, name, phone4 } → 구글 시트에 저장 후 바로 공개(카드 맨 앞에 추가).
          · 빈 배열 [] 이면 "첫 번째 현장 후기를 기다리고 있습니다." 빈 상태 카드가 보입니다.
-         · 항목 예) { text: "어려운 약관을 3줄로 정리해 주셔서 바로 써먹었어요!", who: "지역 · 소속" }
-         · who 는 선택 — 생략하면 후기 글만 표시됩니다. */
+         · 항목 예) { ts: "2026-12-23T20:45:00+09:00", region: "천안", text: "어려운 약관을 3줄로 정리해 주셔서 바로 써먹었어요!" } */
+      REVIEWS_API_URL: "https://script.google.com/macros/s/AKfycbxeHmpif3ikHkTWnq61C5ykfxBksIEmf43fUH2wtSnD6jJepiDMNEDjJfN-e-1udLek/exec",
       REVIEWS: [],
       /* ⑥ BUSY_EVENTS — 교육 불가 일정. 제목 없이 날짜·시각만 넣습니다.
          예) [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
@@ -533,6 +536,7 @@
     .rv-quote::after{content:"\201D";color:var(--blue);font-weight:800}
     .rv-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:12px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:#40556B;word-break:keep-all}
     .rv-city{flex:none;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue-deep);font-size:10.5px;font-weight:800;line-height:1.4}
+    .rv-date{font-size:11px;font-weight:600;color:#6D8399}
     .rv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 0}
     .rv-dots{display:inline-flex;align-items:center;gap:5px}
     .rv-dot{display:block;width:6px;height:6px;border-radius:50%;background:#C8D9EB;transition:width .2s ease,background .2s ease}
@@ -541,7 +545,7 @@
     .rv-cta{margin-top:12px}
     .rv-cta svg{width:19px;height:19px}
 
-    /* 후기 작성 시트 (문자 앱으로 전달) */
+    /* 후기 작성 시트 (구글 시트에 저장 → 바로 공개) */
     .rv-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
     .rv-modal[hidden]{display:none}
     .rv-modal-dim{position:absolute;inset:0;background:rgba(14,36,60,.46);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
@@ -581,6 +585,20 @@
     .rv-region:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     .rv-field .rv-region-other{margin-top:6px}
     .rv-field .rv-region-other[hidden]{display:none}
+    /* 성함 · 연락처 뒷 4자리 (2열 나란히 · 필수) */
+    .rv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .rv-subfield{display:block;min-width:0}
+    .rv-req{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;background:var(--sky);color:var(--blue-deep);font-size:10px;font-weight:800;font-style:normal;line-height:1.5;vertical-align:1px}
+    .rv-privacy{margin:6px 2px 0;font-size:11px;font-weight:500;line-height:1.55;color:#7A8DA1;word-break:keep-all}
+    .rv-error{margin:10px 2px 0;padding:9px 11px;border-radius:10px;background:#FEF3F2;border:1px solid #F5C2BE;font-size:12px;font-weight:700;line-height:1.5;color:#B42318;word-break:keep-all}
+    .rv-error[hidden]{display:none}
+    .rv-sheet-send[disabled]{opacity:.6;pointer-events:none}
+    .rv-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(8px);
+      z-index:95;max-width:calc(100% - 32px);padding:11px 16px;border-radius:14px;background:#12263A;color:#FFFFFF;
+      font-size:13px;font-weight:700;line-height:1.45;box-shadow:0 10px 26px rgba(10,30,60,.28);
+      opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center;word-break:keep-all}
+    .rv-toast.is-show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .rv-toast[hidden]{display:none}
     .rv-sheet-send{margin-top:14px}
     .rv-sheet-close{
       display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:12px;background:transparent;
@@ -988,19 +1006,32 @@
   </nav>
 </div>
 
-<!-- ══════════ 후기 작성 시트 (문자 앱으로 전달) ══════════ -->
+<!-- ══════════ 후기 작성 시트 (구글 시트에 저장 → 바로 공개) ══════════ -->
 <div class="rv-modal" id="rvModal" hidden>
   <div class="rv-modal-dim" data-rv-close></div>
   <div class="rv-sheet" role="dialog" aria-modal="true" aria-labelledby="rvSheetTitle" aria-describedby="rvSheetLead">
     <div class="rv-sheet-grab" aria-hidden="true"></div>
     <p class="rv-sheet-eyebrow">현장 한 줄 후기</p>
     <h3 class="rv-sheet-title" id="rvSheetTitle">한 줄만 남겨 주세요</h3>
-    <p class="rv-sheet-lead" id="rvSheetLead">교육 현장에서 느낀 점을 한 줄로 적어 보내주시면 카드로 예쁘게 올려드릴게요.</p>
+    <p class="rv-sheet-lead" id="rvSheetLead">교육 현장에서 느낀 점을 한 줄로 적어 등록해 주시면 바로 카드로 올려드릴게요.</p>
 
     <label class="rv-field">
-      <span>한 줄 후기</span>
-      <textarea id="rvText" rows="3" maxlength="80" placeholder="예) 핵심만 쉽게 설명해 주셔서 이해가 잘 됐어요."></textarea>
+      <span>한 줄 후기<em class="rv-req">필수</em></span>
+      <textarea id="rvText" rows="3" maxlength="200" placeholder="예) 핵심만 쉽게 설명해 주셔서 이해가 잘 됐어요."></textarea>
     </label>
+    <div class="rv-field">
+      <div class="rv-two">
+        <label class="rv-subfield">
+          <span>성함<em class="rv-req">필수</em></span>
+          <input id="rvName" type="text" maxlength="20" placeholder="성함" autocomplete="name">
+        </label>
+        <label class="rv-subfield">
+          <span>연락처 뒷 4자리<em class="rv-req">필수</em></span>
+          <input id="rvPhone4" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="0000" autocomplete="off">
+        </label>
+      </div>
+      <p class="rv-privacy">성함·연락처 뒷 4자리는 본인 확인용으로 시트에만 보관되며, 화면에 공개되지 않습니다.</p>
+    </div>
     <div class="rv-field">
       <span id="rvRegionLabel">지역 (선택)</span>
       <div class="rv-regions" id="rvRegions" role="group" aria-labelledby="rvRegionLabel">
@@ -1014,13 +1045,18 @@
       <input id="rvRegionOther" class="rv-region-other" type="text" maxlength="30" placeholder="지역을 입력해 주세요" autocomplete="off" aria-label="그 외 지역 직접 입력" hidden>
     </div>
 
-    <a class="btn btn-blue rv-sheet-send" id="rvSend" data-cfg="sms" href="sms:01084746778">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
-      문자 앱으로 보내기
-    </a>
+    <p class="rv-error" id="rvError" role="alert" hidden></p>
+
+    <button type="button" class="btn btn-blue rv-sheet-send" id="rvSend" data-goatcounter-click="click-review-submit" data-goatcounter-title="현장 후기 등록">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <span class="rv-send-label">등록하기</span>
+    </button>
     <button type="button" class="rv-sheet-close" data-rv-close>닫기</button>
   </div>
 </div>
+
+<!-- 후기 등록 결과 안내 토스트 -->
+<div class="rv-toast" id="rvToast" role="status" aria-live="polite" hidden></div>
 
 <!-- ══════════ 교육추천 공유 시트 (문구 자동 복사 + 카톡·문자 바로 보내기) ══════════ -->
 <div class="rv-modal" id="eduRecModal" hidden>
@@ -1412,7 +1448,7 @@
 })();
 </script>
 
-<!-- 현장 한 줄 후기 렌더러 + 후기 작성 시트 (문자 앱으로 전달) -->
+<!-- 현장 한 줄 후기 렌더러 + 후기 작성 시트 (구글 시트 저장 → 바로 공개) -->
 <script>
 (function () {
   'use strict';
@@ -1424,13 +1460,41 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
 
-  /* 1) 후기 카드 렌더 — CONFIG.REVIEWS 배열이 비어 있으면 빈 상태 카드,
-        항목이 있으면 사진 없는 한 줄 텍스트 카드로 자동 전환.
-        항목 예) { text: "한 줄 후기", who: "지역 · 소속" }  (who 는 선택) */
+  /* 작성일 표기: ts("2026-12-23T20:45:00+09:00") → "2026.12.23" */
+  function fmtDate(ts) {
+    var s = String(ts == null ? '' : ts).trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+    if (m) return m[1] + '.' + pad2(m[2]) + '.' + pad2(m[3]);
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+    return '';
+  }
+
+  /* 공개 후기 항목 정리 — 공개 필드(ts, region, text)만 다룹니다. */
+  function publicItem(r) {
+    if (!r) return null;
+    var text = String(r.text == null ? '' : r.text).trim();
+    if (!text) return null;
+    return {
+      ts: String(r.ts == null ? '' : r.ts).trim(),
+      region: String(r.region == null ? '' : r.region).trim(),
+      text: text
+    };
+  }
+
+  /* 1) 후기 카드 렌더 — reviews 가 비어 있으면 빈 상태 카드,
+        항목이 있으면 사진 없는 한 줄 텍스트 카드(지역 배지 + 후기 + 작성일)로 자동 전환. */
   var rvArea = document.getElementById('rvArea');
-  var reviews = (cfg.REVIEWS && Array.isArray(cfg.REVIEWS)) ? cfg.REVIEWS.filter(function (r) { return r && String(r.text || '').trim(); }) : [];
   var STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>';
+
+  var reviews = [];
+  (Array.isArray(cfg.REVIEWS) ? cfg.REVIEWS : []).forEach(function (r) {
+    var it = publicItem(r);
+    if (it) reviews.push(it);
+  });
 
   function syncDots(rail) {
     var dots = Array.prototype.slice.call(document.querySelectorAll('#rvArea .rv-dot'));
@@ -1452,19 +1516,15 @@
       return;
     }
     var cards = reviews.map(function (r) {
-      var who = String(r.who || '').trim();
-      var whoHtml = '';
-      if (who) {
-        var parts = who.split('·');
-        var city = parts.length > 1 ? parts[0].trim() : '';
-        var rest = parts.length > 1 ? parts.slice(1).join('·').trim() : who;
-        whoHtml = '<p class="rv-who">' + (city ? '<span class="rv-city">' + escHtml(city) + '</span>' : '') + escHtml(rest) + '</p>';
-      }
+      var dateTxt = fmtDate(r.ts);
+      var meta = '';
+      if (r.region) meta += '<span class="rv-city">' + escHtml(r.region) + '</span>';
+      if (dateTxt) meta += '<span class="rv-date">' + escHtml(dateTxt) + '</span>';
       return '<article class="rv-card" role="listitem">' +
         '<div class="rv-body">' +
           '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
-          '<blockquote class="rv-quote">' + escHtml(String(r.text).trim()) + '</blockquote>' +
-          whoHtml +
+          '<blockquote class="rv-quote">' + escHtml(r.text) + '</blockquote>' +
+          (meta ? '<p class="rv-who">' + meta + '</p>' : '') +
         '</div>' +
       '</article>';
     }).join('');
@@ -1478,24 +1538,45 @@
     var rail = document.getElementById('rvRail');
     if (rail) {
       rail.addEventListener('scroll', function () { window.requestAnimationFrame(function () { syncDots(rail); }); }, { passive: true });
-      window.addEventListener('resize', function () { syncDots(rail); });
       syncDots(rail);
     }
   }
   renderReviews();
 
-  /* 2) 후기 한 줄 남기기 → 작성 시트(문자 앱에 양식 채워 전달) */
+  /* 실시간 후기 불러오기 — REVIEWS_API_URL 이 있으면 페이지 로드 시 GET */
+  var apiUrl = String(cfg.REVIEWS_API_URL || '').trim();
+  if (apiUrl) {
+    var sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
+    fetch(apiUrl + sep + 't=' + Date.now(), { method: 'GET', cache: 'no-store' })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        var list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        var next = [];
+        list.forEach(function (r) { var it = publicItem(r); if (it) next.push(it); });
+        reviews = next;
+        renderReviews();
+      })
+      .catch(function () { /* 불러오기 실패 시 화면은 기존 상태 유지 */ });
+  }
+
+  /* 2) 후기 한 줄 남기기 → 작성 시트 → 등록하기(POST) → 바로 공개 카드 맨 앞에 추가 */
   var modal = document.getElementById('rvModal');
   var openBtn = document.getElementById('rvOpen');
   var textEl = document.getElementById('rvText');
+  var nameEl = document.getElementById('rvName');
+  var phoneEl = document.getElementById('rvPhone4');
   var sendEl = document.getElementById('rvSend');
+  var sendLabel = sendEl ? sendEl.querySelector('.rv-send-label') : null;
+  var errEl = document.getElementById('rvError');
+  var toastEl = document.getElementById('rvToast');
   if (!modal || !openBtn) return;
 
-  var digits = String(cfg.PHONE || '').replace(/[^0-9]/g, '');
   var REGION_OTHER = '그 외';
   var regionBtns = Array.prototype.slice.call(modal.querySelectorAll('.rv-region'));
   var regionOtherEl = document.getElementById('rvRegionOther');
   var selectedRegion = '';
+  var sending = false;
+  var toastTimer = null;
 
   /* 지역 알약 버튼: 단일 선택, 다시 누르면 해제. '그 외' 일 때만 직접 입력칸 표시 */
   function regionValue() {
@@ -1518,35 +1599,56 @@
       if (!show) regionOtherEl.value = '';
     }
   }
+  function clearError() {
+    if (!errEl) return;
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+  function showError(msg) {
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  }
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    window.setTimeout(function () { toastEl.classList.add('is-show'); }, 20);
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.classList.remove('is-show');
+      window.setTimeout(function () { toastEl.hidden = true; }, 240);
+    }, 2600);
+  }
   regionBtns.forEach(function (b) {
     b.addEventListener('click', function () {
       var v = b.getAttribute('data-region');
       selectedRegion = (selectedRegion === v) ? '' : v;
       syncRegionUI();
-      syncSend();
+      clearError();
       if (selectedRegion === REGION_OTHER && regionOtherEl) {
         window.setTimeout(function () { regionOtherEl.focus(); }, 30);
       }
     });
   });
-  if (regionOtherEl) regionOtherEl.addEventListener('input', syncSend);
+  if (regionOtherEl) regionOtherEl.addEventListener('input', clearError);
+  if (textEl) textEl.addEventListener('input', clearError);
+  if (nameEl) nameEl.addEventListener('input', clearError);
+  if (phoneEl) {
+    phoneEl.addEventListener('input', function () {
+      var v = phoneEl.value.replace(/[^0-9]/g, '').slice(0, 4);
+      if (v !== phoneEl.value) phoneEl.value = v;
+      clearError();
+    });
+    phoneEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitReview(); }
+    });
+  }
 
-  function buildBody() {
-    var t = textEl ? textEl.value.trim() : '';
-    var r = regionValue();
-    var lines = ['[현장 한 줄 후기]'];
-    if (r) lines.push('지역 : ' + r);
-    lines.push('후기 : ' + t);
-    return lines.join('\n');
-  }
-  function syncSend() {
-    if (!sendEl) return;
-    sendEl.setAttribute('href', digits ? 'sms:' + digits + '?body=' + encodeURIComponent(buildBody()) : '#');
-  }
   function openSheet() {
     modal.hidden = false;
     document.documentElement.style.overflow = 'hidden';
-    syncSend();
+    clearError();
     window.setTimeout(function () { if (textEl) textEl.focus(); }, 60);
   }
   function closeSheet() {
@@ -1554,6 +1656,79 @@
     document.documentElement.style.overflow = '';
     openBtn.focus();
   }
+  function resetForm() {
+    if (textEl) textEl.value = '';
+    if (nameEl) nameEl.value = '';
+    if (phoneEl) phoneEl.value = '';
+    if (regionOtherEl) regionOtherEl.value = '';
+    selectedRegion = '';
+    syncRegionUI();
+    clearError();
+  }
+  function setSending(on) {
+    sending = on;
+    if (!sendEl) return;
+    sendEl.disabled = on;
+    if (sendLabel) sendLabel.textContent = on ? '등록 중…' : '등록하기';
+  }
+
+  function submitReview() {
+    if (sending) return;
+    var text = textEl ? textEl.value.trim() : '';
+    var name = nameEl ? nameEl.value.trim() : '';
+    var phone4 = phoneEl ? phoneEl.value.trim() : '';
+    var region = regionValue();
+
+    /* 입력 검증 — 실패하면 해당 칸으로 안내 */
+    if (!text) { showError('한 줄 후기를 입력해 주세요.'); if (textEl) textEl.focus(); return; }
+    if (text.length > 200) { showError('후기는 200자까지 입력할 수 있어요.'); if (textEl) textEl.focus(); return; }
+    if (!name) { showError('성함을 입력해 주세요.'); if (nameEl) nameEl.focus(); return; }
+    if (name.length > 20) { showError('성함은 20자까지 입력할 수 있어요.'); if (nameEl) nameEl.focus(); return; }
+    if (!/^\d{4}$/.test(phone4)) { showError('연락처 뒷 4자리를 숫자 4자리로 입력해 주세요.'); if (phoneEl) phoneEl.focus(); return; }
+    if (region.length > 30) { showError('지역은 30자까지 입력할 수 있어요.'); if (regionOtherEl) regionOtherEl.focus(); return; }
+    if (!apiUrl) { showError('후기 등록 서버에 연결되어 있지 않아요. 잠시 후 다시 시도해 주세요.'); return; }
+
+    clearError();
+    setSending(true);
+
+    /* 전송 본문에는 공개 후기 + (시트에만 비공개로 저장되는) 성함·연락처 뒷 4자리가 들어갑니다.
+       Content-Type 을 text/plain 으로 보내 CORS preflight 없이 Apps Script 로 바로 전달됩니다. */
+    var payload = JSON.stringify({ region: region, text: text, name: name, phone4: phone4 });
+
+    fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: payload,
+      redirect: 'follow'
+    })
+      .then(function (res) { return res.text(); })
+      .then(function (raw) {
+        var data = null;
+        try { data = JSON.parse(raw); } catch (e) { data = null; }
+        if (!data || !data.ok) {
+          showError((data && data.message) ? String(data.message) : '등록에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          return;
+        }
+        /* 응답·화면에는 공개 필드(ts, region, text)만 사용합니다. (성함·연락처 뒷 4자리는 DOM에 남기지 않음) */
+        var added = publicItem({
+          ts: (data.item && data.item.ts) || '',
+          region: (data.item && data.item.region != null) ? data.item.region : region,
+          text: (data.item && data.item.text != null) ? data.item.text : text
+        });
+        if (added) {
+          reviews.unshift(added);
+          renderReviews();
+        }
+        resetForm();
+        closeSheet();
+        showToast('후기가 등록되었어요. 감사합니다!');
+      })
+      .catch(function () {
+        showError('등록에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      })
+      .then(function () { setSending(false); });
+  }
+
   openBtn.addEventListener('click', openSheet);
   modal.addEventListener('click', function (e) {
     var t = e.target;
@@ -1562,9 +1737,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !modal.hidden) closeSheet();
   });
-  if (textEl) textEl.addEventListener('input', syncSend);
+  if (sendEl) sendEl.addEventListener('click', submitReview);
   syncRegionUI();
-  syncSend();
 })();
 </script>
 
