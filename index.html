@@ -328,7 +328,7 @@
     .tl-title{margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:#12263A;letter-spacing:-.02em;word-break:keep-all}
     .tl-desc{margin:3px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all}
 
-    /* ───────── 01 교육 타임블럭 (빈 시간 확인 전용 · NH농협손보 블루/화이트) ───────── */
+    /* ───────── 02 교육 타임블럭 (빈 시간 확인 전용 · NH농협손보 블루/화이트) ───────── */
     .edu-topic{margin:7px 0 0;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--blue-deep);letter-spacing:-.02em;display:flex;align-items:center;gap:7px;word-break:keep-all}
     .edu-topic::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--yellow);flex:none}
     .edu-board{
@@ -434,7 +434,7 @@
     .cta-single{margin-top:12px}
     html.no-phone .btn-row{grid-template-columns:1fr}
 
-    /* ───────── 01 교육일정 문의 ───────── */
+    /* ───────── 02 교육일정 문의 ───────── */
     .guide{
       margin:12px 0 0;padding:11px 13px;background:var(--soft);border:1px solid #E3ECF5;border-radius:13px;
       font-size:12px;line-height:1.6;color:#40556B;word-break:keep-all;
@@ -475,7 +475,7 @@
     }
     .notice svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--blue)}
 
-    /* ───────── 02 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ───────── */
+    /* ───────── 01 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ───────── */
     .rv-empty{
       position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
       padding:26px 18px 24px;border:1px solid var(--line);border-radius:20px;overflow:hidden;
@@ -741,10 +741,28 @@
       </a>
     </div>
 
-    <!-- ══════════ 01 교육일정 문의 — 빈 시간 확인 전용 타임블럭 (예약 기능 없음) ══════════ -->
+    <!-- ══════════ 01 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ══════════ -->
+    <section class="section" id="reviews" aria-labelledby="reviews-title">
+      <div class="sec-head">
+        <p class="eyebrow">01 · Review</p>
+        <h2 class="sec-title" id="reviews-title">현장 한 줄 후기</h2>
+        <p class="sec-lead">교육 현장에서 전해주신 한 줄 후기를 모아 둡니다.</p>
+      </div>
+
+      <div id="rvArea"></div>
+
+      <div class="cta-single">
+        <button type="button" class="btn btn-outline rv-cta" id="rvOpen" data-goatcounter-click="click-review" aria-haspopup="dialog" aria-controls="rvModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
+          후기 한 줄 남기기
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════════ 02 교육일정 문의 — 빈 시간 확인 전용 타임블럭 (예약 기능 없음) ══════════ -->
     <section class="section" id="education" aria-labelledby="education-title">
       <div class="sec-head">
-        <p class="eyebrow">01 · Education</p>
+        <p class="eyebrow">02 · Education</p>
         <h2 class="sec-title" id="education-title">교육일정 문의</h2>
         <p class="sec-lead edu-topic">이달의 주력상품·영업전략</p>
       </div>
@@ -794,24 +812,6 @@
       </div>
 
       <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 지역</p>
-    </section>
-
-    <!-- ══════════ 02 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ══════════ -->
-    <section class="section" id="reviews" aria-labelledby="reviews-title">
-      <div class="sec-head">
-        <p class="eyebrow">02 · Review</p>
-        <h2 class="sec-title" id="reviews-title">현장 한 줄 후기</h2>
-        <p class="sec-lead">교육 현장에서 전해주신 한 줄 후기를 모아 둡니다.</p>
-      </div>
-
-      <div id="rvArea"></div>
-
-      <div class="cta-single">
-        <button type="button" class="btn btn-outline rv-cta" id="rvOpen" data-goatcounter-click="click-review" aria-haspopup="dialog" aria-controls="rvModal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
-          후기 한 줄 남기기
-        </button>
-      </div>
     </section>
 
     <!-- ══════════ 03 경력 및 전문성 ══════════ -->
