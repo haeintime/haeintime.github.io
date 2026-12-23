@@ -455,6 +455,11 @@
       font-size:12px;line-height:1.6;color:#40556B;word-break:keep-all;
     }
     .guide b{font-weight:800;color:var(--blue-deep)}
+    /* '교육담당자에게 교육추천하기' 복사 버튼 — 클릭 시 2초간 연한 하늘색(#EBF4FF) + 완료 문구 */
+    #eduRecommendCopy{transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,background-color .2s ease,color .2s ease}
+    #eduRecommendCopy.is-copied{background:#EBF4FF;color:#005EB8;box-shadow:0 8px 18px rgba(0,94,184,.16)}
+    #eduRecommendCopy.is-copied svg{display:none}
+    #eduRecommendCopy.is-copy-fail{background:#FFF5F5;color:#C0262B;box-shadow:0 8px 18px rgba(217,56,58,.14)}
 
     /* ───────── 04 신입·경력 매니저 입사 문의 ───────── */
     .recruit-cards{display:grid;gap:10px;margin-top:2px}
@@ -855,15 +860,15 @@
         </div>
       </div>
 
-      <div class="cta-single">
-        <!-- 번호는 CONFIG.PHONE에서 옵니다 -->
-        <a class="btn btn-blue" id="educationSms" data-goatcounter-click="click-edu-sms" data-goatcounter-title="교육일정 문자" data-sms-body="교육일정 문의드립니다." href="sms:01084746778?body=%EA%B5%90%EC%9C%A1%EC%9D%BC%EC%A0%95%20%EB%AC%B8%EC%9D%98%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
-          문자로 교육일정 문의
-        </a>
-      </div>
-
       <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 지역</p>
+
+      <div class="cta-single">
+        <!-- 교육담당자에게 교육추천하기 — 누르면 추천 문구가 클립보드에 복사됩니다 (아래 복사 스크립트에서 처리) -->
+        <button type="button" class="btn btn-blue" id="eduRecommendCopy" data-goatcounter-click="click-copy-edu-recommend" data-goatcounter-title="교육담당자 교육추천 복사" data-copy-text="NH농협손해보험 김해인 부지점장님의 교육을 또 듣고 싶습니다. 교육일정 잡아주시면 감사하겠습니다.&#10;&#10;교육일정문의 : https://haeintime.github.io/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H16"/></svg>
+          <span class="edu-rec-label" aria-live="polite">교육담당자에게 교육추천하기</span>
+        </button>
+      </div>
     </section>
 
     <!-- ══════════ 03 경력 및 전문성 ══════════ -->
@@ -1524,6 +1529,65 @@
   if (textEl) textEl.addEventListener('input', syncSend);
   syncRegionUI();
   syncSend();
+})();
+</script>
+
+<!-- 02 EDUCATION '교육담당자에게 교육추천하기' — 문구 복사 (클립보드 API + 구형/카톡 인앱 폴백) -->
+<script>
+(function () {
+  'use strict';
+
+  var btn = document.getElementById('eduRecommendCopy');
+  if (!btn) return;
+  var label = btn.querySelector('.edu-rec-label');
+  var COPY_TEXT = btn.getAttribute('data-copy-text') || '';
+  var origText = label ? label.textContent : '';
+  var timer = null;
+
+  /* 구형 브라우저·카톡 인앱 브라우저 폴백: 보이지 않는 textarea + execCommand('copy') */
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function showState(copied) {
+    btn.classList.toggle('is-copied', copied);
+    btn.classList.toggle('is-copy-fail', !copied);
+    if (label) label.textContent = copied ? '✓ 복사 완료! 담당자님께 보내 주세요' : '복사 실패 — 다시 눌러 주세요';
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () {
+      btn.classList.remove('is-copied', 'is-copy-fail');
+      if (label) label.textContent = origText;
+      timer = null;
+    }, 2000);
+  }
+
+  function legacyFallback() {
+    showState(legacyCopy(COPY_TEXT));
+  }
+
+  btn.addEventListener('click', function () {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(COPY_TEXT).then(function () { showState(true); }, legacyFallback);
+    } else {
+      legacyFallback();
+    }
+  });
 })();
 </script>
 
