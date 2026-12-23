@@ -112,7 +112,7 @@
     /* ───────── 상단 브랜드 + 밝은 히어로 ───────── */
     .hero{
       position:relative;overflow:hidden;
-      padding:18px 18px 46px;
+      padding:16px 18px 34px;
       background:linear-gradient(180deg,#E6F2FD 0%,#F0F6FC 46%,#FFFFFF 100%);
     }
     .hero::before{
@@ -129,39 +129,39 @@
     .brand-logo{height:24px;width:auto;flex:none}
     .brand-sep{width:1px;height:16px;background:#BBD5EE;flex:none}
     .brand-sub{padding:2px 9px;border-radius:999px;background:#FFFFFF;border:1px solid var(--sky);font-size:11px;font-weight:700;line-height:1.5;color:var(--blue);letter-spacing:0;white-space:nowrap}
-    .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 142px;gap:10px;align-items:center;margin-top:20px}
+    .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 124px;gap:10px;align-items:center;margin-top:14px}
     .hero-text{min-width:0}
-    .hero-name{position:relative;display:inline-block;margin:0;font-size:42px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A}
+    .hero-name{position:relative;display:inline-block;margin:0;font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A}
     .hero-name mark{color:inherit;background:linear-gradient(180deg,transparent 60%,var(--sky) 60%,var(--sky) 94%,transparent 94%);padding:0 2px}
     .hero-name::after{content:"";position:absolute;left:3px;right:14px;bottom:-6px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
-    .hero-role{margin:12px 0 0;font-size:13px;font-weight:700;color:var(--blue);letter-spacing:-.01em;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-    .hero-slogan{margin:8px 0 0;font-size:15px;font-weight:600;line-height:1.58;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
+    .hero-role{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--blue);letter-spacing:-.01em;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+    .hero-slogan{margin:6px 0 0;font-size:15px;font-weight:600;line-height:1.58;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
     .hero-slogan .pt{color:var(--blue)}
-    .hero-photo{justify-self:end;width:142px}
+    .hero-photo{justify-self:end;width:124px}
     .hero-photo img{
-      width:100%;height:auto;aspect-ratio:1/1;border-radius:26px;border:3px solid #FFFFFF;background:#EDF4FD;
+      width:100%;height:auto;aspect-ratio:1/1;border-radius:24px;border:3px solid #FFFFFF;background:#EDF4FD;
       box-shadow:0 14px 30px rgba(0,94,184,.16);
     }
 
     /* ───────── 프로필 카드 ───────── */
     .profile{
-      position:relative;z-index:2;margin:-24px 14px 0;padding:18px 16px 16px;
+      position:relative;z-index:2;margin:-20px 14px 0;padding:14px 16px 12px;
       background:#FFFFFF;border:1px solid var(--line);border-radius:22px;
       box-shadow:0 14px 34px rgba(0,94,184,.10);
     }
     .profile-badge{
-      display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 11px;border-radius:999px;
+      display:inline-flex;align-items:center;gap:6px;margin:0;padding:4px 10px;border-radius:999px;
       background:var(--sky);color:var(--blue-deep);font-size:11.5px;font-weight:800;letter-spacing:-.01em;line-height:1.4;
     }
     .profile-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
-    .profile-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:10px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
+    .profile-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:8px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
     .profile-phone{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:#12263A;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
     .profile-phone:hover,.profile-phone:focus-visible,.profile-phone:active{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:10px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
+    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
     .profile-region svg{width:13px;height:13px;flex:none;color:var(--blue)}
 
     .stats{
-      display:grid;grid-template-columns:repeat(3,1fr);margin:15px 0 0;padding:13px 2px;
+      display:grid;grid-template-columns:repeat(3,1fr);margin:11px 0 0;padding:10px 2px;
       background:var(--soft);border:1px solid #E3ECF5;border-radius:16px;
     }
     .stat{position:relative;padding:0 7px;text-align:center}
@@ -170,7 +170,7 @@
       display:inline-block;margin:0;padding:0 3px;font-size:18.5px;font-weight:800;line-height:1.25;letter-spacing:-.03em;
       color:var(--blue);background:linear-gradient(180deg,transparent 60%,var(--lemon) 60%,var(--lemon) 96%,transparent 96%);
     }
-    .stat dd{margin:5px 0 0;font-size:11px;font-weight:600;line-height:1.45;color:var(--muted);word-break:keep-all}
+    .stat dd{margin:4px 0 0;font-size:11px;font-weight:600;line-height:1.45;color:var(--muted);word-break:keep-all}
     .stat-sub{display:block}
     .stat-sub-career{white-space:nowrap}
     .ph{
@@ -179,9 +179,9 @@
     }
     .ph-mini{margin-top:4px;font-size:9.5px;padding:1px 6px}
 
-    .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+    .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
     .quick a{
-      display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 4px;border-radius:999px;
+      display:flex;align-items:center;justify-content:center;min-height:38px;padding:6px 4px;border-radius:999px;
       background:#FFFFFF;border:1px solid var(--line);text-decoration:none;
       font-size:12.5px;font-weight:700;color:#0B4C8C;letter-spacing:-.02em;white-space:nowrap;
       transition:background .15s ease,border-color .15s ease;
@@ -190,7 +190,7 @@
 
     /* ───────── 이번 달 소식지 바로가기 배너 ───────── */
     .newsletter{
-      display:flex;align-items:center;gap:12px;margin:12px 14px 0;padding:13px 14px;
+      display:flex;align-items:center;gap:12px;margin:10px 14px 0;padding:10px 14px;
       border-radius:18px;border:1px solid #CFE4FA;
       background:linear-gradient(135deg,#F4FAFF 0%,#FFFFFF 55%,#EAF4FD 100%);
       box-shadow:0 10px 24px rgba(0,94,184,.08);
@@ -199,10 +199,10 @@
     }
     .newsletter:active{transform:scale(.99);border-color:var(--blue);box-shadow:0 6px 16px rgba(0,94,184,.14)}
     .nl-ico{
-      flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+      flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
       background:var(--blue);color:#FFFFFF;box-shadow:0 6px 14px rgba(0,94,184,.24);
     }
-    .nl-ico svg{width:21px;height:21px}
+    .nl-ico svg{width:19px;height:19px}
     .nl-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
     .nl-label{font-size:10.5px;font-weight:700;line-height:1.4;color:#4C6B8A;letter-spacing:-.01em;word-break:keep-all}
     .nl-title{font-size:15.5px;font-weight:800;line-height:1.35;color:var(--blue-deep);letter-spacing:-.025em;word-break:keep-all}
@@ -212,8 +212,14 @@
     }
     .nl-arrow svg{width:15px;height:15px}
 
+    /* ───────── 오늘 교육받은 내용 설계의뢰하기 (소식지 바로 아래 버튼 1개) ───────── */
+    .design-cta{margin:10px 14px 0;scroll-margin-top:8px}
+    .design-cta .btn{min-height:52px;border-radius:16px;font-size:15px;gap:8px}
+    .design-cta .btn svg{width:20px;height:20px}
+
     /* ───────── 공통 섹션 ───────── */
     .section{padding:34px 18px 0;scroll-margin-top:8px}
+    .section + .section{padding-top:56px}
     .band{
       margin-top:30px;
       background:linear-gradient(180deg,#EFF7FF 0%,#F7FBFF 62%,#FFFFFF 100%);
@@ -373,8 +379,8 @@
       .stat-sub-career{font-size:10.5px;letter-spacing:-.02em}
     }
     @media (max-width:374px){
-      .hero-main{grid-template-columns:minmax(0,1fr) 122px}
-      .hero-photo{width:122px}
+      .hero-main{grid-template-columns:minmax(0,1fr) 112px}
+      .hero-photo{width:112px}
       .hero-photo img{border-radius:22px}
       .hero-name{font-size:38px}
       .hero-slogan{font-size:14px}
@@ -393,6 +399,7 @@
       .band .section{padding-left:14px;padding-right:14px}
       .profile{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
       .newsletter{margin-left:10px;margin-right:10px;padding-left:12px;padding-right:12px}
+      .design-cta{margin-left:10px;margin-right:10px}
       .bottom-bar a{font-size:13px;gap:4px;padding:0 4px}
       .bottom-bar a svg{width:17px;height:17px}
     }
@@ -456,8 +463,8 @@
     </dl>
 
     <nav class="quick" aria-label="바로가기">
+      <a href="#design">설계의뢰</a>
       <a href="#career">경력</a>
-      <a href="#design">가입설계</a>
       <a href="#education">교육일정</a>
       <a href="#recruit">입사문의</a>
     </nav>
@@ -479,6 +486,15 @@
   </a>
 
   <main>
+    <!-- ══════════ 오늘 교육받은 내용 설계의뢰하기 (소식지 바로 아래 · 파란 버튼 1개) ══════════ -->
+    <div class="design-cta" id="design">
+      <!-- 버튼을 누르면 문자 앱에 정해진 문구가 채워집니다 (번호는 CONFIG.PHONE) -->
+      <a class="btn btn-blue" id="designSms" data-sms-body="오늘 교육받은 내용 설계 의뢰드립니다." href="sms:01084746778?body=%EC%98%A4%EB%8A%98%20%EA%B5%90%EC%9C%A1%EB%B0%9B%EC%9D%80%20%EB%82%B4%EC%9A%A9%20%EC%84%A4%EA%B3%84%20%EC%9D%98%EB%A2%B0%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
+        오늘 교육받은 내용 설계의뢰하기
+      </a>
+    </div>
+
     <!-- ══════════ 01 경력 및 전문성 ══════════ -->
     <section class="section" id="career" aria-labelledby="career-title">
       <div class="sec-head">
@@ -510,29 +526,10 @@
       </div>
     </section>
 
-    <!-- ══════════ 02 오늘 교육받은 내용 설계의뢰하기 ══════════ -->
-    <div class="band">
-      <section class="section" id="design" aria-labelledby="design-title">
-        <div class="sec-head">
-          <p class="eyebrow">02 · Design</p>
-          <h2 class="sec-title" id="design-title">오늘 교육받은 내용 설계의뢰하기</h2>
-          <p class="sec-lead">팀장님, 편하게 문자 남겨 주세요.</p>
-        </div>
-
-        <div class="cta-main">
-          <!-- 버튼을 누르면 문자 앱에 정해진 문구가 채워집니다 (번호는 CONFIG.PHONE) -->
-          <a class="btn btn-blue btn-lg" id="designSms" data-sms-body="오늘 교육받은 내용 설계 의뢰드립니다." href="sms:01084746778?body=%EC%98%A4%EB%8A%98%20%EA%B5%90%EC%9C%A1%EB%B0%9B%EC%9D%80%20%EB%82%B4%EC%9A%A9%20%EC%84%A4%EA%B3%84%20%EC%9D%98%EB%A2%B0%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
-            오늘 교육받은 내용 설계하러가기
-          </a>
-        </div>
-      </section>
-    </div>
-
-    <!-- ══════════ 03 교육일정 문의 ══════════ -->
+    <!-- ══════════ 02 교육일정 문의 ══════════ -->
     <section class="section" id="education" aria-labelledby="education-title">
       <div class="sec-head">
-        <p class="eyebrow">03 · Education</p>
+        <p class="eyebrow">02 · Education</p>
         <h2 class="sec-title" id="education-title">교육일정 문의</h2>
         <p class="sec-lead">GA 대리점 교육·이달의 주력상품 및 상담 화법 지원</p>
       </div>
@@ -573,11 +570,11 @@
       <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 희망 일시 · 지역</p>
     </section>
 
-    <!-- ══════════ 04 신입·경력 매니저 입사 문의 ══════════ -->
+    <!-- ══════════ 03 신입·경력 매니저 입사 문의 ══════════ -->
     <div class="band">
       <section class="section" id="recruit" aria-labelledby="recruit-title">
         <div class="sec-head">
-          <p class="eyebrow">04 · Recruit</p>
+          <p class="eyebrow">03 · Recruit</p>
           <h2 class="sec-title" id="recruit-title">신입·경력 매니저 입사 문의</h2>
           <p class="sec-lead">보험 매니저로 함께하실 분을 위한 상담 창구입니다. 신입·경력 모두 편하게 문의해 주세요.</p>
         </div>
@@ -655,7 +652,7 @@
       </a>
       <a href="#design">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12.5 16V8M17 16v-3"/></svg>
-        가입설계
+        설계의뢰
       </a>
     </div>
 
