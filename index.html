@@ -27,7 +27,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>김해인 | NH농협손해보험 충청GA 부지점장</title>
   <meta name="description" content="쉬운 상품 이해, 바로 쓰는 상담 화법 · 충청권(충남전지역)">
-  <meta name="theme-color" content="#F0F6FC">
+  <meta name="theme-color" content="#005EB8">
   <meta name="robots" content="index,follow">
 
   <!-- ▼ SEO · 공유(OG) : GitHub 아이디 haeintime 반영 완료 -->
@@ -47,7 +47,12 @@
   <meta name="twitter:description" content="쉬운 상품 이해, 바로 쓰는 상담 화법 · 충청권(충남전지역)">
   <meta name="twitter:image" content="https://haeintime.github.io/og-image-v3.jpg">
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23005EB8'/%3E%3Ctext x='32' y='44' font-size='32' font-weight='700' text-anchor='middle' fill='%23FFFFFF' font-family='sans-serif'%3E%ED%95%B4%3C/text%3E%3C/svg%3E">
+  <!-- ▼ PWA · 홈 화면 앱 아이콘 -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="김해인">
 
   <!-- 폰트 (인터넷이 없으면 기본 한글 서체로 자동 대체) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -158,7 +163,7 @@
     /* ───────── 상단 브랜드 + 밝은 히어로 ───────── */
     .hero{
       position:relative;overflow:hidden;
-      padding:18px 18px 38px;
+      padding:18px 18px 34px;
       background:linear-gradient(180deg,#E6F2FD 0%,#F0F6FC 46%,#FFFFFF 100%);
     }
     .hero::before{
@@ -191,7 +196,7 @@
 
     /* ───────── 프로필 카드 ───────── */
     .profile{
-      position:relative;z-index:2;margin:-20px 14px 0;padding:14px 16px 12px;
+      position:relative;z-index:2;margin:-20px 14px 0;padding:12px 16px 12px;
       background:#FFFFFF;border:1px solid var(--line);border-radius:22px;
       box-shadow:0 14px 34px rgba(0,94,184,.10);
     }
@@ -206,6 +211,17 @@
     .profile-note{margin:4px 0 0;font-size:11px;font-weight:500;line-height:1.35;letter-spacing:-.02em;color:#64748B;white-space:nowrap}
     .profile-region{display:inline-flex;align-items:center;gap:4px;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
     .profile-region svg{width:13px;height:13px;flex:none;color:var(--blue)}
+    /* 연락처 저장(.vcf) 알약 버튼 — 지역 줄 안에 인라인 배치(높이 증가 없음) */
+    .profile-vcard{
+      display:inline-flex;align-items:center;gap:3px;flex:none;margin-left:4px;
+      height:20px;padding:0 8px 0 6px;border-radius:999px;
+      background:var(--sky-soft);border:1px solid #BBD8F3;
+      font-size:10.5px;font-weight:700;line-height:1;letter-spacing:-.02em;
+      color:var(--blue-deep);text-decoration:none;white-space:nowrap;
+      transition:background .15s ease,border-color .15s ease;
+    }
+    .profile-vcard svg{width:11px;height:11px;flex:none;color:var(--blue)}
+    .profile-vcard:hover,.profile-vcard:focus-visible,.profile-vcard:active{background:var(--sky);border-color:var(--blue)}
 
     .stats{
       display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0 0;padding:11px 2px;
@@ -237,7 +253,7 @@
 
     /* ───────── 이번 달 소식지 바로가기 배너 ───────── */
     .newsletter{
-      display:flex;align-items:center;gap:12px;margin:13px 14px 0;padding:11px 14px;
+      display:flex;align-items:center;gap:12px;margin:11px 14px 0;padding:11px 14px;
       border-radius:18px;border:1px solid #CFE4FA;
       background:linear-gradient(135deg,#F4FAFF 0%,#FFFFFF 55%,#EAF4FD 100%);
       box-shadow:0 10px 24px rgba(0,94,184,.08);
@@ -260,7 +276,7 @@
     .nl-arrow svg{width:15px;height:15px}
 
     /* ───────── 오늘 교육받은 내용 설계의뢰하기 (소식지 바로 아래 버튼 1개) ───────── */
-    .design-cta{margin:13px 14px 0;scroll-margin-top:16px}
+    .design-cta{margin:11px 14px 0;scroll-margin-top:16px}
     .design-cta .btn{min-height:54px;border-radius:16px;font-size:15px;gap:8px}
     .design-cta .btn svg{width:20px;height:20px}
     /* 바로가기·푸터 '설계의뢰' 클릭 → 파란 버튼(#designSms) 강조: 노란 링 글로우 + scale(1.03) 2회 (약 1.3초) */
@@ -591,6 +607,7 @@
     <p class="profile-region">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
       <span data-cfg="region">충청권(충남전지역)</span>
+      <a class="profile-vcard" href="haein-kim.vcf" data-goatcounter-click="click-vcard" data-goatcounter-title="연락처 저장" aria-label="김해인 연락처 저장 (vCard)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M5 19h14"/></svg>연락처 저장</a>
     </p>
 
     <dl class="stats">
