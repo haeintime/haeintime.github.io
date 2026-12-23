@@ -189,11 +189,12 @@
     .brand-logo{height:24px;width:auto;flex:none}
     .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;margin-top:10px}
     .hero-text{min-width:0}
-    .hero-name{position:relative;display:inline-block;margin:0;font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A}
+    .hero-name{display:flex;align-items:baseline;flex-wrap:nowrap;gap:7px;margin:0;font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A;white-space:nowrap}
+    .hero-name-txt{position:relative;display:inline-block;flex:none}
     .hero-name mark{color:inherit;background:linear-gradient(180deg,transparent 60%,var(--sky) 60%,var(--sky) 94%,transparent 94%);padding:0 2px}
-    .hero-name::after{content:"";position:absolute;left:3px;right:14px;bottom:-6px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
-    .hero-role{margin:9px 0 0;font-size:13px;font-weight:700;color:var(--blue);letter-spacing:-.01em;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-    .hero-slogan{margin:7px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
+    .hero-name-txt::after{content:"";position:absolute;left:3px;right:14px;bottom:-6px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
+    .hero-role{flex:none;margin:0;font-size:16px;font-weight:700;line-height:1;color:var(--blue);letter-spacing:-.02em;white-space:nowrap}
+    .hero-slogan{margin:11px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
     .hero-slogan .pt{color:var(--blue)}
     .hero-photo{justify-self:end;width:150px}
     .hero-photo img{
@@ -762,7 +763,8 @@
       .hero-main{grid-template-columns:minmax(0,1fr) 150px;gap:8px}
       .hero-photo{width:150px}
       .hero-photo img{border-radius:22px}
-      .hero-name{font-size:38px}
+      .hero-name{font-size:36px;gap:6px}
+      .hero-role{font-size:15px}
       .hero-slogan{font-size:14px}
       .stat dt{font-size:16.5px}
       .profile-name{font-size:19px}
@@ -771,6 +773,8 @@
     }
     @media (max-width:349px){
       .hero{padding-left:16px;padding-right:16px}
+      .hero-name{font-size:31px;gap:5px}
+      .hero-role{font-size:14px}
       .hero-main{grid-template-columns:minmax(0,1fr) 136px}
       .hero-photo{width:136px}
       .stat{padding:0 2px}
@@ -820,8 +824,7 @@
 
       <div class="hero-main">
         <div class="hero-text">
-          <h1 class="hero-name"><mark>김해인</mark></h1>
-          <p class="hero-role">NH농협손해보험 충청GA 부지점장</p>
+          <h1 class="hero-name"><span class="hero-name-txt"><mark>김해인</mark></span> <span class="hero-role">부지점장</span></h1>
           <p class="hero-slogan">쉬운 상품 이해,<br><span class="pt">바로 쓰는 상담 화법.</span></p>
         </div>
 
