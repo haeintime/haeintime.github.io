@@ -276,9 +276,20 @@
       background:linear-gradient(180deg,#F3F9FF 0%,#FFFFFF 42%);
       box-shadow:0 10px 26px rgba(0,94,184,.07);
     }
-    /* 월간 달력 (2027년 1월 평일 20일) + 선택한 날 시간 5칸 */
+    /* 월간 달력 (2027년 1~12월 평일 · 세모 버튼으로 달 이동 · 공휴일 휴일 표시) + 선택한 날 시간 5칸 */
     .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
     .cal-title{margin:0;font-size:17px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--blue-deep);white-space:nowrap}
+    .cal-nav{display:inline-flex;align-items:center;gap:7px;min-width:0}
+    .cal-nav-btn{
+      appearance:none;-webkit-appearance:none;flex:none;display:grid;place-items:center;
+      width:30px;height:30px;padding:0;border-radius:10px;border:1.5px solid #CFE4FA;background:#FFFFFF;color:var(--blue);
+      cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .12s ease,color .15s ease;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .cal-nav-btn svg{width:13px;height:13px}
+    .cal-nav-btn:not(:disabled):hover{border-color:var(--blue);background:var(--sky-soft)}
+    .cal-nav-btn:not(:disabled):active{transform:scale(.93);background:var(--sky)}
+    .cal-nav-btn:disabled{color:#B6C5D6;border-color:#E3ECF5;background:#F7FAFD;cursor:default}
     .tb-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 2px 8px;font-size:11px;font-weight:600;line-height:1.4;color:#40556B}
     .tb-lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
     .tb-lg i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -289,6 +300,8 @@
     .tb-lg-part b{color:#7A5310}
     .tb-lg-closed i{background:#94A3B8}
     .tb-lg-closed b{color:#64748B}
+    .tb-lg-holiday i{background:#E3E8EF;border:1px solid #CBD5E1}
+    .tb-lg-holiday b{color:#64748B}
     .tb-purpose{margin-left:auto;padding:2px 8px;border-radius:999px;background:#F0F6FC;border:1px solid #DCE6F0;font-size:10px;font-weight:800;color:#4C6B8A;letter-spacing:-.01em;white-space:nowrap}
     .cal-dow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 5px}
     .cal-dow span{display:grid;place-items:center;min-height:24px;border-radius:8px;background:var(--sky-soft);border:1px solid #D6E7F8;font-size:12px;font-weight:800;line-height:1;color:var(--blue-deep)}
@@ -309,8 +322,12 @@
     .cal-day.is-closed{background:#EEF1F5;border-color:#E5EAF1}
     .cal-day.is-closed .c-n{color:#9AA7B6}
     .cal-day.is-closed .c-st{background:#E3E8EF;color:#7C8B9C}
-    .cal-day:hover{border-color:var(--blue);box-shadow:0 4px 10px rgba(0,94,184,.12)}
-    .cal-day:active{transform:scale(.96)}
+    .cal-day.is-holiday{background:#F3F5F8;border-color:#E5EAF1;cursor:not-allowed}
+    .cal-day.is-holiday .c-n{color:#9AA7B6}
+    .cal-day.is-holiday .c-st{background:#E3E8EF;color:#7C8B9C}
+    .cal-empty{min-height:52px;border-radius:11px;border:1.5px dashed #EDF3F9;background:#FAFCFF}
+    .cal-day:not(:disabled):hover{border-color:var(--blue);box-shadow:0 4px 10px rgba(0,94,184,.12)}
+    .cal-day:not(:disabled):active{transform:scale(.96)}
     .cal-day.is-selected{background:var(--blue);border-color:var(--blue);box-shadow:0 6px 14px rgba(0,94,184,.26)}
     .cal-day.is-selected .c-n{color:#FFFFFF}
     .cal-day.is-selected .c-st{background:rgba(255,255,255,.22);color:#FFFFFF}
@@ -589,7 +606,15 @@
            데이터(CONFIG.BUSY_EVENTS)와 90분 이동 버퍼 계산은 아래 스크립트에서 처리합니다. -->
       <div class="edu-board">
         <div class="cal-head">
-          <p class="cal-title">2027년 1월</p>
+          <div class="cal-nav">
+            <button type="button" class="cal-nav-btn" id="eduPrevMonth" aria-label="이전 달" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4.6a1 1 0 0 0-1.6-.8l-9.2 7.2a1 1 0 0 0 0 1.6l9.2 7.2a1 1 0 0 0 1.6-.8V4.6Z"/></svg>
+            </button>
+            <p class="cal-title" id="eduCalTitle" aria-live="polite">2027년 1월</p>
+            <button type="button" class="cal-nav-btn" id="eduNextMonth" aria-label="다음 달">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.6a1 1 0 0 1 1.6-.8l9.2 7.2a1 1 0 0 1 0 1.6l-9.2 7.2a1 1 0 0 1-1.6-.8V4.6Z"/></svg>
+            </button>
+          </div>
           <span class="tb-purpose">빈 시간 확인 전용</span>
         </div>
 
@@ -597,10 +622,11 @@
           <span class="tb-lg tb-lg-open"><i aria-hidden="true"></i><b>가능</b></span>
           <span class="tb-lg tb-lg-part"><i aria-hidden="true"></i><b>일부 마감</b></span>
           <span class="tb-lg tb-lg-closed"><i aria-hidden="true"></i><b>마감</b></span>
+          <span class="tb-lg tb-lg-holiday"><i aria-hidden="true"></i><b>휴일</b></span>
         </div>
 
         <div class="cal-dow" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span></div>
-        <div class="cal-grid" id="eduCal" role="group" aria-label="2027년 1월 교육 가능 날짜 선택 (평일 1월 4일~29일)"></div>
+        <div class="cal-grid" id="eduCal" role="group" aria-label="2027년 1월 교육 가능 날짜 선택 (평일)"></div>
 
         <div class="day-panel">
           <div class="day-head">
@@ -849,29 +875,25 @@
      · '가능' 칸을 누르면 예약 확정이 아니라 문자 앱에 문의 문구가 채워집니다. */
   var TRAVEL_BUFFER_MIN = 90;
   var SLOT_TIMES = ["09:00", "09:30", "10:00", "10:30", "11:00"];
-  /* 2027년 1월 평일 전체 (1/1 금 신정 제외 · 설 연휴는 2월 → 1/4~1/29 월~금 20일) */
-  var EDU_DAYS = [
-    { date: "2027-01-04", dom: 4,  dow: "월", md: "1/4" },
-    { date: "2027-01-05", dom: 5,  dow: "화", md: "1/5" },
-    { date: "2027-01-06", dom: 6,  dow: "수", md: "1/6" },
-    { date: "2027-01-07", dom: 7,  dow: "목", md: "1/7" },
-    { date: "2027-01-08", dom: 8,  dow: "금", md: "1/8" },
-    { date: "2027-01-11", dom: 11, dow: "월", md: "1/11" },
-    { date: "2027-01-12", dom: 12, dow: "화", md: "1/12" },
-    { date: "2027-01-13", dom: 13, dow: "수", md: "1/13" },
-    { date: "2027-01-14", dom: 14, dow: "목", md: "1/14" },
-    { date: "2027-01-15", dom: 15, dow: "금", md: "1/15" },
-    { date: "2027-01-18", dom: 18, dow: "월", md: "1/18" },
-    { date: "2027-01-19", dom: 19, dow: "화", md: "1/19" },
-    { date: "2027-01-20", dom: 20, dow: "수", md: "1/20" },
-    { date: "2027-01-21", dom: 21, dow: "목", md: "1/21" },
-    { date: "2027-01-22", dom: 22, dow: "금", md: "1/22" },
-    { date: "2027-01-25", dom: 25, dow: "월", md: "1/25" },
-    { date: "2027-01-26", dom: 26, dow: "화", md: "1/26" },
-    { date: "2027-01-27", dom: 27, dow: "수", md: "1/27" },
-    { date: "2027-01-28", dom: 28, dow: "목", md: "1/28" },
-    { date: "2027-01-29", dom: 29, dow: "금", md: "1/29" }
-  ];
+  /* 2027년 평일 공휴일 — Google 캘린더 '대한민국 공휴일'
+     (ko.south_korea#holiday@group.v.calendar.google.com) 2027-01-01~2027-12-31 조회 결과에서 평일만 추출.
+     ※ 공휴일 날짜만 저장하며, 그 밖의 일정 데이터·제목은 넣지 않습니다. */
+  var HOLIDAYS = {
+    "2027-01-01": 1,
+    "2027-02-08": 1, "2027-02-09": 1,
+    "2027-03-01": 1,
+    "2027-04-05": 1,
+    "2027-05-03": 1, "2027-05-05": 1, "2027-05-13": 1,
+    "2027-07-19": 1,
+    "2027-08-16": 1,
+    "2027-09-14": 1, "2027-09-15": 1, "2027-09-16": 1,
+    "2027-10-01": 1, "2027-10-04": 1, "2027-10-11": 1,
+    "2027-12-03": 1, "2027-12-24": 1, "2027-12-27": 1, "2027-12-31": 1
+  };
+  var EDU_YEAR = 2027;
+  var EDU_MONTH_FIRST = 1;
+  var EDU_MONTH_LAST = 12;
+  var DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
 
   function hhmmToMin(hhmm) {
     var p = String(hhmm || "").split(":");
@@ -881,8 +903,9 @@
     return h * 60 + m;
   }
 
-  /* 90분 이동 버퍼 판정 — 일정 시작 시각 T와 |슬롯 - T| < 90분 이면 마감 */
+  /* 90분 이동 버퍼 판정 — 일정 시작 시각 T와 |슬롯 - T| < 90분 이면 마감 (공휴일은 전 시간 마감) */
   function isSlotBlocked(date, slotTime, busyEvents) {
+    if (HOLIDAYS[date]) return true;
     var slotMin = hhmmToMin(slotTime);
     return busyEvents.some(function (ev) {
       if (!ev || ev.date !== date) return false;
@@ -899,14 +922,50 @@
   var eduCal = $('#eduCal');
   var eduSlots = $('#eduSlots');
   var eduDayTitle = $('#eduDayTitle');
-  var selectedDate = EDU_DAYS[0].date; /* 초기 선택일 = 1/4(월) */
+  var eduCalTitle = $('#eduCalTitle');
+  var eduPrevMonth = $('#eduPrevMonth');
+  var eduNextMonth = $('#eduNextMonth');
+  var currentMonth = EDU_MONTH_FIRST;
+  var monthDays = [];
+  var monthLead = 0;
+  var monthTrail = 0;
+  var selectedDate = null;
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(year, month, dom) { return year + '-' + pad2(month) + '-' + pad2(dom); }
+  function utcDow(year, month, dom) { return new Date(Date.UTC(year, month - 1, dom)).getUTCDay(); }
+
+  /* 한 달(평일 월~금) 자동 생성 — 앞뒤 빈칸으로 주(4주/5주)를 월~금 칸에 맞춥니다 */
+  function buildMonth(year, month) {
+    var days = [];
+    var daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    for (var dom = 1; dom <= daysInMonth; dom++) {
+      var dow = utcDow(year, month, dom);
+      if (dow === 0 || dow === 6) continue; /* 평일(월~금)만 */
+      var date = ymd(year, month, dom);
+      days.push({
+        date: date,
+        year: year,
+        month: month,
+        dom: dom,
+        dow: DOW_KO[dow],
+        md: month + '/' + dom,
+        holiday: !!HOLIDAYS[date]
+      });
+    }
+    var firstDow = utcDow(year, month, 1); /* 0=일 … 6=토 */
+    var lead = (firstDow >= 1 && firstDow <= 5) ? firstDow - 1 : 0; /* 토·일로 시작하면 첫 평일이 월요일 칸 */
+    var trail = (5 - ((lead + days.length) % 5)) % 5;
+    return { days: days, lead: lead, trail: trail };
+  }
 
   function slotSmsBody(day, time) {
     return day.md + "(" + day.dow + ") " + time + " 교육일정 문의드립니다.";
   }
 
-  /* 날짜 하나의 상태 — 가능 칸 수 기준: full(5칸 모두 가능) / part(일부 마감) / closed(전체 마감) */
+  /* 날짜 하나의 상태 — 가능 칸 수 기준: full(5칸 모두 가능) / part(일부 마감) / closed(전체 마감) / holiday(공휴일) */
   function dayStatus(day) {
+    if (day.holiday) return { open: 0, total: SLOT_TIMES.length, key: 'holiday' };
     var open = 0;
     SLOT_TIMES.forEach(function (time) {
       if (!isSlotBlocked(day.date, time, busyEvents)) open += 1;
@@ -916,22 +975,52 @@
   }
 
   function findDay(date) {
-    for (var i = 0; i < EDU_DAYS.length; i++) {
-      if (EDU_DAYS[i].date === date) return EDU_DAYS[i];
+    for (var i = 0; i < monthDays.length; i++) {
+      if (monthDays[i].date === date) return monthDays[i];
     }
-    return EDU_DAYS[0];
+    return monthDays[0] || null;
+  }
+
+  /* 그 달의 첫 가능한 평일 (공휴일·전체 마감일은 건너뜀) */
+  function pickFirstOpenDay(days) {
+    var i;
+    for (i = 0; i < days.length; i++) {
+      if (days[i].holiday) continue;
+      if (dayStatus(days[i]).open > 0) return days[i].date;
+    }
+    for (i = 0; i < days.length; i++) {
+      if (!days[i].holiday) return days[i].date;
+    }
+    return days[0] ? days[0].date : null;
+  }
+
+  function updateMonthUI() {
+    var title = EDU_YEAR + '년 ' + currentMonth + '월';
+    if (eduCalTitle) eduCalTitle.textContent = title;
+    if (eduCal) eduCal.setAttribute('aria-label', title + ' 교육 가능 날짜 선택 (평일)');
+    if (eduPrevMonth) eduPrevMonth.disabled = (currentMonth <= EDU_MONTH_FIRST);
+    if (eduNextMonth) eduNextMonth.disabled = (currentMonth >= EDU_MONTH_LAST);
   }
 
   function renderCalendar() {
     if (!eduCal) return;
-    eduCal.innerHTML = EDU_DAYS.map(function (d) {
+    var html = '';
+    for (var i = 0; i < monthLead; i++) html += '<span class="cal-empty" aria-hidden="true"></span>';
+    monthDays.forEach(function (d) {
       var st = dayStatus(d);
       var on = (d.date === selectedDate);
+      if (st.key === 'holiday') {
+        html += '<button type="button" class="cal-day is-holiday" data-date="' + d.date + '" disabled aria-disabled="true" aria-label="' + d.md + '(' + d.dow + ') 휴일 — 마감">' +
+          '<span class="c-n">' + d.dom + '</span><span class="c-st">휴일</span></button>';
+        return;
+      }
       var badge = st.key === 'full' ? '가능' : (st.key === 'part' ? '일부' : '마감');
       var stateText = st.key === 'closed' ? '마감' : (st.key === 'full' ? '5칸 모두 가능' : '일부 마감, ' + st.open + '칸 가능');
-      return '<button type="button" class="cal-day is-' + st.key + (on ? ' is-selected' : '') + '" data-date="' + d.date + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + d.md + '(' + d.dow + ') ' + stateText + '">' +
+      html += '<button type="button" class="cal-day is-' + st.key + (on ? ' is-selected' : '') + '" data-date="' + d.date + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + d.md + '(' + d.dow + ') ' + stateText + '">' +
         '<span class="c-n">' + d.dom + '</span><span class="c-st">' + badge + '</span></button>';
-    }).join('');
+    });
+    for (var j = 0; j < monthTrail; j++) html += '<span class="cal-empty" aria-hidden="true"></span>';
+    eduCal.innerHTML = html;
   }
 
   function syncCalendarSelection() {
@@ -946,12 +1035,13 @@
   function renderSlots() {
     if (!eduSlots) return;
     var day = findDay(selectedDate);
-    var title = '1월 ' + day.dom + '일(' + day.dow + ') 교육 가능 시간';
+    if (!day) { eduSlots.innerHTML = ''; return; }
+    var title = day.month + '월 ' + day.dom + '일(' + day.dow + ') 교육 가능 시간';
     if (eduDayTitle) eduDayTitle.textContent = title;
     eduSlots.setAttribute('aria-label', title);
     eduSlots.innerHTML = SLOT_TIMES.map(function (time) {
       var label = day.md + ' ' + day.dow + '요일 ' + time;
-      if (isSlotBlocked(day.date, time, busyEvents)) {
+      if (day.holiday || isSlotBlocked(day.date, time, busyEvents)) {
         return '<button type="button" class="tb-slot is-closed" disabled aria-label="' + label + ' 마감"><span class="s-t">' + time + '</span><span class="s-s">마감</span></button>';
       }
       var body = slotSmsBody(day, time);
@@ -962,8 +1052,23 @@
 
   function selectDay(date) {
     if (!date || date === selectedDate) return;
+    var d = findDay(date);
+    if (!d || d.holiday) return;
     selectedDate = date;
     syncCalendarSelection();
+    renderSlots();
+  }
+
+  function loadMonth(month) {
+    if (month < EDU_MONTH_FIRST || month > EDU_MONTH_LAST) return;
+    currentMonth = month;
+    var built = buildMonth(EDU_YEAR, month);
+    monthDays = built.days;
+    monthLead = built.lead;
+    monthTrail = built.trail;
+    selectedDate = pickFirstOpenDay(monthDays);
+    updateMonthUI();
+    renderCalendar();
     renderSlots();
   }
 
@@ -971,7 +1076,7 @@
     eduCal.addEventListener('click', function (e) {
       var t = e.target;
       var btn = (t && t.closest) ? t.closest('.cal-day') : null;
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
       selectDay(btn.getAttribute('data-date'));
     });
     eduCal.addEventListener('keydown', function (e) {
@@ -981,16 +1086,22 @@
       var delta = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' ? -5 : e.key === 'ArrowDown' ? 5 : 0;
       if (!delta) return;
       var idx = -1;
-      for (var i = 0; i < EDU_DAYS.length; i++) {
-        if (EDU_DAYS[i].date === selectedDate) { idx = i; break; }
+      for (var i = 0; i < monthDays.length; i++) {
+        if (monthDays[i].date === selectedDate) { idx = i; break; }
       }
+      if (idx < 0) return;
       var next = idx + delta;
-      if (idx < 0 || next < 0 || next >= EDU_DAYS.length) return;
+      while (next >= 0 && next < monthDays.length && monthDays[next].holiday) {
+        next += (delta > 0 ? 1 : -1);
+      }
+      if (next < 0 || next >= monthDays.length) return;
       e.preventDefault();
-      selectDay(EDU_DAYS[next].date);
-      var nb = eduCal.querySelector('.cal-day[data-date="' + EDU_DAYS[next].date + '"]');
+      selectDay(monthDays[next].date);
+      var nb = eduCal.querySelector('.cal-day[data-date="' + monthDays[next].date + '"]');
       if (nb) nb.focus();
     });
+    if (eduPrevMonth) eduPrevMonth.addEventListener('click', function () { loadMonth(currentMonth - 1); });
+    if (eduNextMonth) eduNextMonth.addEventListener('click', function () { loadMonth(currentMonth + 1); });
     /* 교육 달력 '가능' 시간 칸 클릭 추적 — 개인정보/전화번호 없이 클릭 수만 기록 */
     eduSlots.addEventListener('click', function (e) {
       var t = e.target;
@@ -1004,8 +1115,7 @@
         });
       }
     });
-    renderCalendar();
-    renderSlots();
+    loadMonth(EDU_MONTH_FIRST);
   }
 
   /* 3) 스크롤 등장 효과 (JS 가능 + 모션 허용 시에만) ─────────── */
