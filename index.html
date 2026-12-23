@@ -281,10 +281,10 @@
     }
     .nl-arrow svg{width:15px;height:15px}
 
-    /* ───────── 메인 CTA 2개: 노란 '설계의뢰' + 파란 '교안요청' (소식지 바로 아래 · 간격 8px) ───────── */
-    .design-cta{display:grid;gap:8px;margin:8px 14px 0;scroll-margin-top:16px}
-    .design-cta .btn{min-height:48px;border-radius:16px;font-size:15px;gap:8px}
-    .design-cta .btn svg{width:20px;height:20px}
+    /* ───────── 메인 CTA 2개: 노란 '설계의뢰하기' + 파란 '교안 요청하기' — 양옆 2열 나란히 1줄 ───────── */
+    .design-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 14px 0;scroll-margin-top:16px}
+    .design-cta .btn{min-height:52px;padding:8px 8px;border-radius:16px;font-size:15px;gap:6px;white-space:nowrap}
+    .design-cta .btn svg{width:19px;height:19px}
     /* 바로가기·푸터 '설계의뢰' 클릭 → 노란 버튼(#designSms) 강조: 파란 링 글로우 + scale(1.03) 2회 (약 1.3초) */
     @keyframes designSmsGlow{
       0%{transform:scale(1);box-shadow:0 8px 18px rgba(253,185,19,.30)}
@@ -309,6 +309,9 @@
     /* ───────── 공통 섹션 ───────── */
     .section{padding:34px 18px 0;scroll-margin-top:8px}
     .section + .section, .design-cta + .section{padding-top:56px}
+    /* 02 교육일정: 바로가기 클릭 시 360×695 화면에서 눈썹~달력 카드·시간 5칸 전체가 하단 고정바 위로 들어오도록 상단 여백 축소 */
+    #education{padding-top:25px;scroll-margin-top:0}
+    #education .cta-single{margin-top:18px}
     .band{
       margin-top:30px;
       background:linear-gradient(180deg,#EFF7FF 0%,#F7FBFF 62%,#FFFFFF 100%);
@@ -343,12 +346,12 @@
     .edu-topic{margin:7px 0 0;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--blue-deep);letter-spacing:-.02em;display:flex;align-items:center;gap:7px;word-break:keep-all}
     .edu-topic::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--yellow);flex:none}
     .edu-board{
-      padding:12px 10px 11px;border-radius:20px;border:1px solid #D6E7F8;
+      padding:10px 10px 9px;border-radius:20px;border:1px solid #D6E7F8;
       background:linear-gradient(180deg,#F3F9FF 0%,#FFFFFF 42%);
       box-shadow:0 10px 26px rgba(0,94,184,.07);
     }
     /* 월간 달력 (2027년 1~12월 평일 · 세모 버튼으로 달 이동 · 법정공휴일 이름 빨간 표시) + 선택한 날 시간 5칸 */
-    .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
+    .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 4px}
     .cal-title{margin:0;font-size:17px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--blue-deep);white-space:nowrap}
     .cal-nav{display:inline-flex;align-items:center;gap:7px;min-width:0}
     .cal-nav-btn{
@@ -361,7 +364,7 @@
     .cal-nav-btn:not(:disabled):hover{border-color:var(--blue);background:var(--sky-soft)}
     .cal-nav-btn:not(:disabled):active{transform:scale(.93);background:var(--sky)}
     .cal-nav-btn:disabled{color:#B6C5D6;border-color:#E3ECF5;background:#F7FAFD;cursor:default}
-    .tb-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 2px 8px;font-size:11px;font-weight:600;line-height:1.4;color:#40556B}
+    .tb-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 2px 6px;font-size:11px;font-weight:600;line-height:1.4;color:#40556B}
     .tb-lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
     .tb-lg i{width:8px;height:8px;border-radius:50%;flex:none}
     .tb-lg b{font-weight:800}
@@ -374,12 +377,12 @@
     .tb-lg-holiday i{background:#D9383A;box-shadow:0 0 0 2px rgba(217,56,58,.14)}
     .tb-lg-holiday b{color:#C0262B}
     .tb-purpose{margin-left:auto;padding:2px 8px;border-radius:999px;background:#F0F6FC;border:1px solid #DCE6F0;font-size:10px;font-weight:800;color:#4C6B8A;letter-spacing:-.01em;white-space:nowrap}
-    .cal-dow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 5px}
-    .cal-dow span{display:grid;place-items:center;min-height:24px;border-radius:8px;background:var(--sky-soft);border:1px solid #D6E7F8;font-size:12px;font-weight:800;line-height:1;color:var(--blue-deep)}
-    .cal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+    .cal-dow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 4px}
+    .cal-dow span{display:grid;place-items:center;min-height:22px;border-radius:8px;background:var(--sky-soft);border:1px solid #D6E7F8;font-size:12px;font-weight:800;line-height:1;color:var(--blue-deep)}
+    .cal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 5px}
     .cal-day{
       appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-      min-height:52px;padding:5px 1px 4px;border-radius:11px;border:1.5px solid #D6E7F8;background:#FFFFFF;
+      min-height:49px;padding:4px 1px 3px;border-radius:11px;border:1.5px solid #D6E7F8;background:#FFFFFF;
       font:inherit;line-height:1;cursor:pointer;text-align:center;
       transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .12s ease;
       -webkit-tap-highlight-color:transparent;
@@ -396,20 +399,20 @@
     .cal-day.is-holiday{background:#FFF5F5;border-color:#F6D2D2;cursor:not-allowed}
     .cal-day.is-holiday .c-n{color:#D9383A}
     .cal-day.is-holiday .c-st{background:#FCE0E0;color:#C0262B}
-    .cal-empty{min-height:52px;border-radius:11px;border:1.5px dashed #EDF3F9;background:#FAFCFF}
+    .cal-empty{min-height:49px;border-radius:11px;border:1.5px dashed #EDF3F9;background:#FAFCFF}
     .cal-day:not(:disabled):hover{border-color:var(--blue);box-shadow:0 4px 10px rgba(0,94,184,.12)}
     .cal-day:not(:disabled):active{transform:scale(.96)}
     .cal-day.is-selected{background:var(--blue);border-color:var(--blue);box-shadow:0 6px 14px rgba(0,94,184,.26)}
     .cal-day.is-selected .c-n{color:#FFFFFF}
     .cal-day.is-selected .c-st{background:rgba(255,255,255,.22);color:#FFFFFF}
-    .day-panel{margin-top:10px;padding-top:10px;border-top:1px dashed #D6E7F8}
-    .day-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 7px}
+    .day-panel{margin-top:8px;padding-top:9px;border-top:1px dashed #D6E7F8}
+    .day-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 6px}
     .day-title{margin:0;font-size:13.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:var(--blue-deep);word-break:keep-all}
     .day-hint{flex:none;font-size:10px;font-weight:700;line-height:1.3;letter-spacing:-.01em;color:#6D8399;white-space:nowrap}
     .tb-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
     .tb-slot{
       appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-      min-height:50px;padding:5px 1px;border-radius:12px;border:1.5px solid #BFDDF7;
+      min-height:47px;padding:4px 1px;border-radius:12px;border:1.5px solid #BFDDF7;
       background:linear-gradient(180deg,#FFFFFF 0%,#EAF4FD 100%);
       font:inherit;line-height:1;letter-spacing:-.02em;color:var(--blue);text-decoration:none;text-align:center;cursor:pointer;
       transition:transform .12s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
@@ -426,7 +429,7 @@
       background:#EEF1F5;border-color:#E5EAF1;color:#94A3B8;
       text-decoration:line-through;cursor:not-allowed;box-shadow:none;opacity:1;
     }
-    .tb-note{margin:8px 2px 0;font-size:11px;font-weight:600;line-height:1.5;color:var(--muted);text-align:center;word-break:keep-all}
+    .tb-note{margin:6px 2px 0;font-size:11px;font-weight:600;line-height:1.5;color:var(--muted);text-align:center;word-break:keep-all}
 
     /* ───────── 버튼 ───────── */
     .btn{
@@ -633,6 +636,18 @@
       #materialSms.is-highlight{box-shadow:0 0 0 4px #FDB913,0 0 0 9px rgba(253,185,19,.28),0 8px 18px rgba(0,94,184,.24)}
     }
 
+    /* ───────── 350px 이상: 2열 CTA로 줄어든 세로 공간만큼 첫 화면 여백을 살짝 넓혀 숨통을 준다 ───────── */
+    @media (min-width:350px){
+      .hero{padding:16px 18px 30px}
+      .hero-main{margin-top:12px}
+      .profile{padding:12px 16px 12px}
+      .stats{margin-top:11px;padding-top:9px;padding-bottom:9px}
+      .quick{margin-top:10px}
+      .quick a{min-height:44px}
+      .newsletter{margin-top:12px}
+      .design-cta{margin-top:12px}
+    }
+
     /* ───────── 작은 화면 보정 ───────── */
     @media (max-width:390px){
       .stat{padding:0 4px}
@@ -659,6 +674,8 @@
       .profile-note{font-size:10.5px}
       .newsletter{margin-left:10px;margin-right:10px;padding-left:12px;padding-right:12px}
       .design-cta{margin-left:10px;margin-right:10px}
+      .design-cta .btn{font-size:14px;padding:8px 5px;gap:4px}
+      .design-cta .btn svg{width:17px;height:17px}
       .edu-board{padding-left:8px;padding-right:8px}
       .cal-dow{gap:4px}
       .cal-dow span{min-height:22px;font-size:11.5px}
@@ -763,16 +780,16 @@
   </a>
 
   <main>
-    <!-- ══════════ 메인 CTA 2개 — 노란 '설계의뢰' + 파란 '교안요청' (소식지 바로 아래) ══════════ -->
+    <!-- ══════════ 메인 CTA 2개 — 노란 '설계의뢰하기' + 파란 '교안 요청하기' (소식지 바로 아래 양옆 2열 1줄) ══════════ -->
     <div class="design-cta" id="design">
       <!-- 버튼을 누르면 문자 앱에 정해진 문구가 채워집니다 (번호는 CONFIG.PHONE) -->
       <a class="btn btn-yellow" id="designSms" data-goatcounter-click="click-design-sms" data-goatcounter-title="설계의뢰 문자" data-sms-body="오늘 교육받은 내용 설계 의뢰드립니다.&#10;&#10;고객이름 : &#10;주민번호 : &#10;직업 : &#10;주소 : &#10;H.P : " href="sms:01084746778?body=%EC%98%A4%EB%8A%98%20%EA%B5%90%EC%9C%A1%EB%B0%9B%EC%9D%80%20%EB%82%B4%EC%9A%A9%20%EC%84%A4%EA%B3%84%20%EC%9D%98%EB%A2%B0%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.%0A%0A%EA%B3%A0%EA%B0%9D%EC%9D%B4%EB%A6%84%20%3A%20%0A%EC%A3%BC%EB%AF%BC%EB%B2%88%ED%98%B8%20%3A%20%0A%EC%A7%81%EC%97%85%20%3A%20%0A%EC%A3%BC%EC%86%8C%20%3A%20%0AH.P%20%3A%20">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
-        오늘 교육받은 내용 설계의뢰하기
+        설계의뢰하기
       </a>
       <a class="btn btn-blue" id="materialSms" data-goatcounter-click="click-material-sms" data-goatcounter-title="교안요청 문자" data-sms-body="오늘 교육받은 교안 요청드립니다.&#10;&#10;대리점명 : &#10;성함 : &#10;이메일 : " href="sms:01084746778?body=%EC%98%A4%EB%8A%98%20%EA%B5%90%EC%9C%A1%EB%B0%9B%EC%9D%80%20%EA%B5%90%EC%95%88%20%EC%9A%94%EC%B2%AD%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.%0A%0A%EB%8C%80%EB%A6%AC%EC%A0%90%EB%AA%85%20%3A%20%0A%EC%84%B1%ED%95%A8%20%3A%20%0A%EC%9D%B4%EB%A9%94%EC%9D%BC%20%3A%20">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
-        오늘 교육받은 교안 요청하기
+        교안 요청하기
       </a>
     </div>
 
