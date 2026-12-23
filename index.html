@@ -13,6 +13,9 @@
      ④ REGION        : "충청권(충남전지역)" → 활동 지역 문구
      ⑤ NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj" → '이번 달 소식지 보기' 배너 링크
                        (NH농협손해보험 GA파트너스 공식 카카오톡 채널 · 빈 문자열이면 배너 자동 숨김)
+     ⑥ BUSY_EVENTS   : 교육 불가 시간 — 제목 없이 날짜·시각만!
+                       예) [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
+                       → 90분 이동 버퍼(|슬롯 - 시작시각| < 90분)까지 자동 '마감' 계산 (제목·대리점 이름 표시 없음)
    * 상단 브랜드 로고는 NH농협손해보험 공식 로고(nhfire-logo.svg, data URI 내장)입니다. 색·비율 변경 금지.
    * 캐릭터 이미지는 이 파일 안에 base64(data URI)로 내장되어 있어
      index.html 파일 하나만 열거나 GitHub Pages에 올려도 이미지가 깨지지 않습니다.
@@ -69,7 +72,12 @@
       CAREER_BEFORE: "부지점장",
       OG_IMAGE: "https://haeintime.github.io/og-image-v3.jpg",
       REGION: "충청권(충남전지역)",
-      NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj"
+      NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj",
+      /* ⑥ BUSY_EVENTS — 교육 불가 일정. 제목 없이 날짜·시각만 넣습니다.
+         예) [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
+         · 90분 이동 버퍼: 일정 시작 시각 T 기준 |슬롯 - T| < 90분 → 자동 '마감'
+         · 개인 일정 제목·대리점 이름은 절대 넣지 않습니다 (표시는 가능/마감만). */
+      BUSY_EVENTS: []
     };
   </script>
   <!-- ↑↑↑ ★ 설정 끝 ★ ↑↑↑ -->
@@ -250,27 +258,60 @@
     .tl-title{margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:#12263A;letter-spacing:-.02em;word-break:keep-all}
     .tl-desc{margin:3px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all}
 
-    /* ───────── 선택 칩 · 안내 박스 ───────── */
-    .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
-    .chip{
-      appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;gap:6px;
-      min-height:48px;padding:9px 8px;border-radius:14px;border:1.5px solid var(--line);background:#FFFFFF;
-      font:inherit;font-size:13px;font-weight:700;line-height:1.3;color:#1B3A55;letter-spacing:-.02em;text-align:center;
-      cursor:pointer;transition:background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
-      word-break:normal;
+    /* ───────── 01 교육 타임블럭 (빈 시간 확인 전용 · NH농협손보 블루/화이트) ───────── */
+    .edu-topic{margin:7px 0 0;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--blue-deep);letter-spacing:-.02em;display:flex;align-items:center;gap:7px;word-break:keep-all}
+    .edu-topic::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--yellow);flex:none}
+    .edu-board{
+      padding:12px 10px 11px;border-radius:20px;border:1px solid #D6E7F8;
+      background:linear-gradient(180deg,#F3F9FF 0%,#FFFFFF 42%);
+      box-shadow:0 10px 26px rgba(0,94,184,.07);
     }
-    .chip svg{width:17px;height:17px;flex:none;color:var(--blue);transition:color .16s ease}
-    .chip:hover{border-color:#9CC6EE}
-    .chip.is-active{background:var(--blue);border-color:var(--blue);color:#FFFFFF;box-shadow:0 8px 18px rgba(0,94,184,.24)}
-    .chip.is-active svg{color:#FFD66B}
-    .topic-box{
-      display:flex;flex-direction:column;gap:1px;margin-top:12px;padding:12px 14px;border-radius:14px;
-      border:1px solid #CFE4FA;background:linear-gradient(135deg,#EAF4FD 0%,#FFF8DE 100%);
+    .week-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#E6F1FC;border:1px solid #D6E7F8}
+    .week-tab{
+      appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;
+      min-height:40px;padding:4px 4px;border:0;border-radius:11px;background:transparent;
+      font:inherit;font-size:12.5px;font-weight:800;line-height:1.25;letter-spacing:-.02em;color:#2E5B86;
+      cursor:pointer;white-space:nowrap;transition:background .16s ease,color .16s ease,box-shadow .16s ease;
     }
-    .topic-label{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#4C6B8A}
-    .topic-value{display:flex;align-items:center;gap:7px;min-height:24px;font-size:16px;font-weight:800;color:var(--blue-deep);letter-spacing:-.02em}
-    .topic-value::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--yellow);flex:none}
-    .topic-hint{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--muted);word-break:keep-all}
+    .week-tab:hover{color:var(--blue-deep)}
+    .week-tab.is-active{background:var(--blue);color:#FFFFFF;box-shadow:0 6px 14px rgba(0,94,184,.24)}
+    .tb-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;margin:11px 2px 8px;font-size:11.5px;font-weight:600;line-height:1.4;color:#40556B}
+    .tb-lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+    .tb-lg i{width:8px;height:8px;border-radius:50%;flex:none}
+    .tb-lg b{font-weight:800}
+    .tb-lg-open i{background:var(--blue);box-shadow:0 0 0 2px rgba(0,94,184,.14)}
+    .tb-lg-open b{color:var(--blue-deep)}
+    .tb-lg-closed i{background:#94A3B8}
+    .tb-lg-closed b{color:#64748B}
+    .tb-purpose{margin-left:auto;padding:2px 8px;border-radius:999px;background:#F0F6FC;border:1px solid #DCE6F0;font-size:10.5px;font-weight:800;color:#4C6B8A;letter-spacing:-.01em;white-space:nowrap}
+    .tb-grid{display:grid;grid-template-columns:42px repeat(5,minmax(0,1fr));gap:5px;align-items:stretch}
+    .tb-corner{min-height:28px}
+    .tb-day{
+      display:grid;place-items:center;min-height:28px;border-radius:9px;
+      background:var(--sky-soft);border:1px solid #D6E7F8;
+      font-size:12.5px;font-weight:800;line-height:1;color:var(--blue-deep);letter-spacing:0;
+    }
+    .tb-time{
+      display:flex;align-items:center;justify-content:flex-end;padding-right:2px;
+      font-size:11.5px;font-weight:700;line-height:1;color:#4C6B8A;
+      font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;
+    }
+    .tb-slot{
+      appearance:none;-webkit-appearance:none;display:grid;place-items:center;
+      min-height:42px;padding:2px;border-radius:11px;border:1.5px solid #BFDDF7;
+      background:linear-gradient(180deg,#FFFFFF 0%,#EAF4FD 100%);
+      font:inherit;font-size:12.5px;font-weight:800;line-height:1;letter-spacing:-.02em;
+      color:var(--blue);text-decoration:none;text-align:center;cursor:pointer;
+      transition:transform .12s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+      -webkit-tap-highlight-color:transparent;
+    }
+    a.tb-slot:hover{border-color:var(--blue);box-shadow:0 5px 12px rgba(0,94,184,.14)}
+    a.tb-slot:active{transform:scale(.96);background:var(--blue);border-color:var(--blue);color:#FFFFFF}
+    .tb-slot.is-closed{
+      background:#EEF1F5;border-color:#E5EAF1;color:#94A3B8;
+      text-decoration:line-through;cursor:not-allowed;box-shadow:none;opacity:1;
+    }
+    .tb-note{margin:9px 2px 0;font-size:11px;font-weight:600;line-height:1.5;color:var(--muted);text-align:center;word-break:keep-all}
 
     /* ───────── 버튼 ───────── */
     .btn{
@@ -388,7 +429,6 @@
       .profile-name{font-size:19px}
       .profile-phone{font-size:18px}
       .quick a{font-size:11.5px}
-      .chip{font-size:12.5px;gap:5px}
       .btn-row{grid-template-columns:1fr}
     }
     @media (max-width:349px){
@@ -400,6 +440,12 @@
       .profile{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
       .newsletter{margin-left:10px;margin-right:10px;padding-left:12px;padding-right:12px}
       .design-cta{margin-left:10px;margin-right:10px}
+      .edu-board{padding-left:8px;padding-right:8px}
+      .tb-grid{grid-template-columns:38px repeat(5,minmax(0,1fr));gap:4px}
+      .tb-slot{min-height:40px;font-size:12px;border-radius:10px}
+      .tb-time{font-size:11px}
+      .tb-day{font-size:12px}
+      .week-tab{font-size:11.5px}
       .bottom-bar a{font-size:13px;gap:4px;padding:0 4px}
       .bottom-bar a svg{width:17px;height:17px}
     }
@@ -495,48 +541,42 @@
       </a>
     </div>
 
-    <!-- ══════════ 01 교육일정 문의 ══════════ -->
+    <!-- ══════════ 01 교육일정 문의 — 빈 시간 확인 전용 타임블럭 (예약 기능 없음) ══════════ -->
     <section class="section" id="education" aria-labelledby="education-title">
       <div class="sec-head">
         <p class="eyebrow">01 · Education</p>
         <h2 class="sec-title" id="education-title">교육일정 문의</h2>
-        <p class="sec-lead">GA 대리점 교육·이달의 주력상품 및 상담 화법 지원</p>
+        <p class="sec-lead edu-topic">이달의 주력상품·영업전략</p>
       </div>
 
-      <div class="chips" role="group" aria-label="교육 주제 선택" data-group="education" data-target="educationValue">
-        <button type="button" class="chip is-active" data-topic="이달의 주력상품·영업전략" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V4"/><path d="M5 20h15"/><path d="M9 17v-4M13 17V9M17 17v-7"/></svg>
-          이달의 주력상품·영업전략
-        </button>
-        <button type="button" class="chip" data-topic="고객별 추천 플랜·화법" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 3.6-3.6 6.5-8 6.5-.9 0-1.8-.1-2.6-.3L6 20l.9-2.9C5.1 15.9 4 13.8 4 11.5 4 7.9 7.6 5 12 5s8 2.9 8 6.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
-          고객별 추천 플랜·화법
-        </button>
-        <button type="button" class="chip" data-topic="신입·정착 교육" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-3.3-2.7-6-6-6 0 3.3 2.7 6 6 6Z"/><path d="M12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6Z"/></svg>
-          신입·정착 교육
-        </button>
-        <button type="button" class="chip" data-topic="특강·기타 문의" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.3 5.8.5-4.4 3.8 1.3 5.7L12 15.4 7.1 18.3l1.3-5.7L4 8.8l5.8-.5L12 3Z"/></svg>
-          특강·기타 문의
-        </button>
-      </div>
+      <!-- 빈 시간 확인 전용 주간 타임블럭 · 오직 '가능/마감' 상태만 표시 (일정 제목·대리점 이름 없음)
+           데이터(CONFIG.BUSY_EVENTS)와 90분 이동 버퍼 계산은 아래 스크립트에서 처리합니다. -->
+      <div class="edu-board">
+        <div class="week-tabs" id="eduWeekTabs" role="tablist" aria-label="교육 가능 주차 선택">
+          <button type="button" class="week-tab is-active" role="tab" aria-selected="true" aria-controls="eduGrid" data-week="0">1월 1주 (1/4–1/8)</button>
+          <button type="button" class="week-tab" role="tab" aria-selected="false" aria-controls="eduGrid" data-week="1">1월 2주 (1/11–1/15)</button>
+        </div>
 
-      <div class="topic-box">
-        <span class="topic-label">선택한 교육 주제</span>
-        <strong class="topic-value" id="educationValue" aria-live="polite">이달의 주력상품·영업전략</strong>
+        <div class="tb-legend">
+          <span class="tb-lg tb-lg-open"><i aria-hidden="true"></i><b>가능</b> (누르면 문자)</span>
+          <span class="tb-lg tb-lg-closed"><i aria-hidden="true"></i><b>마감</b></span>
+          <span class="tb-purpose">빈 시간 확인 전용</span>
+        </div>
+
+        <div class="tb-grid" id="eduGrid" role="tabpanel" aria-label="1월 1주 (1/4–1/8) 교육 가능 시간표"></div>
+
+        <p class="tb-note">점심시간 12:00–13:00 · 오후 교육은 별도 문자 협의</p>
       </div>
-      <p class="topic-hint">문자로 문의하실 때 선택하신 주제를 함께 적어 주세요.</p>
 
       <div class="cta-single">
-        <!-- 선택한 교육 주제가 문자 본문에 자동으로 들어갑니다 (번호는 CONFIG.PHONE) -->
-        <a class="btn btn-blue" id="educationSms" data-sms-body="교육일정 문의 - 이달의 주력상품·영업전략" href="sms:01084746778?body=%EA%B5%90%EC%9C%A1%EC%9D%BC%EC%A0%95%20%EB%AC%B8%EC%9D%98%20-%20%EC%9D%B4%EB%8B%AC%EC%9D%98%20%EC%A3%BC%EB%A0%A5%EC%83%81%ED%92%88%C2%B7%EC%98%81%EC%97%85%EC%A0%84%EB%9E%B5">
+        <!-- 번호는 CONFIG.PHONE에서 옵니다 -->
+        <a class="btn btn-blue" id="educationSms" data-sms-body="이달의 주력상품·영업전략 교육일정 문의드립니다." href="sms:01084746778?body=%EC%9D%B4%EB%8B%AC%EC%9D%98%20%EC%A3%BC%EB%A0%A5%EC%83%81%ED%92%88%C2%B7%EC%98%81%EC%97%85%EC%A0%84%EB%9E%B5%20%EA%B5%90%EC%9C%A1%EC%9D%BC%EC%A0%95%20%EB%AC%B8%EC%9D%98%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
           문자로 교육일정 문의
         </a>
       </div>
 
-      <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 희망 일시 · 지역</p>
+      <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 지역</p>
     </section>
 
     <!-- ══════════ 02 경력 및 전문성 ══════════ -->
@@ -728,45 +768,128 @@
     if (m && cfg.OG_IMAGE) m.setAttribute('content', cfg.OG_IMAGE);
   });
 
-  /* 2) 선택 칩 → 주제 안내 박스 · 문자 본문 반영 ──────────── */
-  function setEducationSms(topic) {
-    var smsEl = $('#educationSms');
-    if (!smsEl || !phoneDigits) return;
-    var body = '교육일정 문의' + (topic ? ' - ' + topic : '');
-    smsEl.setAttribute('href', 'sms:' + phoneDigits + '?body=' + encodeURIComponent(body));
+  /* 2) 교육 타임블럭 — 빈 시간 확인 전용 (예약 기능 없음) ─────────
+     · 표시는 오직 '가능'(파랑) / '마감'(회색) 두 상태뿐.
+       개인 일정 제목·대리점 이름은 어떤 경우에도 표시하지 않습니다.
+     · 이동 버퍼 규칙 (TRAVEL_BUFFER_MIN = 90분):
+       대리점 일정이 T 시각에 잡히면(일정 시작 시각 기준),
+       같은 날의 슬롯 중 |슬롯 시각 - T| < 90분 인 슬롯을 자동 '마감' 처리.
+         예) T = 09:00 → 09:00 / 09:30 / 10:00 마감, 10:30 부터 가능
+         예) T = 09:30 → 09:00 / 09:30 / 10:00 / 10:30 마감, 11:00 부터 가능
+       일정 시간대 [start, end) 안에 걸리는 슬롯도 '마감'.
+     · 일정은 CONFIG.BUSY_EVENTS 에 제목 없이 날짜·시각만 넣습니다:
+         [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
+     · '가능' 칸을 누르면 예약 확정이 아니라 문자 앱에 문의 문구가 채워집니다. */
+  var TRAVEL_BUFFER_MIN = 90;
+  var SLOT_TIMES = ["09:00", "09:30", "10:00", "10:30", "11:00"];
+  var EDU_WEEKS = [
+    {
+      aria: "1월 1주 (1/4–1/8)",
+      days: [
+        { date: "2027-01-04", dow: "월", md: "1/4" },
+        { date: "2027-01-05", dow: "화", md: "1/5" },
+        { date: "2027-01-06", dow: "수", md: "1/6" },
+        { date: "2027-01-07", dow: "목", md: "1/7" },
+        { date: "2027-01-08", dow: "금", md: "1/8" }
+      ]
+    },
+    {
+      aria: "1월 2주 (1/11–1/15)",
+      days: [
+        { date: "2027-01-11", dow: "월", md: "1/11" },
+        { date: "2027-01-12", dow: "화", md: "1/12" },
+        { date: "2027-01-13", dow: "수", md: "1/13" },
+        { date: "2027-01-14", dow: "목", md: "1/14" },
+        { date: "2027-01-15", dow: "금", md: "1/15" }
+      ]
+    }
+  ];
+
+  function hhmmToMin(hhmm) {
+    var p = String(hhmm || "").split(":");
+    var h = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    if (isNaN(h) || isNaN(m)) return NaN;
+    return h * 60 + m;
   }
 
-  $$('.chips').forEach(function (group) {
-    var chips = $$('.chip', group);
-    var groupName = group.getAttribute('data-group') || '';
-    var targetId = group.getAttribute('data-target') || '';
-    var target = targetId ? document.getElementById(targetId) : null;
-
-    function activate(chip) {
-      chips.forEach(function (c) {
-        var on = (c === chip);
-        c.classList.toggle('is-active', on);
-        c.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
-      var topic = chip.getAttribute('data-topic') || chip.textContent.trim();
-      if (target) target.textContent = topic;
-      if (groupName === 'education') setEducationSms(topic);
-    }
-
-    chips.forEach(function (chip) {
-      chip.addEventListener('click', function () { activate(chip); });
+  /* 90분 이동 버퍼 판정 — 일정 시작 시각 T와 |슬롯 - T| < 90분 이면 마감 */
+  function isSlotBlocked(date, slotTime, busyEvents) {
+    var slotMin = hhmmToMin(slotTime);
+    return busyEvents.some(function (ev) {
+      if (!ev || ev.date !== date) return false;
+      var startMin = hhmmToMin(ev.start);
+      if (isNaN(startMin)) return false;
+      var endMin = ev.end ? hhmmToMin(ev.end) : NaN;
+      var inEvent = !isNaN(endMin) && endMin > startMin && slotMin >= startMin && slotMin < endMin;
+      var inBuffer = Math.abs(slotMin - startMin) < TRAVEL_BUFFER_MIN;
+      return inEvent || inBuffer;
     });
+  }
 
-    if (groupName === 'education') {
-      var initial = $('.chip.is-active', group) || chips[0];
-      if (initial) setEducationSms(initial.getAttribute('data-topic') || initial.textContent.trim());
-    }
-  });
+  var busyEvents = (cfg.BUSY_EVENTS && Array.isArray(cfg.BUSY_EVENTS)) ? cfg.BUSY_EVENTS : [];
+  var weekTabs = $$('.week-tab');
+  var eduGrid = $('#eduGrid');
+  var currentWeek = 0;
+
+  function slotSmsBody(day, time) {
+    return day.md + "(" + day.dow + ") " + time + " 교육일정 문의드립니다. (이달의 주력상품·영업전략)";
+  }
+
+  function renderTimeblock() {
+    if (!eduGrid) return;
+    var week = EDU_WEEKS[currentWeek];
+
+    weekTabs.forEach(function (tab) {
+      var on = (parseInt(tab.getAttribute('data-week'), 10) === currentWeek);
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    eduGrid.setAttribute('aria-label', week.aria + ' 교육 가능 시간표');
+
+    var cells = ['<div class="tb-corner" aria-hidden="true"></div>'];
+    week.days.forEach(function (d) {
+      cells.push('<div class="tb-day" aria-hidden="true">' + d.dow + '</div>');
+    });
+    SLOT_TIMES.forEach(function (time) {
+      cells.push('<div class="tb-time" aria-hidden="true">' + time + '</div>');
+      week.days.forEach(function (d) {
+        var label = d.md + ' ' + d.dow + '요일 ' + time;
+        if (isSlotBlocked(d.date, time, busyEvents)) {
+          cells.push('<button type="button" class="tb-slot is-closed" disabled aria-label="' + label + ' 마감">마감</button>');
+        } else {
+          var body = slotSmsBody(d, time);
+          var href = phoneDigits ? 'sms:' + phoneDigits + '?body=' + encodeURIComponent(body) : '#';
+          cells.push('<a class="tb-slot is-open" href="' + href + '" data-date="' + d.date + '" data-time="' + time + '" aria-label="' + label + ' 가능 — 문자로 문의하기">가능</a>');
+        }
+      });
+    });
+    eduGrid.innerHTML = cells.join('');
+  }
+
+  if (eduGrid && weekTabs.length) {
+    weekTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        currentWeek = parseInt(tab.getAttribute('data-week'), 10) || 0;
+        renderTimeblock();
+      });
+      tab.addEventListener('keydown', function (e) {
+        var dir = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        var next = (currentWeek + dir + weekTabs.length) % weekTabs.length;
+        weekTabs[next].focus();
+        currentWeek = next;
+        renderTimeblock();
+      });
+    });
+    renderTimeblock();
+  }
 
   /* 3) 스크롤 등장 효과 (JS 가능 + 모션 허용 시에만) ─────────── */
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if ('IntersectionObserver' in window && !reduceMotion) {
-    var targets = $$('.sec-head, .panel, .chips, .topic-box, .topic-hint, .cta-main, .cta-single, .guide, .recruit-cards, .btn-row, .notice');
+    var targets = $$('.sec-head, .panel, .edu-board, .cta-main, .cta-single, .guide, .recruit-cards, .btn-row, .notice');
     targets.forEach(function (el) { el.classList.add('reveal'); });
     document.documentElement.classList.add('js-reveal');
     var io = new IntersectionObserver(function (entries) {
