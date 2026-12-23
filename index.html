@@ -8,7 +8,7 @@
                        → 배포 전 공개 여부를 꼭 확인해 주세요.
                          공개하지 않으려면 빈 문자열 "" 로 바꾸면 전화·문자 버튼이 자동으로 숨겨집니다.
      ② KAKAO_URL     : "https://qr.kakao.com/talk/ULiO2YI8keJalWHNyZbsWhtLfRA-" → 카카오톡 채널 1:1 채팅 주소
-     ③ CAREER_BEFORE : "손해보험사 부지점장" → '이전 경력' 한 줄 문구
+     ③ CAREER_BEFORE : "부지점장" → '이전 경력' 한 줄 문구 (아래 보조 설명은 타임라인 HTML에 직접 표기)
      ④ OG_IMAGE      : "https://haeintime.github.io/og-image-v3.jpg" → 카톡·검색 공유 썸네일
                        (미리보기 봇은 스크립트를 읽지 않아요 → 아래 og:image / twitter:image 주소도 같은 값으로)
      ⑤ REGION        : "충청권(충남전지역)" → 활동 지역 문구
@@ -58,7 +58,7 @@
                        ※ 해인님 포스터에 적힌 번호입니다. 배포 전 공개 여부 확인!
                           공개하지 않으려면 "" (빈 문자열) → 전화·문자 버튼 자동 숨김
        ② KAKAO_URL     카카오톡 친구추가 주소 (qr.kakao.com/talk/… 형식)
-       ③ CAREER_BEFORE '이전 경력' 문구   예) "손해보험사 부지점장"
+       ③ CAREER_BEFORE '이전 경력' 직책 문구   예) "부지점장"
        ④ OG_IMAGE      공유 썸네일 이미지  (og:image / twitter:image 주소도 같게)
        ⑤ REGION        활동 지역 문구
        ⑥ NEWSLETTER_URL '이번 달 소식지 보기' 배너 링크 (NH농협손해보험 GA파트너스 공식 카카오톡 채널)
@@ -67,7 +67,7 @@
     const CONFIG = {
       PHONE: "010-8474-6778",
       KAKAO_URL: "https://qr.kakao.com/talk/ULiO2YI8keJalWHNyZbsWhtLfRA-",
-      CAREER_BEFORE: "손해보험사 부지점장",
+      CAREER_BEFORE: "부지점장",
       OG_IMAGE: "https://haeintime.github.io/og-image-v3.jpg",
       REGION: "충청권(충남전지역)",
       NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj"
@@ -498,7 +498,8 @@
 
           <li class="tl-item">
             <p class="tl-when"><span>2021.05 – 2026.12</span><em>이전 경력</em></p>
-            <p class="tl-title" data-cfg="career-before">손해보험사 부지점장</p>
+            <p class="tl-title" data-cfg="career-before">부지점장</p>
+            <p class="tl-desc">H 손해보험사</p>
           </li>
 
           <li class="tl-item">
