@@ -213,7 +213,7 @@
     .nl-arrow svg{width:15px;height:15px}
 
     /* ───────── 오늘 교육받은 내용 설계의뢰하기 (소식지 바로 아래 버튼 1개) ───────── */
-    .design-cta{margin:10px 14px 0;scroll-margin-top:8px}
+    .design-cta{margin:10px 14px 0;scroll-margin-top:16px}
     .design-cta .btn{min-height:52px;border-radius:16px;font-size:15px;gap:8px}
     .design-cta .btn svg{width:20px;height:20px}
 
@@ -232,7 +232,7 @@
     .sec-title{margin:7px 0 0;font-size:24px;font-weight:800;line-height:1.3;color:var(--blue);letter-spacing:-.025em;word-break:keep-all}
     .sec-lead{margin:7px 0 0;font-size:14px;font-weight:500;line-height:1.62;color:#40556B;word-break:keep-all}
 
-    /* ───────── 01 경력 및 전문성 ───────── */
+    /* ───────── 02 경력 및 전문성 ───────── */
     .panel{
       padding:17px 16px 15px;background:#FFFFFF;border:1px solid var(--line);border-radius:20px;
       box-shadow:0 10px 26px rgba(0,94,184,.06);
@@ -289,14 +289,14 @@
     .cta-single{margin-top:12px}
     html.no-phone .btn-row{grid-template-columns:1fr}
 
-    /* ───────── 03 교육일정 문의 ───────── */
+    /* ───────── 01 교육일정 문의 ───────── */
     .guide{
       margin:12px 0 0;padding:11px 13px;background:var(--soft);border:1px solid #E3ECF5;border-radius:13px;
       font-size:12px;line-height:1.6;color:#40556B;word-break:keep-all;
     }
     .guide b{font-weight:800;color:var(--blue-deep)}
 
-    /* ───────── 04 신입·경력 매니저 입사 문의 ───────── */
+    /* ───────── 03 신입·경력 매니저 입사 문의 ───────── */
     .recruit-cards{display:grid;gap:10px;margin-top:2px}
     .rcard{
       position:relative;padding:15px 15px 14px;border-radius:17px;border:1px solid var(--line);background:#FFFFFF;overflow:hidden;
@@ -464,8 +464,8 @@
 
     <nav class="quick" aria-label="바로가기">
       <a href="#design">설계의뢰</a>
-      <a href="#career">경력</a>
       <a href="#education">교육일정</a>
+      <a href="#career">경력</a>
       <a href="#recruit">입사문의</a>
     </nav>
   </section>
@@ -495,41 +495,10 @@
       </a>
     </div>
 
-    <!-- ══════════ 01 경력 및 전문성 ══════════ -->
-    <section class="section" id="career" aria-labelledby="career-title">
-      <div class="sec-head">
-        <p class="eyebrow">01 · Career</p>
-        <h2 class="sec-title" id="career-title">경력 및 전문성</h2>
-        <p class="sec-lead">손해보험 현장에서 쌓아 온 경력을 간결하게 정리했습니다.</p>
-      </div>
-
-      <div class="panel">
-        <p class="callout">2021년 5월 보험업을 시작해 7년차 — H 손해보험사 부지점장으로 설계사 교육과 매니저 육성을 맡아 왔습니다.</p>
-
-        <ol class="timeline">
-          <li class="tl-item">
-            <p class="tl-when"><span>2027.01 – 현재</span></p>
-            <p class="tl-title">NH농협손해보험 충청GA 부지점장</p>
-          </li>
-
-          <li class="tl-item">
-            <p class="tl-when"><span>2021.05 – 2026.12</span><em>이전 경력</em></p>
-            <p class="tl-title" data-cfg="career-before">부지점장</p>
-            <p class="tl-desc">H 손해보험사</p>
-          </li>
-
-          <li class="tl-item">
-            <p class="tl-when"><span>자격 · 강의</span></p>
-            <p class="tl-title">보험설계사 교육 · 상품/약관 비교설계 · 영업전략 지원</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ══════════ 02 교육일정 문의 ══════════ -->
+    <!-- ══════════ 01 교육일정 문의 ══════════ -->
     <section class="section" id="education" aria-labelledby="education-title">
       <div class="sec-head">
-        <p class="eyebrow">02 · Education</p>
+        <p class="eyebrow">01 · Education</p>
         <h2 class="sec-title" id="education-title">교육일정 문의</h2>
         <p class="sec-lead">GA 대리점 교육·이달의 주력상품 및 상담 화법 지원</p>
       </div>
@@ -568,6 +537,37 @@
       </div>
 
       <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 희망 일시 · 지역</p>
+    </section>
+
+    <!-- ══════════ 02 경력 및 전문성 ══════════ -->
+    <section class="section" id="career" aria-labelledby="career-title">
+      <div class="sec-head">
+        <p class="eyebrow">02 · Career</p>
+        <h2 class="sec-title" id="career-title">경력 및 전문성</h2>
+        <p class="sec-lead">손해보험 현장에서 쌓아 온 경력을 간결하게 정리했습니다.</p>
+      </div>
+
+      <div class="panel">
+        <p class="callout">2021년 5월 보험업을 시작해 7년차 — H 손해보험사 부지점장으로 설계사 교육과 매니저 육성을 맡아 왔습니다.</p>
+
+        <ol class="timeline">
+          <li class="tl-item">
+            <p class="tl-when"><span>2027.01 – 현재</span></p>
+            <p class="tl-title">NH농협손해보험 충청GA 부지점장</p>
+          </li>
+
+          <li class="tl-item">
+            <p class="tl-when"><span>2021.05 – 2026.12</span><em>이전 경력</em></p>
+            <p class="tl-title" data-cfg="career-before">부지점장</p>
+            <p class="tl-desc">H 손해보험사</p>
+          </li>
+
+          <li class="tl-item">
+            <p class="tl-when"><span>자격 · 강의</span></p>
+            <p class="tl-title">보험설계사 교육 · 상품/약관 비교설계 · 영업전략 지원</p>
+          </li>
+        </ol>
+      </div>
     </section>
 
     <!-- ══════════ 03 신입·경력 매니저 입사 문의 ══════════ -->
