@@ -500,7 +500,8 @@
       background:#FFF8E1;border:1px solid #F4D788;color:#FDB913}
     .rv-empty-star svg{width:24px;height:24px}
     .rv-empty-title{position:relative;z-index:1;margin:13px 0 0;font-size:16px;font-weight:800;line-height:1.45;letter-spacing:-.025em;color:#12263A;word-break:keep-all}
-    .rv-empty-sub{position:relative;z-index:1;margin:6px 0 0;font-size:12.5px;font-weight:500;line-height:1.6;color:var(--muted);word-break:keep-all}
+    /* 보조 문구 1줄 유지: 360px 이상 12.5px, 320px 부근에서는 11px까지 자연 축소 */
+    .rv-empty-sub{position:relative;z-index:1;margin:6px 0 0;font-size:clamp(11px,3.4vw,12.5px);font-weight:500;line-height:1.6;color:var(--muted);word-break:keep-all}
     .rv-rail{
       display:flex;gap:10px;margin:0;padding:2px 0 4px;list-style:none;
       overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
@@ -963,7 +964,7 @@
 
     <label class="rv-field">
       <span>한 줄 후기</span>
-      <textarea id="rvText" rows="3" maxlength="80" placeholder="예) 어려운 약관을 딱 3줄로 정리해 주셔서 바로 써먹었어요!"></textarea>
+      <textarea id="rvText" rows="3" maxlength="80" placeholder="예) 핵심만 쉽게 설명해 주셔서 이해가 잘 됐어요."></textarea>
     </label>
     <div class="rv-field">
       <span id="rvRegionLabel">지역 (선택)</span>
@@ -1388,7 +1389,7 @@
         '<div class="rv-empty">' +
           '<span class="rv-empty-star" aria-hidden="true">' + STAR + '</span>' +
           '<p class="rv-empty-title">첫 번째 현장 후기를 기다리고 있습니다.</p>' +
-          '<p class="rv-empty-sub">오늘 교육이 도움이 되셨다면 짧은 한 줄을 남겨 주세요.</p>' +
+          '<p class="rv-empty-sub">오늘 교육이 유익하셨다면 후기 한 줄 부탁드립니다.</p>' +
         '</div>';
       return;
     }
