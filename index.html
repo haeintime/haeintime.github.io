@@ -546,6 +546,20 @@
     .rv-field textarea{resize:none;min-height:84px}
     .rv-field textarea::placeholder,.rv-field input::placeholder{color:#93A5B8}
     .rv-field textarea:focus,.rv-field input:focus{border-color:var(--blue);background:#FFFFFF;box-shadow:0 0 0 3px rgba(0,94,184,.12)}
+    /* 지역 선택 알약 버튼 (3열 × 2행) */
+    .rv-regions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .rv-region{
+      display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 6px;
+      border:1.5px solid #CFE0F1;border-radius:999px;background:#F8FBFE;
+      font:inherit;font-size:13.5px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:var(--blue-deep);
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:border-color .15s ease,background .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease;
+    }
+    .rv-region:active{transform:scale(.97)}
+    .rv-region.is-selected{background:var(--blue);border-color:var(--blue);color:#FFFFFF;font-weight:800;box-shadow:0 4px 10px rgba(0,94,184,.22)}
+    .rv-region:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    .rv-field .rv-region-other{margin-top:6px}
+    .rv-field .rv-region-other[hidden]{display:none}
     .rv-sheet-send{margin-top:14px}
     .rv-sheet-close{
       display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:12px;background:transparent;
@@ -941,10 +955,18 @@
       <span>한 줄 후기</span>
       <textarea id="rvText" rows="3" maxlength="80" placeholder="예) 어려운 약관을 딱 3줄로 정리해 주셔서 바로 써먹었어요!"></textarea>
     </label>
-    <label class="rv-field">
-      <span>지역 · 소속 (선택)</span>
-      <input id="rvWho" type="text" maxlength="30" placeholder="예) 지역 · 소속" autocomplete="off">
-    </label>
+    <div class="rv-field">
+      <span id="rvRegionLabel">지역 (선택)</span>
+      <div class="rv-regions" id="rvRegions" role="group" aria-labelledby="rvRegionLabel">
+        <button type="button" class="rv-region" data-region="천안" aria-pressed="false">천안</button>
+        <button type="button" class="rv-region" data-region="아산" aria-pressed="false">아산</button>
+        <button type="button" class="rv-region" data-region="서산" aria-pressed="false">서산</button>
+        <button type="button" class="rv-region" data-region="홍성" aria-pressed="false">홍성</button>
+        <button type="button" class="rv-region" data-region="당진" aria-pressed="false">당진</button>
+        <button type="button" class="rv-region" data-region="그 외" aria-pressed="false">그 외</button>
+      </div>
+      <input id="rvRegionOther" class="rv-region-other" type="text" maxlength="30" placeholder="지역을 입력해 주세요" autocomplete="off" aria-label="그 외 지역 직접 입력" hidden>
+    </div>
 
     <a class="btn btn-blue rv-sheet-send" id="rvSend" data-cfg="sms" href="sms:01084746778">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
@@ -1389,17 +1411,54 @@
   var modal = document.getElementById('rvModal');
   var openBtn = document.getElementById('rvOpen');
   var textEl = document.getElementById('rvText');
-  var whoEl = document.getElementById('rvWho');
   var sendEl = document.getElementById('rvSend');
   if (!modal || !openBtn) return;
 
   var digits = String(cfg.PHONE || '').replace(/[^0-9]/g, '');
+  var REGION_OTHER = '그 외';
+  var regionBtns = Array.prototype.slice.call(modal.querySelectorAll('.rv-region'));
+  var regionOtherEl = document.getElementById('rvRegionOther');
+  var selectedRegion = '';
+
+  /* 지역 알약 버튼: 단일 선택, 다시 누르면 해제. '그 외' 일 때만 직접 입력칸 표시 */
+  function regionValue() {
+    if (!selectedRegion) return '';
+    if (selectedRegion === REGION_OTHER) {
+      var custom = regionOtherEl ? regionOtherEl.value.trim() : '';
+      return custom || REGION_OTHER;
+    }
+    return selectedRegion;
+  }
+  function syncRegionUI() {
+    regionBtns.forEach(function (b) {
+      var on = b.getAttribute('data-region') === selectedRegion;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (regionOtherEl) {
+      var show = selectedRegion === REGION_OTHER;
+      regionOtherEl.hidden = !show;
+      if (!show) regionOtherEl.value = '';
+    }
+  }
+  regionBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-region');
+      selectedRegion = (selectedRegion === v) ? '' : v;
+      syncRegionUI();
+      syncSend();
+      if (selectedRegion === REGION_OTHER && regionOtherEl) {
+        window.setTimeout(function () { regionOtherEl.focus(); }, 30);
+      }
+    });
+  });
+  if (regionOtherEl) regionOtherEl.addEventListener('input', syncSend);
 
   function buildBody() {
     var t = textEl ? textEl.value.trim() : '';
-    var w = whoEl ? whoEl.value.trim() : '';
+    var r = regionValue();
     var lines = ['[현장 한 줄 후기]'];
-    if (w) lines.push('지역·소속 : ' + w);
+    if (r) lines.push('지역 : ' + r);
     lines.push('후기 : ' + t);
     return lines.join('\n');
   }
@@ -1427,7 +1486,7 @@
     if (e.key === 'Escape' && !modal.hidden) closeSheet();
   });
   if (textEl) textEl.addEventListener('input', syncSend);
-  if (whoEl) whoEl.addEventListener('input', syncSend);
+  syncRegionUI();
   syncSend();
 })();
 </script>
