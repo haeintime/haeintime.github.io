@@ -11,7 +11,7 @@
      ③ CAREER_BEFORE : "손해보험사 부지점장 6년" → '이전 경력' 한 줄 문구
      ④ OG_IMAGE      : "https://haeintime.github.io/og-image.jpg?v=2" → 카톡·검색 공유 썸네일
                        (미리보기 봇은 스크립트를 읽지 않아요 → 아래 og:image / twitter:image 주소도 같은 값으로)
-     ⑤ REGION        : "충청권 (천안·아산·청주 등)" → 활동 지역 문구
+     ⑤ REGION        : "충청권(충남전지역)" → 활동 지역 문구
    * 상단 브랜드 로고는 NH농협손해보험 공식 로고(nhfire-logo.svg, data URI 내장)입니다. 색·비율 변경 금지.
    * 캐릭터 이미지는 이 파일 안에 base64(data URI)로 내장되어 있어
      index.html 파일 하나만 열거나 GitHub Pages에 올려도 이미지가 깨지지 않습니다.
@@ -69,7 +69,7 @@
       KAKAO_URL: "https://qr.kakao.com/talk/ULiO2YI8keJalWHNyZbsWhtLfRA-",
       CAREER_BEFORE: "손해보험사 부지점장 6년",
       OG_IMAGE: "https://haeintime.github.io/og-image.jpg?v=2",
-      REGION: "충청권 (천안·아산·청주 등)",
+      REGION: "충청권(충남전지역)",
       NEWSLETTER_URL: "https://pf.kakao.com/_xnvEqxj"
     };
   </script>
@@ -133,10 +133,11 @@
     .brand-sep{width:1px;height:16px;background:#BBD5EE;flex:none}
     .brand-sub{padding:2px 9px;border-radius:999px;background:#FFFFFF;border:1px solid var(--sky);font-size:11px;font-weight:700;line-height:1.5;color:var(--blue);letter-spacing:0;white-space:nowrap}
     .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 142px;gap:10px;align-items:center;margin-top:20px}
+    .hero-text{min-width:0}
     .hero-name{position:relative;display:inline-block;margin:0;font-size:42px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A}
     .hero-name mark{color:inherit;background:linear-gradient(180deg,transparent 60%,var(--sky) 60%,var(--sky) 94%,transparent 94%);padding:0 2px}
-    .hero-name::after{content:"";position:absolute;left:3px;right:14px;bottom:1px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
-    .hero-role{margin:12px 0 0;font-size:13px;font-weight:700;color:var(--blue);letter-spacing:-.01em;word-break:keep-all}
+    .hero-name::after{content:"";position:absolute;left:3px;right:14px;bottom:-6px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
+    .hero-role{margin:12px 0 0;font-size:13px;font-weight:700;color:var(--blue);letter-spacing:-.01em;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
     .hero-slogan{margin:8px 0 0;font-size:15px;font-weight:600;line-height:1.58;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
     .hero-slogan .pt{color:var(--blue)}
     .hero-photo{justify-self:end;width:142px}
@@ -158,9 +159,7 @@
     .profile-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
     .profile-name{margin:10px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
     .profile-name span{margin-left:3px;font-size:14px;font-weight:700;color:var(--blue)}
-    .profile-intro{margin:7px 0 0;font-size:13.5px;line-height:1.68;color:var(--ink);word-break:keep-all}
-    .profile-intro b{color:var(--blue-deep);font-weight:700}
-    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
+    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:10px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
     .profile-region svg{width:13px;height:13px;flex:none;color:var(--blue)}
 
     .stats{
@@ -374,6 +373,8 @@
     /* ───────── 작은 화면 보정 ───────── */
     @media (max-width:374px){
       .hero-main{grid-template-columns:minmax(0,1fr) 122px}
+      .hero-photo{width:122px}
+      .hero-photo img{border-radius:22px}
       .hero-name{font-size:38px}
       .hero-slogan{font-size:14px}
       .stat dt{font-size:16.5px}
@@ -430,12 +431,9 @@
   <section class="profile" aria-label="프로필">
     <p class="profile-badge">NH농협손해보험 충청GA 부지점장</p>
     <h2 class="profile-name">김해인<span>부지점장</span></h2>
-    <p class="profile-intro">
-      손해보험 현장 경험을 바탕으로 <b>설계사·매니저 교육</b>과 <b>가입설계 지원</b>을 함께합니다.
-    </p>
     <p class="profile-region">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-      <span data-cfg="region">충청권 (천안·아산·청주 등)</span>
+      <span data-cfg="region">충청권(충남전지역)</span>
     </p>
 
     <dl class="stats">
@@ -722,7 +720,7 @@
   "name": "김해인",
   "jobTitle": "NH농협손해보험 충청GA 부지점장",
   "worksFor": { "@type": "Organization", "name": "NH농협손해보험 충청GA" },
-  "areaServed": "충청권 (천안·아산·청주 등)",
+  "areaServed": "충청권(충남전지역)",
   "knowsAbout": ["보험설계사 교육", "가입설계", "이달의 주력상품 및 영업전략", "고객별 추천 플랜 및 상담 화법", "매니저 육성"]
 }
 </script>
