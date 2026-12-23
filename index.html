@@ -191,7 +191,7 @@
 
     /* ───────── 프로필 카드 ───────── */
     .profile{
-      position:relative;z-index:2;margin:-20px 14px 0;padding:16px 16px 14px;
+      position:relative;z-index:2;margin:-20px 14px 0;padding:14px 16px 12px;
       background:#FFFFFF;border:1px solid var(--line);border-radius:22px;
       box-shadow:0 14px 34px rgba(0,94,184,.10);
     }
@@ -203,7 +203,8 @@
     .profile-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:8px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
     .profile-phone{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:#FDB913;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
     .profile-phone:hover,.profile-phone:focus-visible,.profile-phone:active{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
+    .profile-note{margin:4px 0 0;font-size:11px;font-weight:500;line-height:1.35;letter-spacing:-.02em;color:#64748B;white-space:nowrap}
+    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
     .profile-region svg{width:13px;height:13px;flex:none;color:var(--blue)}
 
     .stats{
@@ -527,6 +528,7 @@
       .section{padding-left:14px;padding-right:14px}
       .band .section{padding-left:14px;padding-right:14px}
       .profile{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
+      .profile-note{font-size:10.5px}
       .newsletter{margin-left:10px;margin-right:10px;padding-left:12px;padding-right:12px}
       .design-cta{margin-left:10px;margin-right:10px}
       .edu-board{padding-left:8px;padding-right:8px}
@@ -585,6 +587,7 @@
   <section class="profile" aria-label="프로필">
     <p class="profile-badge">NH농협손해보험 충청GA 부지점장</p>
     <h2 class="profile-name">김해인<a class="profile-phone" data-cfg="tel" data-goatcounter-click="click-call" data-goatcounter-title="전화" href="tel:01084746778"><span data-cfg="phone">010-8474-6778</span></a></h2>
+    <p class="profile-note">교육중에는 통화가 어려울 수 있으니 미리 양해 부탁드립니다.</p>
     <p class="profile-region">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
       <span data-cfg="region">충청권(충남전지역)</span>
