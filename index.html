@@ -97,12 +97,12 @@
         { date: "2027-08-31", start: "09:00", end: "12:00" },
         { date: "2027-09-01", start: "09:00", end: "12:00" },
         { date: "2027-09-30", start: "09:00", end: "12:00" },
-        { date: "2027-10-05", start: "09:00", end: "12:00" },
+        { date: "2027-10-01", start: "09:00", end: "12:00" },
         { date: "2027-10-29", start: "09:00", end: "12:00" },
         { date: "2027-11-01", start: "09:00", end: "12:00" },
         { date: "2027-11-30", start: "09:00", end: "12:00" },
         { date: "2027-12-01", start: "09:00", end: "12:00" },
-        { date: "2027-12-30", start: "09:00", end: "12:00" }
+        { date: "2027-12-31", start: "09:00", end: "12:00" }
       ]
     };
   </script>
@@ -302,7 +302,7 @@
       background:linear-gradient(180deg,#F3F9FF 0%,#FFFFFF 42%);
       box-shadow:0 10px 26px rgba(0,94,184,.07);
     }
-    /* 월간 달력 (2027년 1~12월 평일 · 세모 버튼으로 달 이동 · 공휴일 휴일 표시) + 선택한 날 시간 5칸 */
+    /* 월간 달력 (2027년 1~12월 평일 · 세모 버튼으로 달 이동 · 법정공휴일 이름 빨간 표시) + 선택한 날 시간 5칸 */
     .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
     .cal-title{margin:0;font-size:17px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--blue-deep);white-space:nowrap}
     .cal-nav{display:inline-flex;align-items:center;gap:7px;min-width:0}
@@ -326,8 +326,8 @@
     .tb-lg-part b{color:#7A5310}
     .tb-lg-closed i{background:#94A3B8}
     .tb-lg-closed b{color:#64748B}
-    .tb-lg-holiday i{background:#E3E8EF;border:1px solid #CBD5E1}
-    .tb-lg-holiday b{color:#64748B}
+    .tb-lg-holiday i{background:#D9383A;box-shadow:0 0 0 2px rgba(217,56,58,.14)}
+    .tb-lg-holiday b{color:#C0262B}
     .tb-purpose{margin-left:auto;padding:2px 8px;border-radius:999px;background:#F0F6FC;border:1px solid #DCE6F0;font-size:10px;font-weight:800;color:#4C6B8A;letter-spacing:-.01em;white-space:nowrap}
     .cal-dow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 5px}
     .cal-dow span{display:grid;place-items:center;min-height:24px;border-radius:8px;background:var(--sky-soft);border:1px solid #D6E7F8;font-size:12px;font-weight:800;line-height:1;color:var(--blue-deep)}
@@ -348,9 +348,9 @@
     .cal-day.is-closed{background:#EEF1F5;border-color:#E5EAF1}
     .cal-day.is-closed .c-n{color:#9AA7B6}
     .cal-day.is-closed .c-st{background:#E3E8EF;color:#7C8B9C}
-    .cal-day.is-holiday{background:#F3F5F8;border-color:#E5EAF1;cursor:not-allowed}
-    .cal-day.is-holiday .c-n{color:#9AA7B6}
-    .cal-day.is-holiday .c-st{background:#E3E8EF;color:#7C8B9C}
+    .cal-day.is-holiday{background:#FFF5F5;border-color:#F6D2D2;cursor:not-allowed}
+    .cal-day.is-holiday .c-n{color:#D9383A}
+    .cal-day.is-holiday .c-st{background:#FCE0E0;color:#C0262B}
     .cal-empty{min-height:52px;border-radius:11px;border:1.5px dashed #EDF3F9;background:#FAFCFF}
     .cal-day:not(:disabled):hover{border-color:var(--blue);box-shadow:0 4px 10px rgba(0,94,184,.12)}
     .cal-day:not(:disabled):active{transform:scale(.96)}
@@ -648,7 +648,7 @@
           <span class="tb-lg tb-lg-open"><i aria-hidden="true"></i><b>가능</b></span>
           <span class="tb-lg tb-lg-part"><i aria-hidden="true"></i><b>일부 마감</b></span>
           <span class="tb-lg tb-lg-closed"><i aria-hidden="true"></i><b>마감</b></span>
-          <span class="tb-lg tb-lg-holiday"><i aria-hidden="true"></i><b>휴일</b></span>
+          <span class="tb-lg tb-lg-holiday"><i aria-hidden="true"></i><b>공휴일</b></span>
         </div>
 
         <div class="cal-dow" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span></div>
@@ -895,20 +895,28 @@
      · '가능' 칸을 누르면 예약 확정이 아니라 문자 앱에 문의 문구가 채워집니다. */
   var TRAVEL_BUFFER_MIN = 90;
   var SLOT_TIMES = ["09:00", "09:30", "10:00", "10:30", "11:00"];
-  /* 2027년 평일 공휴일 — Google 캘린더 '대한민국 공휴일'
-     (ko.south_korea#holiday@group.v.calendar.google.com) 2027-01-01~2027-12-31 조회 결과에서 평일만 추출.
-     ※ 공휴일 날짜만 저장하며, 그 밖의 일정 데이터·제목은 넣지 않습니다. */
+  /* 2027년 평일 법정공휴일·대체공휴일 — Google 캘린더 '대한민국 공휴일'
+     (ko.south_korea#holiday@group.v.calendar.google.com) 2027-01-01~2027-12-31 조회 결과를
+     2027년 월력요항(관공서의 공휴일에 관한 규정)과 대조해 평일만 추출.
+     ※ 표시용 이름만 저장하며, 그 밖의 일정 데이터·제목은 넣지 않습니다.
+     ※ 식목일(4/5)·국군의날(10/1)·국민주권의 날(12/3)·크리스마스 이브(12/24)·섣달 그믐날(12/31) 같은 비법정 기념일은 제외.
+     ※ 값 = [달력 칸 이름, 접근성 안내용 정식 이름] */
   var HOLIDAYS = {
-    "2027-01-01": 1,
-    "2027-02-08": 1, "2027-02-09": 1,
-    "2027-03-01": 1,
-    "2027-04-05": 1,
-    "2027-05-03": 1, "2027-05-05": 1, "2027-05-13": 1,
-    "2027-07-19": 1,
-    "2027-08-16": 1,
-    "2027-09-14": 1, "2027-09-15": 1, "2027-09-16": 1,
-    "2027-10-01": 1, "2027-10-04": 1, "2027-10-11": 1,
-    "2027-12-03": 1, "2027-12-24": 1, "2027-12-27": 1, "2027-12-31": 1
+    "2027-01-01": ["신정", "신정"],
+    "2027-02-08": ["설연휴", "설날 연휴"],
+    "2027-02-09": ["대체휴일", "설날 대체공휴일"],
+    "2027-03-01": ["삼일절", "삼일절"],
+    "2027-05-03": ["노동절", "노동절 대체공휴일"],
+    "2027-05-05": ["어린이날", "어린이날"],
+    "2027-05-13": ["부처님", "부처님오신날"],
+    "2027-07-19": ["제헌절", "제헌절 대체공휴일"],
+    "2027-08-16": ["광복절", "광복절 대체공휴일"],
+    "2027-09-14": ["추석연휴", "추석 연휴"],
+    "2027-09-15": ["추석", "추석"],
+    "2027-09-16": ["추석연휴", "추석 연휴"],
+    "2027-10-04": ["개천절", "개천절 대체공휴일"],
+    "2027-10-11": ["한글날", "한글날 대체공휴일"],
+    "2027-12-27": ["성탄절", "성탄절 대체공휴일"]
   };
   var EDU_YEAR = 2027;
   var EDU_MONTH_FIRST = 1;
@@ -1030,8 +1038,9 @@
       var st = dayStatus(d);
       var on = (d.date === selectedDate);
       if (st.key === 'holiday') {
-        html += '<button type="button" class="cal-day is-holiday" data-date="' + d.date + '" disabled aria-disabled="true" aria-label="' + d.md + '(' + d.dow + ') 휴일 — 마감">' +
-          '<span class="c-n">' + d.dom + '</span><span class="c-st">휴일</span></button>';
+        var hol = HOLIDAYS[d.date] || ['공휴일', '공휴일'];
+        html += '<button type="button" class="cal-day is-holiday" data-date="' + d.date + '" disabled aria-disabled="true" aria-label="' + d.md + '(' + d.dow + ') ' + hol[1] + ' — 마감">' +
+          '<span class="c-n">' + d.dom + '</span><span class="c-st">' + hol[0] + '</span></button>';
         return;
       }
       var badge = st.key === 'full' ? '가능' : (st.key === 'part' ? '일부' : '마감');
