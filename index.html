@@ -538,6 +538,17 @@
     .rv-city{flex:none;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue-deep);font-size:10.5px;font-weight:800;line-height:1.4}
     .rv-author{font-weight:800;color:#1E3A56}
     .rv-date{font-size:11px;font-weight:600;color:#6D8399}
+    /* 카드(.rv-who)·전체 목록(.rv-all-meta) 우측 끝의 아주 작은 회색 '수정' 텍스트 버튼 (본인 확인 후 수정 · 삭제 없음)
+       보이는 글자는 11.5px로 작게, 패딩과 음수 마진으로 레이아웃을 키우지 않으면서 클릭 영역은 넓게 잡습니다. */
+    .rv-edit-btn{
+      flex:none;display:inline-flex;align-items:center;justify-content:center;
+      margin:-9px -10px -9px auto;padding:9px 11px;border:0;border-radius:8px;background:transparent;
+      font:inherit;font-size:11.5px;font-weight:700;line-height:1.4;letter-spacing:-.01em;color:#8698AB;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;
+      transition:color .15s ease,background .15s ease;
+    }
+    .rv-edit-btn:active{background:var(--soft);color:#40556B}
+    .rv-edit-btn:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
     .rv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 0}
     .rv-dots{display:inline-flex;align-items:center;gap:5px}
     .rv-dot{display:block;width:6px;height:6px;border-radius:50%;background:#C8D9EB;transition:width .2s ease,background .2s ease}
@@ -1586,13 +1597,18 @@
     };
   }
 
-  /* 카드 하단 메타: 지역 · 성함(가운데 가림) · 작성일 — 값이 있는 항목만 '·'로 연결 */
-  function reviewMetaHtml(r, dateTxt) {
+  /* 카드 하단 메타: 지역 · 성함(가운데 가림) · 작성일 — 값이 있는 항목만 '·'로 연결
+     withEdit=true 이면 우측 끝에 '수정' 버튼(본인 확인 후 수정, 삭제 없음)을 붙인다 */
+  function reviewMetaHtml(r, dateTxt, withEdit) {
     var parts = [];
     if (r.region) parts.push('<span class="rv-city">' + escHtml(r.region) + '</span>');
     if (r.author) parts.push('<span class="rv-author">' + escHtml(r.author) + '</span>');
     if (dateTxt) parts.push('<span class="rv-date">' + escHtml(dateTxt) + '</span>');
-    return parts.join('<span class="rv-all-dot" aria-hidden="true">·</span>');
+    var html = parts.join('<span class="rv-all-dot" aria-hidden="true">·</span>');
+    if (withEdit) {
+      html += '<button type="button" class="rv-edit-btn" data-rv-edit="' + escHtml(r.ts) + '" aria-label="내 후기 수정">수정</button>';
+    }
+    return html;
   }
 
   /* 1) 후기 카드 렌더 — reviews 가 비어 있으면 빈 상태 카드,
@@ -1642,7 +1658,7 @@
     rvAllList.setAttribute('role', 'list');
     rvAllList.innerHTML = shown.map(function (r) {
       var dateTxt = fmtDate(r.ts);
-      var meta = reviewMetaHtml(r, dateTxt);
+      var meta = reviewMetaHtml(r, dateTxt, true);
       return '<article class="rv-all-item" role="listitem">' +
         '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
         '<blockquote class="rv-all-quote">' + escHtml(r.text) + '</blockquote>' +
@@ -1697,7 +1713,7 @@
     }
     var cards = reviews.map(function (r) {
       var dateTxt = fmtDate(r.ts);
-      var meta = reviewMetaHtml(r, dateTxt);
+      var meta = reviewMetaHtml(r, dateTxt, true);
       return '<article class="rv-card" role="listitem">' +
         '<div class="rv-body">' +
           '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
@@ -1756,6 +1772,25 @@
   var selectedRegion = '';
   var sending = false;
   var toastTimer = null;
+
+  /* 작성 모드('write') · 수정 모드('edit') — 수정 모드는 본인 확인 후 지역·후기만 바꿉니다. (삭제 없음) */
+  var sheetTitleEl = document.getElementById('rvSheetTitle');
+  var privacyEl = modal.querySelector('.rv-privacy');
+  var TITLE_WRITE = '한 줄만 남겨 주세요';
+  var TITLE_EDIT = '내 후기 수정';
+  var PRIVACY_WRITE = privacyEl ? privacyEl.textContent : '';
+  var PRIVACY_EDIT = '작성 시 입력한 성함·연락처 뒷 4자리를 입력하면 수정할 수 있습니다. (삭제는 불가)';
+  var LABEL_WRITE = '등록하기';
+  var LABEL_EDIT = '수정 완료';
+  var mode = 'write';
+  var editTs = '';
+
+  function applyMode() {
+    var isEdit = mode === 'edit';
+    if (sheetTitleEl) sheetTitleEl.textContent = isEdit ? TITLE_EDIT : TITLE_WRITE;
+    if (privacyEl) privacyEl.textContent = isEdit ? PRIVACY_EDIT : PRIVACY_WRITE;
+    if (sendLabel) sendLabel.textContent = isEdit ? LABEL_EDIT : LABEL_WRITE;
+  }
 
   /* 지역 알약 버튼: 단일 선택, 다시 누르면 해제. '그 외' 일 때만 직접 입력칸 표시 */
   function regionValue() {
@@ -1825,6 +1860,35 @@
   }
 
   function openSheet() {
+    /* '+ 후기 한 줄 남기기' 는 항상 새 작성 모드로 깨끗하게 초기화해서 연다 */
+    mode = 'write';
+    editTs = '';
+    resetForm();
+    applyMode();
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    clearError();
+    window.setTimeout(function () { if (textEl) textEl.focus(); }, 60);
+  }
+  /* '수정' 버튼 → 수정 모드로 열기: 기존 후기·지역은 미리 채우고, 성함·연락처 뒷 4자리는 빈 칸(본인 확인용) */
+  function openEditSheet(r) {
+    if (!r || !r.ts) return;
+    if (rvAllModal && !rvAllModal.hidden) closeAllSheet(false);
+    resetForm();
+    mode = 'edit';
+    editTs = r.ts;
+    applyMode();
+    if (textEl) textEl.value = r.text || '';
+    var reg = String(r.region || '').trim();
+    if (reg) {
+      if (ALL_NAMED_REGIONS.indexOf(reg) !== -1) {
+        selectedRegion = reg;
+      } else {
+        selectedRegion = REGION_OTHER;
+        if (regionOtherEl && reg !== REGION_OTHER) regionOtherEl.value = reg;
+      }
+    }
+    syncRegionUI();
     modal.hidden = false;
     document.documentElement.style.overflow = 'hidden';
     clearError();
@@ -1833,6 +1897,10 @@
   function closeSheet() {
     modal.hidden = true;
     document.documentElement.style.overflow = '';
+    mode = 'write';
+    editTs = '';
+    resetForm();
+    applyMode();
     openBtn.focus();
   }
   function resetForm() {
@@ -1848,7 +1916,10 @@
     sending = on;
     if (!sendEl) return;
     sendEl.disabled = on;
-    if (sendLabel) sendLabel.textContent = on ? '등록 중…' : '등록하기';
+    if (sendLabel) {
+      if (on) sendLabel.textContent = (mode === 'edit') ? '수정 중…' : '등록 중…';
+      else sendLabel.textContent = (mode === 'edit') ? LABEL_EDIT : LABEL_WRITE;
+    }
   }
 
   function submitReview() {
@@ -1857,6 +1928,7 @@
     var name = nameEl ? nameEl.value.trim() : '';
     var phone4 = phoneEl ? phoneEl.value.trim() : '';
     var region = regionValue();
+    var isEdit = (mode === 'edit');
 
     /* 입력 검증 — 실패하면 해당 칸으로 안내 */
     if (!text) { showError('한 줄 후기를 입력해 주세요.'); if (textEl) textEl.focus(); return; }
@@ -1866,13 +1938,18 @@
     if (!/^\d{4}$/.test(phone4)) { showError('연락처 뒷 4자리를 숫자 4자리로 입력해 주세요.'); if (phoneEl) phoneEl.focus(); return; }
     if (region.length > 30) { showError('지역은 30자까지 입력할 수 있어요.'); if (regionOtherEl) regionOtherEl.focus(); return; }
     if (!apiUrl) { showError('후기 등록 서버에 연결되어 있지 않아요. 잠시 후 다시 시도해 주세요.'); return; }
+    if (isEdit && !editTs) { showError('해당 후기를 찾을 수 없습니다.'); return; }
 
     clearError();
     setSending(true);
 
     /* 전송 본문에는 공개 후기 + (시트에만 비공개로 저장되는) 성함·연락처 뒷 4자리가 들어갑니다.
+       수정 모드는 action:'edit' + 등록일시(ts) — 서버가 성함·뒷4자리를 대조해 본인 확인 후 지역·후기만 바꿉니다. (삭제 없음)
        Content-Type 을 text/plain 으로 보내 CORS preflight 없이 Apps Script 로 바로 전달됩니다. */
-    var payload = JSON.stringify({ region: region, text: text, name: name, phone4: phone4 });
+    var editingTs = editTs;
+    var payload = isEdit
+      ? JSON.stringify({ action: 'edit', ts: editingTs, name: name, phone4: phone4, region: region, text: text })
+      : JSON.stringify({ region: region, text: text, name: name, phone4: phone4 });
 
     fetch(apiUrl, {
       method: 'POST',
@@ -1885,7 +1962,31 @@
         var data = null;
         try { data = JSON.parse(raw); } catch (e) { data = null; }
         if (!data || !data.ok) {
-          showError((data && data.message) ? String(data.message) : '등록에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          if (isEdit) {
+            showError((data && (data.error || data.message)) ? String(data.error || data.message) : '수정에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          } else {
+            showError((data && data.message) ? String(data.message) : '등록에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          }
+          return;
+        }
+        if (isEdit) {
+          /* 수정 성공: 해당 ts 항목의 region/text/author 만 즉시 바꾸고 가로 카드·세로 리스트를 둘 다 다시 그립니다.
+             author는 서버가 가운데를 가린 값(예: "김*인")이며 사용자가 입력한 원본 성함은 DOM에 넣지 않습니다. */
+          var it = data.item || {};
+          var updated = publicItem({
+            ts: it.ts || editingTs,
+            region: (it.region != null) ? it.region : region,
+            text: (it.text != null) ? it.text : text,
+            author: (it.author != null) ? it.author : ''
+          });
+          if (updated) {
+            for (var k = 0; k < reviews.length; k++) {
+              if (reviews[k].ts === editingTs) { reviews[k] = updated; break; }
+            }
+          }
+          closeSheet();          /* 모달 닫기 + 입력값 초기화 + 작성 모드로 복귀 */
+          renderReviews();       /* 가로 카드 재렌더 + syncAllEntry() → 세로 리스트 재렌더 */
+          showToast('✓ 후기가 수정되었습니다!');
           return;
         }
         /* 응답·화면에는 공개 필드(ts, region, text, author)만 사용합니다.
@@ -1905,7 +2006,7 @@
         showToast('후기가 등록되었어요. 감사합니다!');
       })
       .catch(function () {
-        showError('등록에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+        showError(isEdit ? '수정에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '등록에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
       })
       .then(function () { setSending(false); });
   }
@@ -1919,7 +2020,23 @@
     if (e.key === 'Escape' && !modal.hidden) closeSheet();
   });
   if (sendEl) sendEl.addEventListener('click', submitReview);
+  applyMode();
   syncRegionUI();
+
+  /* 후기 카드(.rv-who) · 전체 목록(.rv-all-meta)의 '수정' 버튼 → 수정 모드로 시트 열기 (이벤트 위임) */
+  function findReviewByTs(ts) {
+    for (var i = 0; i < reviews.length; i++) if (reviews[i].ts === ts) return reviews[i];
+    return null;
+  }
+  function onReviewEditClick(e) {
+    var t = e.target;
+    var btn = (t && t.closest) ? t.closest('.rv-edit-btn') : null;
+    if (!btn) return;
+    var r = findReviewByTs(btn.getAttribute('data-rv-edit') || '');
+    if (r) openEditSheet(r);
+  }
+  if (rvArea) rvArea.addEventListener('click', onReviewEditClick);
+  if (rvAllList) rvAllList.addEventListener('click', onReviewEditClick);
 
   /* 3) 전체 후기 보기 시트 열기/닫기(포커스 복귀) · 지역 필터 · 작성 시트 연결 */
   function openAllSheet() {
