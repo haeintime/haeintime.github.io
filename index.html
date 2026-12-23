@@ -545,6 +545,65 @@
     .rv-cta{margin-top:12px}
     .rv-cta svg{width:19px;height:19px}
 
+    /* 후기 전체 보기 버튼 (카드 아래 아웃라인 알약) */
+    .rv-all-wrap{display:flex;justify-content:center;margin-top:12px}
+    .rv-all-wrap[hidden]{display:none}
+    .rv-all-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:9px 15px 9px 17px;
+      border:1.5px solid var(--blue);border-radius:999px;background:#FFFFFF;color:var(--blue);
+      font:inherit;font-size:13.5px;font-weight:800;line-height:1.25;letter-spacing:-.02em;white-space:nowrap;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:background .15s ease,transform .1s ease;
+    }
+    .rv-all-btn:active{background:var(--sky-soft);transform:scale(.98)}
+    .rv-all-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    .rv-all-btn svg{width:16px;height:16px;flex:none}
+
+    /* 전체 후기 세로 리스트 시트 (지역 필터 · 내부 세로 스크롤) */
+    .rv-sheet.rv-all-sheet{max-height:85vh;display:flex;flex-direction:column;overflow:hidden;outline:none}
+    .rv-all-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .rv-all-headtext{min-width:0}
+    .rv-all-x{
+      flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-8px -10px 0 0;
+      border:0;border-radius:50%;background:transparent;color:#40556B;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .rv-all-x svg{width:20px;height:20px}
+    .rv-all-x:active{background:var(--soft)}
+    .rv-all-x:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+    .rv-all-chips{
+      flex:none;display:flex;gap:6px;margin:12px -18px 0;padding:2px 18px 10px;
+      overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;white-space:nowrap;
+    }
+    .rv-all-chips::-webkit-scrollbar{display:none}
+    .rv-chip{
+      flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;
+      border:1.5px solid #CFE0F1;border-radius:999px;background:#F8FBFE;
+      font:inherit;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:var(--blue-deep);
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:border-color .15s ease,background .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease;
+    }
+    .rv-chip:active{transform:scale(.97)}
+    .rv-chip.is-selected{background:var(--blue);border-color:var(--blue);color:#FFFFFF;font-weight:800;box-shadow:0 4px 10px rgba(0,94,184,.22)}
+    .rv-chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    .rv-all-list{
+      flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      display:flex;flex-direction:column;gap:10px;margin:0;padding:2px 0 4px;
+    }
+    .rv-all-item{
+      flex:none;padding:13px 14px 12px;border:1px solid var(--line);border-radius:16px;
+      background:linear-gradient(180deg,#F5FAFF 0%,#FFFFFF 55%);box-shadow:0 6px 16px rgba(0,94,184,.06);
+    }
+    .rv-all-quote{margin:7px 0 0;padding:0;border:0;font-size:14.5px;font-weight:700;line-height:1.62;letter-spacing:-.025em;color:#14283E;word-break:keep-all;white-space:pre-line;overflow-wrap:anywhere}
+    .rv-all-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:10px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:#40556B}
+    .rv-all-dot{color:#93A5B8;font-weight:800}
+    .rv-all-empty{
+      padding:30px 14px;border:1.5px dashed #CFE0F1;border-radius:16px;background:#F8FBFE;
+      font-size:13px;font-weight:700;line-height:1.55;color:#6D8399;text-align:center;word-break:keep-all;
+    }
+    .rv-all-foot{flex:none;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+
     /* 후기 작성 시트 (구글 시트에 저장 → 바로 공개) */
     .rv-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
     .rv-modal[hidden]{display:none}
@@ -839,6 +898,14 @@
 
       <div id="rvArea"></div>
 
+      <!-- 후기 1건 이상일 때만 표시 — 전체 후기 세로 리스트 시트(#rvAllModal) 열기 -->
+      <div class="rv-all-wrap" id="rvAllWrap" hidden>
+        <button type="button" class="rv-all-btn" id="rvAllOpen" data-goatcounter-click="click-rv-all" data-goatcounter-title="전체 후기 보기" aria-haspopup="dialog" aria-controls="rvAllModal">
+          <span id="rvAllLabel">후기 전체 보기 (0건)</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
       <div class="cta-single">
         <button type="button" class="btn btn-outline rv-cta" id="rvOpen" data-goatcounter-click="click-review" aria-haspopup="dialog" aria-controls="rvModal">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
@@ -1052,6 +1119,39 @@
       <span class="rv-send-label">등록하기</span>
     </button>
     <button type="button" class="rv-sheet-close" data-rv-close>닫기</button>
+  </div>
+</div>
+
+<!-- ══════════ 전체 후기 세로 리스트 시트 (지역 필터) ══════════ -->
+<div class="rv-modal" id="rvAllModal" hidden>
+  <div class="rv-modal-dim" data-rva-close></div>
+  <div class="rv-sheet rv-all-sheet" id="rvAllSheet" role="dialog" aria-modal="true" aria-labelledby="rvAllTitle" tabindex="-1">
+    <div class="rv-sheet-grab" aria-hidden="true"></div>
+    <div class="rv-all-head">
+      <div class="rv-all-headtext">
+        <p class="rv-sheet-eyebrow">현장 한 줄 후기</p>
+        <h3 class="rv-sheet-title" id="rvAllTitle">전체 후기 (0건)</h3>
+      </div>
+      <button type="button" class="rv-all-x" data-rva-close aria-label="전체 후기 닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rv-all-chips" id="rvAllChips" role="group" aria-label="지역 필터">
+      <button type="button" class="rv-chip is-selected" data-filter="전체" aria-pressed="true">전체</button>
+      <button type="button" class="rv-chip" data-filter="천안" aria-pressed="false">천안</button>
+      <button type="button" class="rv-chip" data-filter="아산" aria-pressed="false">아산</button>
+      <button type="button" class="rv-chip" data-filter="서산" aria-pressed="false">서산</button>
+      <button type="button" class="rv-chip" data-filter="홍성" aria-pressed="false">홍성</button>
+      <button type="button" class="rv-chip" data-filter="당진" aria-pressed="false">당진</button>
+      <button type="button" class="rv-chip" data-filter="그 외" aria-pressed="false">그 외</button>
+    </div>
+    <div class="rv-all-list" id="rvAllList" aria-live="polite"></div>
+    <div class="rv-all-foot">
+      <button type="button" class="btn btn-outline rv-all-write" id="rvAllWrite" data-goatcounter-click="click-review" aria-haspopup="dialog" aria-controls="rvModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
+        후기 한 줄 남기기
+      </button>
+    </div>
   </div>
 </div>
 
@@ -1490,6 +1590,78 @@
   var rvArea = document.getElementById('rvArea');
   var STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>';
 
+  /* ── 전체 후기 보기 (세로 리스트 + 지역 필터 시트) ─────────── */
+  var ALL_NAMED_REGIONS = ['천안', '아산', '서산', '홍성', '당진'];
+  var ALL_FILTER_DEFAULT = '전체';
+  var rvAllWrap = document.getElementById('rvAllWrap');
+  var rvAllOpen = document.getElementById('rvAllOpen');
+  var rvAllLabel = document.getElementById('rvAllLabel');
+  var rvAllModal = document.getElementById('rvAllModal');
+  var rvAllSheet = document.getElementById('rvAllSheet');
+  var rvAllTitle = document.getElementById('rvAllTitle');
+  var rvAllChips = document.getElementById('rvAllChips');
+  var rvAllList = document.getElementById('rvAllList');
+  var rvAllWrite = document.getElementById('rvAllWrite');
+  var rvAllFilter = ALL_FILTER_DEFAULT;
+  var rvAllLastFocus = null;
+
+  /* 앞 5개 지역은 지역명이 포함된 경우 매칭, '그 외'는 앞 5개에 속하지 않는 모든 지역 */
+  function allRegionGroup(region) {
+    var g = String(region == null ? '' : region).trim();
+    if (!g) return '';
+    for (var i = 0; i < ALL_NAMED_REGIONS.length; i++) {
+      if (g.indexOf(ALL_NAMED_REGIONS[i]) !== -1) return ALL_NAMED_REGIONS[i];
+    }
+    return '그 외';
+  }
+  function allFilterMatch(r, filter) {
+    if (filter === ALL_FILTER_DEFAULT) return true;
+    var g = allRegionGroup(r.region);
+    if (filter === '그 외') return g === '그 외';
+    return g === filter;
+  }
+
+  function renderAllList() {
+    if (!rvAllList) return;
+    var shown = reviews.filter(function (r) { return allFilterMatch(r, rvAllFilter); });
+    if (!shown.length) {
+      rvAllList.removeAttribute('role');
+      rvAllList.innerHTML = '<p class="rv-all-empty" role="status">아직 해당 지역의 후기가 없습니다.</p>';
+      return;
+    }
+    rvAllList.setAttribute('role', 'list');
+    rvAllList.innerHTML = shown.map(function (r) {
+      var dateTxt = fmtDate(r.ts);
+      var meta = '';
+      if (r.region) meta += '<span class="rv-city">' + escHtml(r.region) + '</span>';
+      if (r.region && dateTxt) meta += '<span class="rv-all-dot" aria-hidden="true">·</span>';
+      if (dateTxt) meta += '<span class="rv-date">' + escHtml(dateTxt) + '</span>';
+      return '<article class="rv-all-item" role="listitem">' +
+        '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
+        '<blockquote class="rv-all-quote">' + escHtml(r.text) + '</blockquote>' +
+        (meta ? '<p class="rv-all-meta">' + meta + '</p>' : '') +
+      '</article>';
+    }).join('');
+  }
+
+  function syncAllFilterUI() {
+    if (!rvAllChips) return;
+    Array.prototype.slice.call(rvAllChips.querySelectorAll('.rv-chip')).forEach(function (b) {
+      var on = b.getAttribute('data-filter') === rvAllFilter;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* 메인 '후기 전체 보기 (N건)' 버튼 · 시트 제목 · 리스트를 후기 목록과 맞춘다 */
+  function syncAllEntry() {
+    var count = reviews.length;
+    if (rvAllLabel) rvAllLabel.textContent = '후기 전체 보기 (' + count + '건)';
+    if (rvAllWrap) rvAllWrap.hidden = count === 0;
+    if (rvAllTitle) rvAllTitle.textContent = '전체 후기 (' + count + '건)';
+    renderAllList();
+  }
+
   var reviews = [];
   (Array.isArray(cfg.REVIEWS) ? cfg.REVIEWS : []).forEach(function (r) {
     var it = publicItem(r);
@@ -1513,6 +1685,7 @@
           '<p class="rv-empty-title">첫 번째 현장 후기를 기다리고 있습니다.</p>' +
           '<p class="rv-empty-sub">오늘 교육이 유익하셨다면 후기 한 줄 부탁드립니다.</p>' +
         '</div>';
+      syncAllEntry();
       return;
     }
     var cards = reviews.map(function (r) {
@@ -1540,6 +1713,7 @@
       rail.addEventListener('scroll', function () { window.requestAnimationFrame(function () { syncDots(rail); }); }, { passive: true });
       syncDots(rail);
     }
+    syncAllEntry();
   }
   renderReviews();
 
@@ -1739,6 +1913,55 @@
   });
   if (sendEl) sendEl.addEventListener('click', submitReview);
   syncRegionUI();
+
+  /* 3) 전체 후기 보기 시트 열기/닫기(포커스 복귀) · 지역 필터 · 작성 시트 연결 */
+  function openAllSheet() {
+    if (!rvAllModal) return;
+    rvAllLastFocus = document.activeElement;
+    rvAllFilter = ALL_FILTER_DEFAULT;
+    syncAllFilterUI();
+    syncAllEntry();
+    rvAllModal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    if (rvAllList) rvAllList.scrollTop = 0;
+    window.setTimeout(function () { if (rvAllSheet) rvAllSheet.focus(); }, 40);
+  }
+  function closeAllSheet(restoreFocus) {
+    if (!rvAllModal || rvAllModal.hidden) return;
+    rvAllModal.hidden = true;
+    document.documentElement.style.overflow = '';
+    if (restoreFocus !== false) {
+      var target = (rvAllLastFocus && document.contains(rvAllLastFocus) && rvAllLastFocus !== document.body) ? rvAllLastFocus : rvAllOpen;
+      if (target && typeof target.focus === 'function') target.focus();
+    }
+  }
+  if (rvAllOpen && rvAllModal) {
+    rvAllOpen.addEventListener('click', openAllSheet);
+    rvAllModal.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('[data-rva-close]')) closeAllSheet();
+    });
+    if (rvAllChips) {
+      rvAllChips.addEventListener('click', function (e) {
+        var t = e.target;
+        var chip = (t && t.closest) ? t.closest('.rv-chip') : null;
+        if (!chip) return;
+        rvAllFilter = chip.getAttribute('data-filter') || ALL_FILTER_DEFAULT;
+        syncAllFilterUI();
+        renderAllList();
+        if (rvAllList) rvAllList.scrollTop = 0;
+      });
+    }
+    if (rvAllWrite) {
+      rvAllWrite.addEventListener('click', function () {
+        closeAllSheet(false);
+        openSheet();
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !rvAllModal.hidden) closeAllSheet();
+    });
+  }
 })();
 </script>
 
