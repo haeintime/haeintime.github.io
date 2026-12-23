@@ -175,6 +175,7 @@
     }
     .stat dd{margin:5px 0 0;font-size:11px;font-weight:600;line-height:1.45;color:var(--muted);word-break:keep-all}
     .stat-sub{display:block}
+    .stat-sub-career{white-space:nowrap}
     .ph{
       display:inline-block;margin-top:5px;padding:2px 7px;border-radius:7px;border:1px dashed #DFAF3C;background:#FFF8E1;
       font-size:10.5px;font-weight:700;line-height:1.45;color:#7A5310;word-break:keep-all;
@@ -372,6 +373,10 @@
     }
 
     /* ───────── 작은 화면 보정 ───────── */
+    @media (max-width:390px){
+      .stat{padding:0 4px}
+      .stat-sub-career{font-size:10.5px;letter-spacing:-.02em}
+    }
     @media (max-width:374px){
       .hero-main{grid-template-columns:minmax(0,1fr) 122px}
       .hero-photo{width:122px}
@@ -388,6 +393,8 @@
     }
     @media (max-width:349px){
       .hero{padding-left:16px;padding-right:16px}
+      .stat{padding:0 2px}
+      .stat-sub-career{font-size:9.5px;letter-spacing:-.02em}
       .section{padding-left:14px;padding-right:14px}
       .band .section{padding-left:14px;padding-right:14px}
       .profile{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
@@ -450,7 +457,7 @@
       </div>
       <div class="stat">
         <dt>부지점장</dt>
-        <dd><span class="stat-sub">H 손해보험사 경력</span></dd>
+        <dd><span class="stat-sub stat-sub-career">H 손해보험사 경력</span></dd>
       </div>
     </dl>
 
