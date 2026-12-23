@@ -588,6 +588,19 @@
     }
     .rv-sheet-close:active{background:var(--soft)}
 
+    /* 교육추천 공유 시트 (문구 자동 복사 + 카톡·문자 바로 보내기) */
+    .er-preview{
+      margin:12px 0 0;padding:13px 14px;border-radius:14px;
+      background:var(--ice);border:1.5px solid #C6DDF4;
+      font-size:13.5px;font-weight:600;line-height:1.68;letter-spacing:-.02em;color:#12263A;
+      white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;
+      -webkit-user-select:text;user-select:text;
+    }
+    .er-copy-again{margin-top:8px}
+    #eduRecCopyAgain.is-copied{background:#EBF4FF;border-color:var(--blue);color:var(--blue)}
+    .er-note{margin:8px 2px 0;font-size:12px;font-weight:700;line-height:1.5;color:var(--blue-deep);text-align:center;word-break:keep-all}
+    .er-note.is-fail{color:#C0262B}
+
     /* ───────── 푸터 고지 ───────── */
     .site-footer{
       margin-top:34px;background:var(--footer);color:var(--ink);border-top:1px solid #E4ECF4;
@@ -1006,6 +1019,29 @@
       문자 앱으로 보내기
     </a>
     <button type="button" class="rv-sheet-close" data-rv-close>닫기</button>
+  </div>
+</div>
+
+<!-- ══════════ 교육추천 공유 시트 (문구 자동 복사 + 카톡·문자 바로 보내기) ══════════ -->
+<div class="rv-modal" id="eduRecModal" hidden>
+  <div class="rv-modal-dim" data-er-close></div>
+  <div class="rv-sheet" role="dialog" aria-modal="true" aria-labelledby="eduRecTitle" aria-describedby="eduRecLead">
+    <div class="rv-sheet-grab" aria-hidden="true"></div>
+    <p class="rv-sheet-eyebrow">교육추천 공유</p>
+    <h3 class="rv-sheet-title" id="eduRecTitle">✓ 문구가 복사되었습니다!</h3>
+    <p class="rv-sheet-lead" id="eduRecLead">교육담당자님이나 대표님 카톡·문자에 그대로 붙여넣기 해 주세요.</p>
+    <div class="er-preview" id="eduRecPreview">NH농협손해보험 김해인 부지점장님의 교육을 또 듣고 싶습니다. 교육일정 잡아주시면 감사하겠습니다.
+
+교육일정문의 : https://haeintime.github.io/</div>
+    <button type="button" class="btn btn-blue rv-sheet-send" id="eduRecShare" data-goatcounter-click="click-share-edu-recommend" data-goatcounter-title="교육담당자 교육추천 공유">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
+      <span class="er-share-label">카톡 · 문자로 바로 보내기</span>
+    </button>
+    <p class="er-note" id="eduRecNote" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="btn btn-outline er-copy-again" id="eduRecCopyAgain" data-goatcounter-click="click-copy-again-edu-recommend" data-goatcounter-title="교육담당자 교육추천 다시 복사">
+      <span class="er-copy-label" aria-live="polite">다시 복사하기</span>
+    </button>
+    <button type="button" class="rv-sheet-close" data-er-close>닫기</button>
   </div>
 </div>
 
@@ -1532,17 +1568,34 @@
 })();
 </script>
 
-<!-- 02 EDUCATION '교육담당자에게 교육추천하기' — 문구 복사 (클립보드 API + 구형/카톡 인앱 폴백) -->
+<!-- 02 EDUCATION '교육담당자에게 교육추천하기' — 문구 자동 복사 + 공유 안내 시트 (카톡·문자 바로 보내기) -->
 <script>
 (function () {
   'use strict';
 
   var btn = document.getElementById('eduRecommendCopy');
-  if (!btn) return;
-  var label = btn.querySelector('.edu-rec-label');
+  var modal = document.getElementById('eduRecModal');
+  if (!btn || !modal) return;
+
   var COPY_TEXT = btn.getAttribute('data-copy-text') || '';
-  var origText = label ? label.textContent : '';
-  var timer = null;
+  var TITLE_OK = '✓ 문구가 복사되었습니다!';
+  var LEAD_OK = '교육담당자님이나 대표님 카톡·문자에 그대로 붙여넣기 해 주세요.';
+  var TITLE_FAIL = '문구를 복사하지 못했습니다';
+  var LEAD_FAIL = '아래 문구를 길게 눌러 직접 복사해 주세요.';
+
+  var titleEl = document.getElementById('eduRecTitle');
+  var leadEl = document.getElementById('eduRecLead');
+  var previewEl = document.getElementById('eduRecPreview');
+  var shareBtn = document.getElementById('eduRecShare');
+  var copyAgainBtn = document.getElementById('eduRecCopyAgain');
+  var copyAgainLabel = copyAgainBtn ? copyAgainBtn.querySelector('.er-copy-label') : null;
+  var noteEl = document.getElementById('eduRecNote');
+  var copyAgainOrig = copyAgainLabel ? copyAgainLabel.textContent : '';
+  var noteTimer = null;
+  var copyTimer = null;
+
+  /* 미리보기 박스는 실제 복사되는 원문과 100% 동일하게 채운다 */
+  if (previewEl) previewEl.textContent = COPY_TEXT;
 
   /* 구형 브라우저·카톡 인앱 브라우저 폴백: 보이지 않는 textarea + execCommand('copy') */
   function legacyCopy(text) {
@@ -1565,28 +1618,116 @@
     return ok;
   }
 
-  function showState(copied) {
-    btn.classList.toggle('is-copied', copied);
-    btn.classList.toggle('is-copy-fail', !copied);
-    if (label) label.textContent = copied ? '✓ 복사 완료! 담당자님께 보내 주세요' : '복사 실패 — 다시 눌러 주세요';
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(function () {
-      btn.classList.remove('is-copied', 'is-copy-fail');
-      if (label) label.textContent = origText;
-      timer = null;
-    }, 2000);
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        var p;
+        try { p = navigator.clipboard.writeText(text); } catch (e) { resolve(legacyCopy(text)); return; }
+        Promise.resolve(p).then(function () { resolve(true); }, function () { resolve(legacyCopy(text)); });
+      } else {
+        resolve(legacyCopy(text));
+      }
+    });
   }
 
-  function legacyFallback() {
-    showState(legacyCopy(COPY_TEXT));
+  function syncStatus(ok) {
+    if (titleEl) titleEl.textContent = ok ? TITLE_OK : TITLE_FAIL;
+    if (leadEl) leadEl.textContent = ok ? LEAD_OK : LEAD_FAIL;
+  }
+
+  function hideNote() {
+    if (!noteEl) return;
+    if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; }
+    noteEl.hidden = true;
+    noteEl.classList.remove('is-fail');
+    noteEl.textContent = '';
+  }
+
+  function showNote(msg, fail) {
+    if (!noteEl) return;
+    if (noteTimer) clearTimeout(noteTimer);
+    noteEl.hidden = false;
+    noteEl.classList.toggle('is-fail', !!fail);
+    noteEl.textContent = msg;
+    noteTimer = setTimeout(function () { noteTimer = null; noteEl.hidden = true; noteEl.textContent = ''; }, 3000);
+  }
+
+  function resetCopyAgain() {
+    if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+    if (copyAgainBtn) copyAgainBtn.classList.remove('is-copied');
+    if (copyAgainLabel) copyAgainLabel.textContent = copyAgainOrig;
+  }
+
+  function openSheet(ok) {
+    syncStatus(ok);
+    hideNote();
+    resetCopyAgain();
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    window.setTimeout(function () { if (shareBtn) shareBtn.focus(); }, 60);
+  }
+
+  function closeSheet() {
+    modal.hidden = true;
+    document.documentElement.style.overflow = '';
+    hideNote();
+    resetCopyAgain();
+    btn.focus();
   }
 
   btn.addEventListener('click', function () {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      navigator.clipboard.writeText(COPY_TEXT).then(function () { showState(true); }, legacyFallback);
-    } else {
-      legacyFallback();
-    }
+    /* 클릭(사용자 제스처) 안에서 clipboard API 를 바로 호출하고, 동시에 시트를 연다 */
+    var copying = copyText(COPY_TEXT);
+    openSheet(true);
+    copying.then(function (ok) { syncStatus(ok); });
+  });
+
+  function shareFallback() {
+    copyText(COPY_TEXT).then(function (ok) {
+      if (ok) showNote('✓ 복사 완료! 카톡·문자에 붙여넣기 해 주세요', false);
+      else showNote('복사에 실패했습니다. 위 문구를 길게 눌러 복사해 주세요', true);
+    });
+  }
+
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function () {
+      if (navigator.share && typeof navigator.share === 'function') {
+        var sharePromise;
+        try { sharePromise = navigator.share({ text: COPY_TEXT }); } catch (e) { sharePromise = Promise.reject(e); }
+        Promise.resolve(sharePromise).then(function () {
+          closeSheet();
+        }, function (err) {
+          if (err && err.name === 'AbortError') return; /* 사용자가 공유 창을 닫은 경우 */
+          shareFallback();
+        });
+      } else {
+        /* PC 등 navigator.share 미지원: 클립보드 재복사 + 안내 문구 */
+        shareFallback();
+      }
+    });
+  }
+
+  if (copyAgainBtn) {
+    copyAgainBtn.addEventListener('click', function () {
+      copyText(COPY_TEXT).then(function (ok) {
+        copyAgainBtn.classList.toggle('is-copied', ok);
+        if (copyAgainLabel) copyAgainLabel.textContent = ok ? '✓ 복사 완료!' : '복사 실패 — 다시 눌러 주세요';
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          copyTimer = null;
+          copyAgainBtn.classList.remove('is-copied');
+          if (copyAgainLabel) copyAgainLabel.textContent = copyAgainOrig;
+        }, 1500);
+      });
+    });
+  }
+
+  modal.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-er-close]')) closeSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeSheet();
   });
 })();
 </script>
