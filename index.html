@@ -760,10 +760,10 @@
     .fc-fax.is-fail{background:#FEF2F2}
     .fc-fax.is-fail .fc-label{color:#DC2626}
 
-    /* 일반보험 설계지원 대상·제외 안내 — 슬림 1줄 (설계지원 행 아래 · 신전산 위) */
+    /* 일반보험 설계지원 안내 — 설계지원 1:1 행 바로 위 섹션 구분 헤더 (3:3 그리드와 1:1 그리드 사이) */
     .fc-scope{
       display:flex;align-items:center;justify-content:center;
-      margin-top:4px;min-height:24px;padding:2px 5px;
+      margin:4px 0 3px;min-height:24px;padding:2px 5px;
       border:1px solid #E2E8F0;border-radius:6px;background:#F8FAFC;
       font-size:10px;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;
       text-align:center;overflow:hidden;
@@ -779,16 +779,18 @@
       min-height:32px;padding:3px 6px;border-radius:8px;
       color:#0F172A;text-decoration:none;-webkit-tap-highlight-color:transparent;
     }
-    .fc-ext-link:active{background:#EFF6FF}
+    .fc-ext-link:active{background:#FFFBEB}
+    .fc-ext-link .fc-tag{background:#FEF3C7;color:#92400E}
     .fc-ext-left{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
     .fc-ext-name{flex:none;font-size:11.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:#0F172A;white-space:nowrap}
     .fc-ext-sub{font-size:8.5px;font-weight:600;line-height:1.3;letter-spacing:-.02em;color:#94A3B8;white-space:nowrap}
+    .fc-ext-chrome{width:11.5px;height:11.5px;flex:none;display:block}
     .fc-ext-right{display:flex;align-items:center;gap:4px;flex:none;white-space:nowrap}
-    .fc-ext-url{font-size:12.5px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:#005EB8;white-space:nowrap}
+    .fc-ext-url{font-size:12.5px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:#B45309;white-space:nowrap}
     .fc-ext-chip{
       display:inline-flex;align-items:center;justify-content:center;flex:none;
       height:22px;padding:0 6px;border-radius:7px;
-      background:#EFF6FF;border:1px solid #BFDBFE;color:#005EB8;
+      background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;
       font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;
     }
 
@@ -836,6 +838,7 @@
       .fc-ext-link{padding:3px 5px;gap:4px}
       .fc-ext-name{font-size:11px}
       .fc-ext-sub{font-size:8px}
+      .fc-ext-chrome{width:10.5px;height:10.5px}
       .fc-ext-url{font-size:11.5px}
       .fc-ext-chip{height:21px;padding:0 5px;font-size:9px}
       .fc-num{font-size:14px}
@@ -1198,14 +1201,15 @@
       <a href="#education">교육<br>일정</a>
     </div>
 
-    <!-- 실무 연락처·팩스 카드 — 좌 FAX 4 / 우 TEL 4 반반 그리드, 신전산 1줄, 담당 설계매니저 -->
+    <!-- 실무 연락처·팩스 카드 — 3:3 그리드(FAX 3/TEL 3) · 일반보험 설계지원 안내 헤더 · 1:1 설계지원 그리드 · 신전산 1줄 · 담당 설계매니저 -->
     <section class="foot-contact" aria-label="NH농협손해보험 실무 연락처·담당 설계매니저">
       <p class="fc-alert">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.2 1.6-1.8 2.7-1.8s2.1.6 2.7 1.8"/><path d="M14 10.2h4M14 14h3"/></svg>
         <span>청약 시 고객 신분증 <strong>필수</strong></span>
       </p>
       <div class="fc-body">
-        <div class="fc-grid">
+        <!-- 3:3 기본 연락처 그리드 (FAX 3 / TEL 3) -->
+        <div class="fc-grid fc-grid-base">
           <div class="fc-col fc-col-fax">
             <div class="fc-colhead"><span class="fc-tag">FAX</span><span class="fc-hint">누르면 복사</span></div>
             <button type="button" class="fc-cell fc-fax" data-copy="0505-060-5019" data-fax-name="동의서 팩스" data-goatcounter-click="click-copy-fax-consent" data-goatcounter-title="동의서 팩스 복사" aria-label="동의서 팩스 0505-060-5019 — 누르면 번호 복사">
@@ -1219,10 +1223,6 @@
             <button type="button" class="fc-cell fc-fax" data-copy="0505-060-6055" data-fax-name="청약서 팩스" data-goatcounter-click="click-copy-fax-application" data-goatcounter-title="청약서 팩스 복사" aria-label="청약서 팩스 0505-060-6055 — 누르면 번호 복사">
               <span class="fc-line1"><span class="fc-label" aria-live="polite">청약서</span></span>
               <span class="fc-num">0505-060-6055</span>
-            </button>
-            <button type="button" class="fc-cell fc-fax" data-copy="0505-060-5557" data-fax-name="설계지원 팩스" data-goatcounter-click="click-copy-fax-support" data-goatcounter-title="설계지원 팩스 복사" aria-label="설계지원 팩스 0505-060-5557 09~18시 — 누르면 번호 복사">
-              <span class="fc-line1"><span class="fc-label" aria-live="polite">설계지원</span><span class="fc-sub">09~18시</span></span>
-              <span class="fc-num">0505-060-5557</span>
             </button>
           </div>
           <div class="fc-col fc-col-tel">
@@ -1239,20 +1239,33 @@
               <span class="fc-line1"><span class="fc-label">모니터링</span></span>
               <span class="fc-num">1644-9600</span>
             </a>
-            <a class="fc-cell fc-tel" href="tel:15223642" data-goatcounter-click="click-tel-support" data-goatcounter-title="설계지원 전화" aria-label="설계지원 1522-3642 일반·재물 — 누르면 바로 전화 연결">
-              <span class="fc-line1"><span class="fc-label">설계지원</span><span class="fc-sub">일반·재물</span></span>
+          </div>
+        </div>
+
+        <!-- 일반보험 설계지원 안내 — 설계지원 1:1 행 바로 위 섹션 구분 헤더 -->
+        <p class="fc-scope" role="note" aria-label="설계지원 안내: 일반보험·장기재물 설계지원, 단체상해·여행자 보험 제외">
+          <span class="fc-scope-in">일반보험·장기재물 설계지원</span><span class="fc-scope-sep" aria-hidden="true">·</span><span class="fc-scope-ex">단체상해·여행자 보험 제외</span>
+        </p>
+
+        <!-- 설계지원 1:1 그리드 (FAX 좌 / TEL 우 · 위 그리드와 같은 열 폭) -->
+        <div class="fc-grid fc-grid-support">
+          <div class="fc-col fc-col-fax">
+            <button type="button" class="fc-cell fc-fax" data-copy="0505-060-5557" data-fax-name="설계지원 팩스" data-goatcounter-click="click-copy-fax-support" data-goatcounter-title="설계지원 팩스 복사" aria-label="설계지원 팩스 0505-060-5557 09~18시 — 누르면 번호 복사">
+              <span class="fc-line1"><span class="fc-label" aria-live="polite">설계지원</span><span class="fc-sub">09~18시</span></span>
+              <span class="fc-num">0505-060-5557</span>
+            </button>
+          </div>
+          <div class="fc-col fc-col-tel">
+            <a class="fc-cell fc-tel" href="tel:15223642" data-goatcounter-click="click-tel-support" data-goatcounter-title="설계지원 전화" aria-label="설계지원 1522-3642 — 누르면 바로 전화 연결">
+              <span class="fc-line1"><span class="fc-label">설계지원</span></span>
               <span class="fc-num">1522-3642</span>
             </a>
           </div>
         </div>
 
-        <p class="fc-scope" role="note" aria-label="설계지원 안내: 일반보험·장기재물 설계지원, 단체상해·여행자 보험 제외">
-          <span class="fc-scope-in">일반보험·장기재물 설계지원</span><span class="fc-scope-sep" aria-hidden="true">·</span><span class="fc-scope-ex">단체상해·여행자 보험 제외</span>
-        </p>
-
         <div class="fc-ext">
           <a class="fc-ext-link" href="https://ss.nhfire.co.kr" target="_blank" rel="noopener noreferrer" data-goatcounter-click="click-ext-nhfire-ss" data-goatcounter-title="NH 신전산 열기" aria-label="NH 신전산 ss.nhfire.co.kr — 크롬 권장, 새 창으로 열기">
-            <span class="fc-ext-left"><span class="fc-tag">WEB</span><span class="fc-ext-name">NH 신전산</span><span class="fc-ext-sub">크롬 권장</span></span>
+            <span class="fc-ext-left"><span class="fc-tag">WEB</span><span class="fc-ext-name">NH 신전산</span><svg class="fc-ext-chrome" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 24 41.32 14A20 20 0 0 0 6.68 14Z"/><path fill="#FBBC05" d="M24 24 41.32 14A20 20 0 0 1 24 44Z"/><path fill="#34A853" d="M24 24 6.68 14A20 20 0 0 0 24 44Z"/><circle cx="24" cy="24" r="10.2" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#4285F4"/></svg><span class="fc-ext-sub">크롬 권장</span></span>
             <span class="fc-ext-right"><span class="fc-ext-url">ss.nhfire.co.kr</span><span class="fc-ext-chip">열기 ↗</span></span>
           </a>
         </div>
@@ -1264,12 +1277,14 @@
               <span class="fc-main"><span class="fc-mgr-name">김란</span><span class="fc-num">010-5198-0317</span></span>
               <span class="fc-call" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
             </a>
-            <div class="fc-row fc-mgr is-off" aria-disabled="true">
-              <span class="fc-main"><span class="fc-mgr-name">김○○</span><span class="fc-later">추후 등록</span></span>
-            </div>
-            <div class="fc-row fc-mgr is-off" aria-disabled="true">
-              <span class="fc-main"><span class="fc-mgr-name">이○○</span><span class="fc-later">추후 등록</span></span>
-            </div>
+            <a class="fc-row fc-mgr fc-mgr-on" href="tel:01032877809" data-goatcounter-click="click-tel-mgr-choijungim" data-goatcounter-title="담당 설계매니저 최정임 전화" aria-label="담당 설계매니저 최정임 010-3287-7809 — 누르면 바로 전화 연결">
+              <span class="fc-main"><span class="fc-mgr-name">최정임</span><span class="fc-num">010-3287-7809</span></span>
+              <span class="fc-call" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
+            </a>
+            <a class="fc-row fc-mgr fc-mgr-on" href="tel:01059119720" data-goatcounter-click="click-tel-mgr-shinyewon" data-goatcounter-title="담당 설계매니저 신예원 전화" aria-label="담당 설계매니저 신예원 010-5911-9720 — 누르면 바로 전화 연결">
+              <span class="fc-main"><span class="fc-mgr-name">신예원</span><span class="fc-num">010-5911-9720</span></span>
+              <span class="fc-call" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
+            </a>
           </div>
         </div>
       </div>
