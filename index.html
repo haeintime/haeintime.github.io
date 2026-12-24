@@ -760,6 +760,18 @@
     .fc-fax.is-fail{background:#FEF2F2}
     .fc-fax.is-fail .fc-label{color:#DC2626}
 
+    /* 일반보험 설계지원 대상·제외 안내 — 슬림 1줄 (설계지원 행 아래 · 신전산 위) */
+    .fc-scope{
+      display:flex;align-items:center;justify-content:center;
+      margin-top:4px;min-height:24px;padding:2px 5px;
+      border:1px solid #E2E8F0;border-radius:6px;background:#F8FAFC;
+      font-size:10px;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;
+      text-align:center;overflow:hidden;
+    }
+    .fc-scope-in{font-weight:600;color:#475569}
+    .fc-scope-sep{margin:0 2px;font-weight:700;color:#94A3B8}
+    .fc-scope-ex{font-weight:700;color:#DC2626}
+
     /* 신전산 접속 1줄 */
     .fc-ext{margin-top:3px;padding-top:4px;border-top:1px dashed #E2E8F0}
     .fc-ext-link{
@@ -828,6 +840,8 @@
       .fc-ext-chip{height:21px;padding:0 5px;font-size:9px}
       .fc-num{font-size:14px}
       .fc-main{gap:5px}
+      .fc-scope{font-size:9.5px;padding:2px 4px}
+      .fc-scope-sep{margin:0 1px}
     }
     .foot-copy{margin:12px 0 0;font-size:10.5px;color:#8294A6;letter-spacing:.02em}
 
@@ -1231,6 +1245,10 @@
             </a>
           </div>
         </div>
+
+        <p class="fc-scope" role="note" aria-label="설계지원 안내: 일반보험·장기재물 설계지원, 단체상해·여행자 보험 제외">
+          <span class="fc-scope-in">일반보험·장기재물 설계지원</span><span class="fc-scope-sep" aria-hidden="true">·</span><span class="fc-scope-ex">단체상해·여행자 보험 제외</span>
+        </p>
 
         <div class="fc-ext">
           <a class="fc-ext-link" href="https://ss.nhfire.co.kr" target="_blank" rel="noopener noreferrer" data-goatcounter-click="click-ext-nhfire-ss" data-goatcounter-title="NH 신전산 열기" aria-label="NH 신전산 ss.nhfire.co.kr — 크롬 권장, 새 창으로 열기">
