@@ -174,7 +174,7 @@
     /* ───────── 상단 브랜드 + 밝은 히어로 ───────── */
     .hero{
       position:relative;overflow:hidden;
-      padding:14px 18px 26px;
+      padding:10px 18px 16px;
       background:linear-gradient(180deg,#E6F2FD 0%,#F0F6FC 46%,#FFFFFF 100%);
     }
     .hero::before{
@@ -191,16 +191,16 @@
     .brand-logo{height:24px;width:auto;flex:none}
     .brand-sep{width:1px;height:16px;background:#BBD5EE;flex:none}
     .brand-sub{padding:2px 9px;border-radius:999px;background:#FFFFFF;border:1px solid var(--sky);font-size:11px;font-weight:700;line-height:1.5;color:var(--blue);letter-spacing:0;white-space:nowrap}
-    .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;margin-top:10px}
+    .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 122px;gap:10px;align-items:center;margin-top:8px}
     .hero-text{min-width:0}
     .hero-name{display:flex;align-items:baseline;flex-wrap:nowrap;gap:7px;margin:0;font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A;white-space:nowrap}
     .hero-name-txt{position:relative;display:inline-block;flex:none}
     .hero-name mark{color:inherit;background:linear-gradient(180deg,transparent 60%,var(--sky) 60%,var(--sky) 94%,transparent 94%);padding:0 2px}
     .hero-name-txt::after{content:"";position:absolute;left:3px;right:14px;bottom:-6px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
     .hero-role{flex:none;margin:0;font-size:16px;font-weight:700;line-height:1;color:var(--blue);letter-spacing:-.02em;white-space:nowrap}
-    .hero-slogan{margin:11px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
+    .hero-slogan{margin:9px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
     .hero-slogan .pt{color:var(--blue)}
-    .hero-photo{justify-self:end;width:150px}
+    .hero-photo{justify-self:end;width:122px}
     .hero-photo img{
       display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:24px;border:3px solid #FFFFFF;background:#EDF4FD;
       box-shadow:0 14px 30px rgba(0,94,184,.16);
@@ -208,20 +208,20 @@
 
     /* ───────── 프로필 카드 ───────── */
     .profile{
-      position:relative;z-index:2;margin:-20px 14px 0;padding:10px 16px 10px;
+      position:relative;z-index:2;margin:-14px 14px 0;padding:8px 16px 8px;line-height:1.35;
       background:#FFFFFF;border:1px solid var(--line);border-radius:22px;
       box-shadow:0 14px 34px rgba(0,94,184,.10);
     }
     .profile-badge{
-      display:inline-flex;align-items:center;gap:6px;margin:0;padding:4px 10px;border-radius:999px;
+      display:inline-flex;align-items:center;gap:6px;margin:0;padding:2px 10px;border-radius:999px;
       background:var(--sky);color:var(--blue-deep);font-size:11.5px;font-weight:800;letter-spacing:-.01em;line-height:1.4;
     }
     .profile-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
-    .profile-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:6px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
+    .profile-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:3px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
     .profile-phone{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:#FDB913;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
     .profile-phone:hover,.profile-phone:focus-visible,.profile-phone:active{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
-    .profile-note{margin:3px 0 0;font-size:11px;font-weight:500;line-height:1.35;letter-spacing:-.02em;color:#64748B;white-space:nowrap}
-    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:3px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
+    .profile-note{margin:1px 0 0;font-size:11px;font-weight:500;line-height:1.35;letter-spacing:-.02em;color:#64748B;white-space:nowrap}
+    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:1px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
     .profile-region svg{width:13px;height:13px;flex:none;color:var(--blue)}
     /* 연락처 저장(.vcf) 알약 버튼 — 지역 줄 안에 인라인 배치(높이 증가 없음) */
     .profile-vcard{
@@ -236,7 +236,7 @@
     .profile-vcard:hover,.profile-vcard:focus-visible,.profile-vcard:active{background:var(--sky);border-color:var(--blue)}
 
     .stats{
-      display:grid;grid-template-columns:repeat(3,1fr);margin:9px 0 0;padding:8px 2px;
+      display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 0;padding:5px 2px;
       background:var(--soft);border:1px solid #E3ECF5;border-radius:16px;
     }
     .stat{position:relative;padding:0 7px;text-align:center}
@@ -245,7 +245,7 @@
       display:inline-block;margin:0;padding:0 3px;font-size:18.5px;font-weight:800;line-height:1.25;letter-spacing:-.03em;
       color:var(--blue);background:linear-gradient(180deg,transparent 60%,var(--lemon) 60%,var(--lemon) 96%,transparent 96%);
     }
-    .stat dd{margin:4px 0 0;font-size:11px;font-weight:600;line-height:1.45;color:var(--muted);word-break:keep-all}
+    .stat dd{margin:2px 0 0;font-size:11px;font-weight:600;line-height:1.35;color:var(--muted);word-break:keep-all}
     .stat-sub{display:block}
     .stat-sub-career{white-space:nowrap}
     .ph{
@@ -255,9 +255,9 @@
     .ph-mini{margin-top:4px;font-size:9.5px;padding:1px 6px}
 
     /* 바로가기 필 — 6개 가로 1줄 (4글자는 2글자<br>2글자, 320px까지 줄바꿈 없음) */
-    .quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}
+    .quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:5px}
     .quick a{
-      display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:5px 2px;border-radius:12px;
+      display:flex;align-items:center;justify-content:center;min-width:0;min-height:40px;padding:4px 2px;border-radius:12px;
       background:#FFFFFF;border:1px solid var(--line);text-decoration:none;text-align:center;
       font-size:clamp(11px,3.3vw,12.5px);font-weight:700;line-height:1.25;color:#0B4C8C;letter-spacing:-.03em;white-space:nowrap;
       transition:background .15s ease,border-color .15s ease;
@@ -290,12 +290,16 @@
 
     /* ───────── PART 01 간지 영상 (이번 달 소식지 배너 바로 위 · 소리 없이 자동재생·무한반복) ───────── */
     .promo-video{
-      position:relative;margin:8px 14px 0;aspect-ratio:16/9;
+      position:relative;margin:6px 14px 0;aspect-ratio:16/9;
       border-radius:16px;border:1px solid rgba(0,94,184,.12);background:#EAF4FD;
       box-shadow:0 10px 24px rgba(0,94,184,.10);overflow:hidden;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
     }
-    .promo-video video{display:block;width:100%;height:100%;object-fit:cover;background:#EAF4FD;pointer-events:none}
-    .promo-video video::-webkit-media-controls{display:none !important}
+    /* 탭으로 재생/일시정지 가능(자동재생이 막힌 인앱·저전력 모드 대비) · 기본 컨트롤 바는 숨김 */
+    .promo-video video{display:block;width:100%;height:100%;object-fit:cover;background:#EAF4FD}
+    .promo-video video::-webkit-media-controls,
+    .promo-video video::-webkit-media-controls-enclosure,
+    .promo-video video::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none;opacity:0;width:0;height:0}
     .promo-video + .newsletter{margin-top:8px}
 
     /* ───────── 메인 CTA 2개: 노란 '설계의뢰하기' + 파란 '교안 요청하기' — 양옆 2열 나란히 1줄 ───────── */
@@ -893,7 +897,7 @@
     .bottom-bar{
       position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:50;
       display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:var(--max);
-      padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+      padding:7px 14px calc(8px + env(safe-area-inset-bottom,0px));
       background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
       border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,94,184,.08);
     }
@@ -921,14 +925,14 @@
 
     /* ───────── 350px 이상: 2열 CTA로 줄어든 세로 공간만큼 첫 화면 여백을 살짝 넓혀 숨통을 준다 ───────── */
     @media (min-width:350px){
-      .hero{padding:16px 18px 30px}
-      .hero-main{margin-top:12px}
-      .profile{padding:12px 16px 12px}
-      .stats{margin-top:11px;padding-top:9px;padding-bottom:9px}
-      .quick{margin-top:10px}
-      .quick a{min-height:44px}
-      .newsletter{margin-top:12px}
-      .design-cta{margin-top:12px}
+      .hero{padding:10px 18px 16px}
+      .hero-main{margin-top:8px}
+      .profile{padding:8px 16px 8px}
+      .stats{margin-top:6px;padding-top:5px;padding-bottom:5px}
+      .quick{margin-top:5px}
+      .quick a{min-height:40px}
+      .newsletter{margin-top:10px}
+      .design-cta{margin-top:10px}
     }
 
     /* ───────── 작은 화면 보정 ───────── */
@@ -937,8 +941,8 @@
       .stat-sub-career{font-size:10.5px;letter-spacing:-.02em}
     }
     @media (max-width:374px){
-      .hero-main{grid-template-columns:minmax(0,1fr) 150px;gap:8px}
-      .hero-photo{width:150px}
+      .hero-main{grid-template-columns:minmax(0,1fr) 122px;gap:8px}
+      .hero-photo{width:122px}
       .hero-photo img{border-radius:22px}
       .hero-name{font-size:36px;gap:6px}
       .hero-role{font-size:15px}
@@ -952,8 +956,8 @@
       .hero{padding-left:16px;padding-right:16px}
       .hero-name{font-size:31px;gap:5px}
       .hero-role{font-size:14px}
-      .hero-main{grid-template-columns:minmax(0,1fr) 136px}
-      .hero-photo{width:136px}
+      .hero-main{grid-template-columns:minmax(0,1fr) 120px}
+      .hero-photo{width:120px}
       .stat{padding:0 2px}
       .stat-sub-career{font-size:9.5px;letter-spacing:-.02em}
       .section{padding-left:14px;padding-right:14px}
@@ -1054,8 +1058,8 @@
 
   <!-- ══════════ PART 01 간지 영상 (이번 달 소식지 배너 바로 위 · muted 자동재생·무한반복, 소리 없음) ══════════ -->
   <div class="promo-video">
-    <video id="part01Video" autoplay muted loop playsinline preload="metadata" poster="nh_part01_poster.jpg" aria-label="NH농협손해보험 2027년 1월 신담보 대거 업데이트 PART 01" tabindex="-1">
-      <source src="nh_part01_divider_16x9.mp4" type="video/mp4">
+    <video id="part01Video" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="nh_part01_poster.jpg?v=2" aria-label="NH농협손해보험 2027년 1월 신담보 대거 업데이트 PART 01 (탭하면 재생·일시정지)" tabindex="-1">
+      <source src="nh_part01_divider_16x9.mp4?v=2" type="video/mp4">
     </video>
   </div>
 
@@ -2606,12 +2610,64 @@
       });
     });
   });
+})();
+</script>
+<script>
+(function () {
+  'use strict';
 
-  /* PART 01 간지 영상: autoplay가 막힌 환경(일부 인앱 브라우저)에서도 조용히 한 번 더 재생 시도 */
-  var part01Video = $('#part01Video');
+  /* PART 01 간지 영상: 카톡 인앱 · iOS 저전력 모드처럼 자동재생이 막힌 환경에서도 재생되도록 보강.
+     - 즉시 muted/playsinline 재확인 후 play()
+     - canplay · visibilitychange · 첫 touchstart/click/pointerdown/scroll 때 한 번 더 재시도
+     - 자동재생이 끝내 막히면 영상 박스를 탭해 재생/일시정지(컨트롤 바·전체화면은 뜨지 않음) */
+  var part01Video = document.getElementById('part01Video');
   if (part01Video) {
-    var part01Promise = part01Video.play();
-    if (part01Promise && part01Promise.catch) part01Promise.catch(function () {});
+    var pv = part01Video;
+    var pvUserPaused = false;
+    var pvGesturePlayed = false;
+    var pvTryPlay = function () {
+      if (!pv.paused || pvUserPaused) return;
+      try { var pr = pv.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    };
+    var pvGestureTry = function () {
+      if (pv.paused && !pvUserPaused) pvGesturePlayed = true;
+      pvTryPlay();
+    };
+    pv.muted = true;
+    pv.defaultMuted = true;
+    pv.setAttribute('muted', '');
+    pv.setAttribute('playsinline', '');
+    pv.setAttribute('webkit-playsinline', '');
+    pv.setAttribute('preload', 'auto');
+    try { var pvInit = pv.play(); if (pvInit && pvInit.catch) pvInit.catch(function () {}); } catch (e) {}
+    pv.addEventListener('canplay', pvTryPlay);
+    pv.addEventListener('loadeddata', pvTryPlay);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pvTryPlay(); });
+    window.addEventListener('pageshow', pvTryPlay);
+    ['touchstart', 'pointerdown'].forEach(function (evName) {
+      window.addEventListener(evName, pvGestureTry, { once: true, passive: true });
+    });
+    ['click', 'scroll'].forEach(function (evName) {
+      window.addEventListener(evName, pvTryPlay, { once: true, passive: true });
+    });
+    pv.addEventListener('error', function () { /* 로드 실패는 poster가 그대로 보임 */ });
+    var pvBox = pv.parentElement;
+    if (pvBox) {
+      pvBox.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (pv.paused) {
+          pvUserPaused = false;
+          pvGesturePlayed = false;
+          try { var pr2 = pv.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); } catch (err) {}
+        } else if (pvGesturePlayed) {
+          /* 방금 첫 탭(touchstart/pointerdown)으로 재생이 시작된 경우는 일시정지하지 않는다 */
+          pvGesturePlayed = false;
+        } else {
+          pvUserPaused = true;
+          pv.pause();
+        }
+      });
+    }
   }
 })();
 </script>
