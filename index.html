@@ -288,6 +288,16 @@
     }
     .nl-arrow svg{width:15px;height:15px}
 
+    /* ───────── PART 01 간지 영상 (이번 달 소식지 배너 바로 위 · 소리 없이 자동재생·무한반복) ───────── */
+    .promo-video{
+      position:relative;margin:8px 14px 0;aspect-ratio:16/9;
+      border-radius:16px;border:1px solid rgba(0,94,184,.12);background:#EAF4FD;
+      box-shadow:0 10px 24px rgba(0,94,184,.10);overflow:hidden;
+    }
+    .promo-video video{display:block;width:100%;height:100%;object-fit:cover;background:#EAF4FD;pointer-events:none}
+    .promo-video video::-webkit-media-controls{display:none !important}
+    .promo-video + .newsletter{margin-top:8px}
+
     /* ───────── 메인 CTA 2개: 노란 '설계의뢰하기' + 파란 '교안 요청하기' — 양옆 2열 나란히 1줄 ───────── */
     .design-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 14px 0;scroll-margin-top:16px}
     .design-cta .btn{min-height:52px;padding:8px 8px;border-radius:16px;font-size:15px;gap:6px;white-space:nowrap}
@@ -951,6 +961,7 @@
       .profile{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
       .profile-note{font-size:10.5px}
       .newsletter{margin-left:10px;margin-right:10px;padding-left:12px;padding-right:12px}
+      .promo-video{margin-left:10px;margin-right:10px}
       .design-cta{margin-left:10px;margin-right:10px}
       .design-cta .btn{font-size:14px;padding:8px 5px;gap:4px}
       .design-cta .btn svg{width:17px;height:17px}
@@ -1040,6 +1051,13 @@
       <a href="#recruit">입사<br>문의</a>
     </nav>
   </section>
+
+  <!-- ══════════ PART 01 간지 영상 (이번 달 소식지 배너 바로 위 · muted 자동재생·무한반복, 소리 없음) ══════════ -->
+  <div class="promo-video">
+    <video id="part01Video" autoplay muted loop playsinline preload="metadata" poster="nh_part01_poster.jpg" aria-label="NH농협손해보험 2027년 1월 신담보 대거 업데이트 PART 01" tabindex="-1">
+      <source src="nh_part01_divider_16x9.mp4" type="video/mp4">
+    </video>
+  </div>
 
   <!-- ══════════ 이번 달 소식지 바로가기 (NH농협손해보험 GA파트너스 공식 카카오톡 채널) ══════════ -->
   <!-- 주소는 CONFIG.NEWSLETTER_URL에서 바꿉니다. 비어 있으면 이 배너가 자동으로 숨겨집니다. -->
@@ -2588,6 +2606,13 @@
       });
     });
   });
+
+  /* PART 01 간지 영상: autoplay가 막힌 환경(일부 인앱 브라우저)에서도 조용히 한 번 더 재생 시도 */
+  var part01Video = $('#part01Video');
+  if (part01Video) {
+    var part01Promise = part01Video.play();
+    if (part01Promise && part01Promise.catch) part01Promise.catch(function () {});
+  }
 })();
 </script>
 
