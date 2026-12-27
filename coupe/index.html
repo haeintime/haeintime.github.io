@@ -336,13 +336,60 @@ img{display:block;max-width:100%;height:auto;}
   font-size:11px;font-weight:400;letter-spacing:-.02em;line-height:1.5;
   color:var(--olive-2);text-align:center;
 }
-.review-list{display:flex;flex-direction:column;gap:9px;margin-top:14px;}
+/* 후기 종류 필터 (전체 | 사진 후기 | 한 줄 후기) */
+.review-filter{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  margin-top:14px;padding:4px;
+  border-radius:999px;background:var(--sage-2);
+}
+.review-filter button{
+  padding:8px 4px 7px;border-radius:999px;
+  font-family:var(--sans);font-size:11.5px;font-weight:500;letter-spacing:-.02em;line-height:1.3;
+  color:var(--olive-2);white-space:nowrap;
+  transition:background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.review-filter button.is-active{
+  background:var(--card);color:var(--olive);
+  box-shadow:0 1px 0 #fff inset, 0 6px 12px -8px rgba(69,73,54,.5);
+}
+@media (hover:hover){.review-filter button:not(.is-active):hover{color:var(--olive);}}
+.review-list{display:flex;flex-direction:column;gap:9px;margin-top:11px;}
 .review-card{
   padding:13px 15px 14px;
   border:1px solid var(--line-soft);border-radius:14px;
   background:var(--card);
   box-shadow:0 1px 0 #fff inset, 0 16px 24px -22px rgba(69,73,54,.5);
 }
+/* 사진 후기 카드: 메뉴와 같은 톤의 아치형 '사진 자리' 프레임 */
+.review-card--photo{padding-top:9px;}
+.review-photo{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  width:100%;aspect-ratio:16/10;
+  border-radius:78px 78px 9px 9px;
+  background:linear-gradient(180deg,#EEF3EA 0%,#E2EBDE 100%);
+  color:rgba(69,73,54,.55);
+}
+.review-photo::before{ /* 종이 결 */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:var(--grain);background-size:140px 140px;
+  opacity:.55;mix-blend-mode:soft-light;
+}
+.review-photo::after{ /* 안쪽 얇은 프레임 선 */
+  content:"";position:absolute;inset:5px;pointer-events:none;
+  border:1px solid rgba(69,73,54,.13);
+  border-radius:73px 73px 5px 5px;
+}
+.review-photo svg{width:30px;height:30px;position:relative;z-index:1;opacity:.62;}
+.review-photo span{
+  position:relative;z-index:1;
+  font-size:10.5px;font-weight:400;letter-spacing:.12em;line-height:1.2;
+  color:rgba(69,73,54,.54);
+}
+.review-photo.has-photo{background:none;}
+.review-photo.has-photo::after{display:none;}
+.review-photo.has-photo img{width:100%;height:100%;object-fit:cover;}
+.review-card--photo .review-top{margin-top:11px;}
 .review-top{display:flex;align-items:center;gap:8px;}
 .review-stars{display:inline-flex;gap:1px;color:var(--star);}
 .review-stars svg{width:13px;height:13px;display:block;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;}
@@ -500,7 +547,64 @@ body.is-locked{overflow:hidden;}
 .review-close svg{width:16px;height:16px;display:block;}
 @media (hover:hover){.review-close:hover{background:rgba(69,73,54,.13);color:var(--olive);}}
 .review-form{margin-top:16px;}
+/* 후기 종류 선택 (한 줄 후기 | 사진 후기) */
+.type-toggle{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  padding:4px;border-radius:999px;background:var(--sage-2);
+}
+.type-toggle button{
+  padding:9px 6px 8px;border-radius:999px;
+  font-family:var(--sans);font-size:12.5px;font-weight:500;letter-spacing:-.01em;line-height:1.3;
+  color:var(--olive-2);white-space:nowrap;
+  transition:background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.type-toggle button.is-active{
+  background:var(--card);color:var(--olive);font-weight:700;
+  box-shadow:0 1px 0 #fff inset, 0 6px 12px -8px rgba(69,73,54,.55);
+}
+@media (hover:hover){.type-toggle button:not(.is-active):hover{color:var(--olive);}}
+.type-toggle + .field-row{margin-top:13px;}
 .field-row + .field-row{margin-top:13px;}
+/* 사진 후기: 점선·세이지톤 사진 첨부 영역 (외부 전송 없음 — 브라우저 안 미리보기만) */
+.photo-drop{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  margin-top:5px;padding:17px 12px 15px;
+  border:1.5px dashed rgba(69,73,54,.32);border-radius:13px;
+  background:linear-gradient(180deg,#F4F7F1 0%,#E9EFE5 100%);
+  text-align:center;cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.photo-drop input[type="file"]{
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
+}
+.photo-drop-ico{
+  display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  background:var(--card);color:var(--olive);
+  box-shadow:0 8px 14px -10px rgba(69,73,54,.5);
+}
+.photo-drop-ico svg{width:18px;height:18px;display:block;}
+.photo-drop-title{
+  font-family:var(--serif-ko);font-weight:700;font-size:13.5px;letter-spacing:-.01em;line-height:1.4;
+  color:var(--olive);
+}
+.photo-drop-sub{font-size:10.5px;font-weight:400;letter-spacing:-.02em;line-height:1.45;color:var(--olive-2);}
+@media (hover:hover){.photo-drop:hover{border-color:rgba(69,73,54,.55);}}
+.photo-drop:focus-within{border-color:rgba(69,73,54,.6);box-shadow:0 0 0 3px rgba(181,197,171,.4);}
+.photo-preview{
+  position:relative;margin-top:5px;overflow:hidden;
+  border:1px solid var(--line);border-radius:13px;background:var(--card);
+}
+.photo-preview img{width:100%;height:150px;object-fit:cover;}
+.photo-remove{
+  position:absolute;top:8px;right:8px;
+  display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  background:rgba(250,248,242,.94);color:var(--olive);
+  box-shadow:0 6px 14px -6px rgba(0,0,0,.4);
+  transition:transform .12s ease;
+}
+.photo-remove svg{width:14px;height:14px;display:block;}
+.photo-remove:active{transform:scale(.92);}
+.photo-drop[hidden],.photo-preview[hidden],.field-row[hidden]{display:none;}
 .field-label{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;line-height:1.4;color:var(--olive-2);}
 .field-input{
   display:block;width:100%;margin-top:5px;padding:11px 13px;
@@ -565,6 +669,8 @@ body.is-locked{overflow:hidden;}
   .order-chip-name{font-size:12.5px;}
   .order-chip-en{font-size:11.5px;}
   .order-chip-note{font-size:9.5px;}
+  .review-filter button{font-size:10.5px;}
+  .type-toggle button{font-size:11.5px;}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -647,13 +753,18 @@ body.is-locked{overflow:hidden;}
         <div class="sec-head">
           <p class="sec-no" aria-hidden="true"><span></span><em>03</em><span></span></p>
           <h2 class="sec-title" id="reviewTitle">REVIEWS</h2>
-          <p class="sec-sub">한 줄 후기</p>
+          <p class="sec-sub">후기</p>
         </div>
         <p class="review-note" id="reviewNote"></p>
+        <div class="review-filter" id="reviewFilter" role="group" aria-label="후기 종류 필터">
+          <button type="button" class="is-active" data-filter="all" aria-pressed="true">전체</button>
+          <button type="button" data-filter="photo" aria-pressed="false">사진 후기</button>
+          <button type="button" data-filter="text" aria-pressed="false">한 줄 후기</button>
+        </div>
         <div class="review-list" id="reviewList"></div>
         <button class="btn btn-ghost review-cta" id="openReview" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-          <span>한 줄 후기 남기기</span>
+          <span>후기 남기기</span>
         </button>
       </section>
 
@@ -739,13 +850,34 @@ body.is-locked{overflow:hidden;}
   <div class="review-grab" aria-hidden="true"></div>
   <div class="review-sheet-head">
     <p class="review-sheet-kicker">COUPE · REVIEW</p>
-    <h3 class="review-sheet-title" id="reviewSheetTitle">한 줄 후기</h3>
+    <h3 class="review-sheet-title" id="reviewSheetTitle">후기 남기기</h3>
     <p class="review-sheet-sub">남겨 주신 후기는 이 명함에 바로 보여요</p>
     <button class="review-close" id="closeReview" type="button" aria-label="후기 작성 닫기">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
     </button>
   </div>
   <form class="review-form" id="reviewForm" novalidate>
+    <div class="type-toggle" id="reviewTypeToggle" role="group" aria-label="후기 종류 선택">
+      <button type="button" class="is-active" data-type="text" aria-pressed="true">한 줄 후기</button>
+      <button type="button" data-type="photo" aria-pressed="false">사진 후기</button>
+    </div>
+    <div class="field-row" id="photoRow" hidden>
+      <span class="field-label">사진 첨부</span>
+      <label class="photo-drop" id="photoDrop" for="reviewPhoto">
+        <span class="photo-drop-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.6" cy="9.4" r="1.5"/><path d="M21 15.2l-4.7-4.7L6 20"/></svg>
+        </span>
+        <span class="photo-drop-title">사진 고르기</span>
+        <span class="photo-drop-sub" id="photoGuide">빵·매장 사진 1장 첨부 (JPG·PNG)</span>
+        <input type="file" id="reviewPhoto" name="photo" accept="image/*" aria-label="빵·매장 사진 1장 첨부">
+      </label>
+      <div class="photo-preview" id="photoPreview" hidden>
+        <img id="photoPreviewImg" alt="첨부한 사진 미리보기">
+        <button class="photo-remove" id="removePhoto" type="button" aria-label="첨부한 사진 빼기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+    </div>
     <div class="field-row">
       <label class="field-label" for="reviewNick">닉네임</label>
       <input class="field-input" id="reviewNick" name="nick" type="text" maxlength="12" autocomplete="off" placeholder="예: 빵순이">
@@ -761,7 +893,7 @@ body.is-locked{overflow:hidden;}
       </div>
     </div>
     <div class="field-row">
-      <label class="field-label" for="reviewText">한 줄 후기</label>
+      <label class="field-label" for="reviewText">후기 내용</label>
       <textarea class="field-input field-textarea" id="reviewText" name="text" rows="2" maxlength="80" placeholder="빵과 커피는 어떠셨나요? 한 줄로 남겨 주세요"></textarea>
       <p class="field-meta"><span id="reviewCount">0</span> / <span id="reviewCountMax">80</span></p>
     </div>
@@ -789,11 +921,13 @@ body.is-locked{overflow:hidden;}
      비워 두면 '카카오톡 오픈채팅 주문 준비 중이에요' 안내가 뜹니다.
      주문 방식(orderMethods)의 이름·안내 문구도 여기서 고칠 수 있습니다.
 
-   ★ 한 줄 후기(reviewApiUrl):
+   ★ 후기(reviewApiUrl):
      서보배 님 전용 구글 시트의 Apps Script 웹앱 주소만 넣으면 바로 연동됩니다.
-     (doGet → 후기 목록 JSON 배열, doPost → {nick, rating, text} 저장)
+     (doGet → 후기 목록 JSON 배열, doPost → {type, nick, rating, text, photoUrl} 저장)
+     type은 'text'(한 줄 후기) 또는 'photo'(사진 후기)이고,
+     사진 후기는 고른 사진 1장이 photoUrl(브라우저 안 미리보기용 data URL)에 함께 실립니다.
      비워 두면 예시 후기(reviewExamples)가 '예시' 배지와 함께 보이고,
-     후기 남기기를 제출하면 '오픈 후 후기 등록이 열려요' 안내만 뜹니다.
+     후기 남기기를 제출하면 외부 전송 없이 '오픈 후 후기 등록이 열려요' 안내만 뜹니다.
 
    ★ 주소(address):
      비워 두면 '주소 추후 공개' + '오픈 예정' 배지가 표시되고,
@@ -835,16 +969,19 @@ const CONFIG = {
     { ko: '택배',      en: 'Parcel',   note: '오픈 시 상세 안내', icon: 'parcel' }
   ],
 
-  /* ── 한 줄 후기 ── */
+  /* ── 후기 (한 줄 후기 · 사진 후기) ── */
   reviewApiUrl: '',                    // 서보배 님 전용 Apps Script 웹앱 URL (비워 두면 저장하지 않음)
   reviewNote: '오픈 후 실제 후기가 쌓이는 공간이에요',
   reviewEmptyTitle: '첫 번째 후기를 기다리고 있어요',
-  reviewEmptySub: '오픈 후 남겨 주신 한 줄 후기가 여기에 보여요',
+  reviewEmptySub: '오픈 후 남겨 주신 후기가 여기에 보여요',
   reviewExamples: [                    // 실제 후기가 쌓이기 전 보여 주는 예시 — '예시' 배지가 붙습니다
-    { nick: '동네 단골', rating: 5, text: '겉은 바삭하고 속은 촉촉해요. 오픈하면 꼭 다시 올게요.' },
-    { nick: '빵과 커피', rating: 4, text: '천천히 구운 빵이라 담백하고 커피와 잘 어울려요.' }
+    // type: 'photo' → 아치형 '사진 자리' 프레임과 함께 · type: 'text' → 한 줄 후기 카드
+    { type: 'photo', nick: '동네 단골', rating: 5, text: '겉은 바삭하고 속은 촉촉해요. 오픈하면 꼭 다시 올게요.', photoUrl: '' },
+    { type: 'text',  nick: '빵과 커피', rating: 4, text: '천천히 구운 빵이라 담백하고 커피와 잘 어울려요.' }
   ],
   reviewMaxLen: 80,
+  reviewPhotoGuide: '빵·매장 사진 1장 첨부 (JPG·PNG)',   // 사진 후기 첨부 영역 안내 문구
+  reviewPhotoSlot: '사진 자리',                          // 사진이 없을 때 프레임 안 문구
 
   /* ── 명함 링크 (명함 링크 복사 버튼이 복사하는 주소) ── */
   link: 'https://haeintime.github.io/coupe/',
@@ -874,7 +1011,9 @@ const CONFIG = {
     reviewSoon: '오픈 후 후기 등록이 열려요',
     reviewThanks: '후기를 남겨 주셔서 고마워요',
     reviewNeedNick: '닉네임을 적어 주세요',
-    reviewNeedText: '한 줄 후기를 적어 주세요',
+    reviewNeedText: '후기 내용을 적어 주세요',
+    reviewNeedPhoto: '사진 후기는 사진을 한 장 첨부해 주세요',
+    reviewPhotoOnlyImage: 'JPG·PNG 이미지 파일만 첨부할 수 있어요',
     reviewFailed: '후기를 저장하지 못했어요. 잠시 후 다시 시도해 주세요',
     phoneCopied: '전화번호를 복사했어요',
     linkCopied: '명함 링크를 복사했어요',
@@ -897,6 +1036,14 @@ const CONFIG = {
       '<path d="M21.5 20.2c2.2 3 3.1 6.1 2.1 9.3"/>' +
       '<path d="M31.5 17.6c2.7 3.2 3.6 6.6 2.2 10"/>' +
       '<path d="M41.5 18.3c2.3 2.8 3 5.7 1.7 8.8"/>' +
+    '</svg>';
+
+  /* 사진 후기의 빈 '사진 자리' 프레임에 들어가는 사진 선화 아이콘 */
+  const PHOTO_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3" y="4" width="18" height="16" rx="3"/>' +
+      '<circle cx="8.6" cy="9.4" r="1.5"/>' +
+      '<path d="M21 15.2l-4.7-4.7L6 20"/>' +
     '</svg>';
 
   /* ── 토스트 ── */
@@ -1103,10 +1250,35 @@ const CONFIG = {
     return html;
   }
 
-  /* ── 한 줄 후기 카드 그리기 ── */
+  /* ── 후기 카드 그리기 (한 줄 후기 · 사진 후기) ── */
   function buildReviewCard(r, isExample) {
     const card = document.createElement('article');
     card.className = 'review-card';
+    card.setAttribute('data-type', r.type === 'photo' ? 'photo' : 'text');
+
+    if (r.type === 'photo') {
+      // 사진 후기: 메뉴와 같은 톤의 아치형 프레임. 사진이 있으면 채우고, 없으면 '사진 자리'
+      card.classList.add('review-card--photo');
+      const frame = document.createElement('div');
+      frame.className = 'review-photo';
+      const photoUrl = (r.photoUrl || '').trim();
+      if (photoUrl) {
+        frame.classList.add('has-photo');
+        const img = document.createElement('img');
+        img.src = photoUrl;
+        img.alt = (r.nick || '손님') + ' 사진 후기';
+        img.loading = 'lazy';
+        frame.appendChild(img);
+      } else {
+        frame.setAttribute('role', 'img');
+        frame.setAttribute('aria-label', CONFIG.reviewPhotoSlot || '사진 자리');
+        frame.innerHTML = PHOTO_SVG;
+        const label = document.createElement('span');
+        label.textContent = CONFIG.reviewPhotoSlot || '사진 자리';
+        frame.appendChild(label);
+      }
+      card.appendChild(frame);
+    }
 
     const top = document.createElement('div');
     top.className = 'review-top';
@@ -1146,15 +1318,24 @@ const CONFIG = {
     const nickRaw = raw.nick != null ? raw.nick : (raw.name != null ? raw.name : (raw.nickname != null ? raw.nickname : raw['닉네임']));
     const nick = String(nickRaw == null ? '' : nickRaw).trim().slice(0, 12) || '손님';
     const ratingRaw = raw.rating != null ? raw.rating : (raw.star != null ? raw.star : raw['별점']);
-    return { nick: nick, rating: clampRating(ratingRaw), text: text.slice(0, 120) };
+    const typeRaw = raw.type != null ? raw.type : raw['종류'];
+    const photoRaw = raw.photoUrl != null ? raw.photoUrl : (raw.photo != null ? raw.photo : raw['사진']);
+    const photoUrl = String(photoRaw == null ? '' : photoRaw).trim();
+    const type = (typeRaw === 'photo' || typeRaw === '사진' || (!typeRaw && photoUrl)) ? 'photo' : 'text';
+    return { type: type, nick: nick, rating: clampRating(ratingRaw), text: text.slice(0, 120), photoUrl: type === 'photo' ? photoUrl : '' };
   }
 
-  function renderReviews(list, isExample) {
+  /* ── 후기 목록: 필터(전체 | 사진 후기 | 한 줄 후기) ── */
+  let reviewItems = [];       // 화면에 그릴 후기 목록(예시 또는 서버 응답)
+  let reviewIsExample = true; // 예시 후기 여부 — true면 '예시' 배지를 붙입니다
+  let reviewFilter = 'all';   // 'all' | 'photo' | 'text'
+
+  function paintReviews() {
     const box = $('reviewList');
     box.textContent = '';
-    const cards = (list || []).map((item) => normalizeReview(item)).filter(Boolean);
+    const cards = reviewItems.filter((r) => reviewFilter === 'all' || r.type === reviewFilter);
     if (cards.length) {
-      cards.forEach((r) => box.appendChild(buildReviewCard(r, isExample)));
+      cards.forEach((r) => box.appendChild(buildReviewCard(r, reviewIsExample)));
       return;
     }
     // 빈 상태: 아직 후기가 없을 때
@@ -1163,10 +1344,30 @@ const CONFIG = {
     const t = document.createElement('p');
     t.textContent = CONFIG.reviewEmptyTitle || '첫 번째 후기를 기다리고 있어요';
     const s = document.createElement('p');
-    s.textContent = CONFIG.reviewEmptySub || '오픈 후 남겨 주신 한 줄 후기가 여기에 보여요';
+    s.textContent = CONFIG.reviewEmptySub || '오픈 후 남겨 주신 후기가 여기에 보여요';
     empty.appendChild(t);
     empty.appendChild(s);
     box.appendChild(empty);
+  }
+
+  function renderReviews(list, isExample) {
+    reviewIsExample = !!isExample;
+    const cards = (list || []).map((item) => normalizeReview(item)).filter(Boolean);
+    reviewItems = cards;
+    paintReviews();
+  }
+
+  function setReviewFilter(filter) {
+    reviewFilter = (filter === 'photo' || filter === 'text') ? filter : 'all';
+    const box = $('reviewFilter');
+    if (box) {
+      Array.prototype.forEach.call(box.querySelectorAll('button[data-filter]'), (btn) => {
+        const on = btn.getAttribute('data-filter') === reviewFilter;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    paintReviews();
   }
 
   /* ── 후기 목록 불러오기(주소가 있으면 Apps Script doGet, 없으면 예시) ── */
@@ -1245,11 +1446,12 @@ const CONFIG = {
     hint.textContent = c.orderHint || '';
     hint.style.display = oc ? 'none' : '';
 
-    // 한 줄 후기
+    // 후기
     $('reviewNote').textContent = c.reviewNote || '';
     const maxLen = c.reviewMaxLen || 80;
     $('reviewText').setAttribute('maxlength', String(maxLen));
     $('reviewCountMax').textContent = String(maxLen);
+    $('photoGuide').textContent = c.reviewPhotoGuide || '빵·매장 사진 1장 첨부 (JPG·PNG)';
 
     // 푸터
     $('footerText').textContent = '© ' + c.nameEn + ' · ' + c.subName;
@@ -1265,7 +1467,7 @@ const CONFIG = {
     toast(pendingMessage);
   }
 
-  /* ── 한 줄 후기 바텀시트 열기 / 닫기 ── */
+  /* ── 후기 남기기 바텀시트 열기 / 닫기 ── */
   let lastFocus = null;
   function openReviewSheet() {
     lastFocus = document.activeElement;
@@ -1286,13 +1488,70 @@ const CONFIG = {
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
   }
 
-  /* ── 한 줄 후기 제출 ── */
+  /* ── 후기 종류(한 줄 후기 | 사진 후기) · 사진 미리보기 ── */
+  let reviewType = 'text';      // 'text'(한 줄 후기) | 'photo'(사진 후기)
+  let reviewPhotoDataUrl = '';  // 고른 사진의 브라우저 안 미리보기(data URL) — 외부 전송 없음
+
+  function setReviewType(type) {
+    reviewType = type === 'photo' ? 'photo' : 'text';
+    const isPhoto = reviewType === 'photo';
+    Array.prototype.forEach.call($('reviewTypeToggle').querySelectorAll('button[data-type]'), (btn) => {
+      const on = btn.getAttribute('data-type') === reviewType;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // 한 줄 후기일 때는 사진 첨부 영역을 숨깁니다
+    $('photoRow').hidden = !isPhoto;
+  }
+
+  function showPhotoPreview(dataUrl) {
+    reviewPhotoDataUrl = dataUrl || '';
+    $('photoPreviewImg').src = reviewPhotoDataUrl;
+    $('photoPreview').hidden = !reviewPhotoDataUrl;
+    $('photoDrop').hidden = !!reviewPhotoDataUrl;
+  }
+
+  function clearReviewPhoto() {
+    reviewPhotoDataUrl = '';
+    $('photoPreviewImg').removeAttribute('src');
+    $('photoPreview').hidden = true;
+    $('photoDrop').hidden = false;
+    $('reviewPhoto').value = '';
+  }
+
+  function onPhotoPick(e) {
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if (!file) return;
+    // 사진은 어디로도 올리지 않고 브라우저 안에서만 미리보기로 보여 줍니다.
+    if (file.type && file.type.indexOf('image/') !== 0) {
+      toast(CONFIG.messages.reviewPhotoOnlyImage);
+      input.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { showPhotoPreview(String(reader.result || '')); };
+    reader.onerror = () => { toast(CONFIG.messages.reviewPhotoOnlyImage); input.value = ''; };
+    reader.readAsDataURL(file);
+  }
+
+  /* 제출 후 입력·미리보기·종류를 처음 상태로 되돌리기 */
+  function resetReviewForm() {
+    $('reviewForm').reset();
+    $('star5').checked = true;
+    $('reviewCount').textContent = '0';
+    clearReviewPhoto();
+    setReviewType('text');
+  }
+
+  /* ── 후기 제출 ── */
   async function submitReview(e) {
     e.preventDefault();
     const messages = CONFIG.messages;
     const url = (CONFIG.reviewApiUrl || '').trim();
-    // 아직 후기 저장소(서보배 님 Apps Script)가 연결되지 않았을 때: 저장하지 않고 안내
+    // 아직 후기 저장소(서보배 님 Apps Script)가 연결되지 않았을 때: 저장·업로드 없이 안내만 하고 초기화
     if (!url) {
+      resetReviewForm();
       closeReviewSheet();
       toast(messages.reviewSoon);
       return;
@@ -1301,7 +1560,10 @@ const CONFIG = {
     const text = $('reviewText').value.trim();
     const checked = document.querySelector('input[name="reviewRating"]:checked');
     const rating = checked ? clampRating(checked.value) : 5;
+    const type = reviewType;
+    const photoUrl = type === 'photo' ? reviewPhotoDataUrl : '';
     if (!nick) { toast(messages.reviewNeedNick); $('reviewNick').focus(); return; }
+    if (type === 'photo' && !photoUrl) { toast(messages.reviewNeedPhoto); $('reviewPhoto').focus(); return; }
     if (!text) { toast(messages.reviewNeedText); $('reviewText').focus(); return; }
 
     const btn = $('submitReview');
@@ -1310,12 +1572,11 @@ const CONFIG = {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ nick: nick, rating: rating, text: text })
+        // {type, nick, rating, text, photoUrl} — photoUrl은 사진 후기일 때만 브라우저 안 미리보기 data URL
+        body: JSON.stringify({ type: type, nick: nick, rating: rating, text: text, photoUrl: photoUrl })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      $('reviewForm').reset();
-      $('star5').checked = true;
-      $('reviewCount').textContent = '0';
+      resetReviewForm();
       closeReviewSheet();
       toast(messages.reviewThanks);
       loadReviews();
@@ -1337,6 +1598,20 @@ const CONFIG = {
     $('sheetBackdrop').addEventListener('click', closeReviewSheet);
     $('reviewForm').addEventListener('submit', submitReview);
     $('reviewText').addEventListener('input', () => { $('reviewCount').textContent = String($('reviewText').value.length); });
+
+    // 후기 종류 필터(전체 | 사진 후기 | 한 줄 후기)
+    $('reviewFilter').addEventListener('click', (e) => {
+      const btn = e.target.closest ? e.target.closest('button[data-filter]') : null;
+      if (btn) setReviewFilter(btn.getAttribute('data-filter'));
+    });
+    // 모달 안 후기 종류 선택(한 줄 후기 | 사진 후기)
+    $('reviewTypeToggle').addEventListener('click', (e) => {
+      const btn = e.target.closest ? e.target.closest('button[data-type]') : null;
+      if (btn) setReviewType(btn.getAttribute('data-type'));
+    });
+    // 사진 고르기 → 미리보기 썸네일 · 사진 빼기(×)
+    $('reviewPhoto').addEventListener('change', onPhotoPick);
+    $('removePhoto').addEventListener('click', clearReviewPhoto);
 
     // 시트가 열려 있을 때: ESC로 닫기 · Tab은 시트 안에서만 돌게
     document.addEventListener('keydown', (e) => {
