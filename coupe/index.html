@@ -46,6 +46,7 @@
   --card:#FFFDF8;
   --olive:#454936;
   --olive-2:#6E735D;
+  --star:#A9894E;
   --line:rgba(69,73,54,.17);
   --line-soft:rgba(69,73,54,.10);
   --serif-en:'Cormorant Garamond','Gowun Batang',Georgia,serif;
@@ -282,7 +283,100 @@ img{display:block;max-width:100%;height:auto;}
   .dish:hover{transform:translateY(-2px);border-color:rgba(69,73,54,.2);box-shadow:0 20px 28px -22px rgba(69,73,54,.55);}
 }
 
-/* ═══════════════ 02 · STORE INFO ═══════════════ */
+/* ═══════════════ 02 · ORDER ═══════════════ */
+.order-lead{
+  max-width:290px;margin:14px auto 0;
+  font-family:var(--serif-ko);font-size:13px;line-height:1.7;letter-spacing:-.01em;
+  color:var(--olive-2);text-align:center;
+}
+.order-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;
+}
+.order-chip{
+  display:flex;flex-direction:column;align-items:center;
+  padding:14px 4px 12px;
+  border:1px solid var(--line-soft);border-radius:14px;
+  background:var(--card);
+  box-shadow:0 1px 0 #fff inset, 0 16px 24px -22px rgba(69,73,54,.5);
+  text-align:center;
+}
+.order-chip-ico{
+  display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:var(--sage-2);color:var(--olive);
+}
+.order-chip-ico svg{width:16px;height:16px;display:block;}
+.order-chip-name{
+  margin-top:9px;white-space:nowrap;
+  font-family:var(--serif-ko);font-weight:700;font-size:13.5px;line-height:1.3;letter-spacing:-.02em;
+  color:var(--olive);
+}
+.order-chip-en{
+  margin-top:1px;
+  font-family:var(--serif-en);font-style:italic;font-weight:500;font-size:12.5px;line-height:1.25;
+  color:var(--olive-2);
+}
+.order-chip-note{
+  margin-top:7px;
+  font-size:10px;font-weight:400;line-height:1.45;letter-spacing:-.02em;
+  color:var(--olive-2);
+}
+.order-cta{margin-top:12px;}
+.order-hint{
+  margin-top:9px;text-align:center;
+  font-size:10.5px;font-weight:400;letter-spacing:-.02em;line-height:1.5;
+  color:var(--olive-2);
+}
+
+/* ═══════════════ 03 · REVIEWS ═══════════════ */
+.review-note{
+  width:fit-content;max-width:100%;
+  margin:15px auto 0;padding:6px 14px;
+  border-radius:999px;
+  background:var(--sage-2);
+  font-size:11px;font-weight:400;letter-spacing:-.02em;line-height:1.5;
+  color:var(--olive-2);text-align:center;
+}
+.review-list{display:flex;flex-direction:column;gap:9px;margin-top:14px;}
+.review-card{
+  padding:13px 15px 14px;
+  border:1px solid var(--line-soft);border-radius:14px;
+  background:var(--card);
+  box-shadow:0 1px 0 #fff inset, 0 16px 24px -22px rgba(69,73,54,.5);
+}
+.review-top{display:flex;align-items:center;gap:8px;}
+.review-stars{display:inline-flex;gap:1px;color:var(--star);}
+.review-stars svg{width:13px;height:13px;display:block;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;}
+.review-stars svg.is-off{fill:none;color:rgba(69,73,54,.24);}
+.review-nick{
+  font-family:var(--serif-ko);font-weight:700;font-size:12.5px;letter-spacing:-.01em;line-height:1.3;
+  color:var(--olive);
+}
+.review-badge{
+  margin-left:auto;padding:2px 8px 1px;
+  border-radius:999px;background:var(--sage);
+  font-size:9.5px;font-weight:500;letter-spacing:.04em;line-height:1.5;
+  color:var(--olive);
+}
+.review-text{
+  margin-top:8px;
+  font-family:var(--serif-ko);font-size:13.5px;line-height:1.68;letter-spacing:-.01em;
+  color:var(--olive);
+}
+.review-text::before{content:"\201C";}
+.review-text::after{content:"\201D";}
+.review-empty{
+  padding:24px 16px;
+  border:1px dashed rgba(69,73,54,.28);border-radius:14px;
+  background:rgba(255,253,248,.5);text-align:center;
+}
+.review-empty p:first-child{
+  font-family:var(--serif-ko);font-weight:700;font-size:13.5px;letter-spacing:-.01em;line-height:1.5;
+  color:var(--olive);
+}
+.review-empty p+p{margin-top:4px;font-size:11px;letter-spacing:-.02em;line-height:1.5;color:var(--olive-2);}
+.review-cta{margin-top:13px;}
+
+/* ═══════════════ 04 · STORE INFO ═══════════════ */
 .info-card{
   margin-top:16px;padding:3px 16px;
   border:1px solid var(--line-soft);border-radius:14px;
@@ -364,9 +458,87 @@ img{display:block;max-width:100%;height:auto;}
   background:var(--line);
 }
 
+/* ═══════════════ 한 줄 후기 바텀시트 ═══════════════ */
+body.is-locked{overflow:hidden;}
+.sheet-backdrop{
+  position:fixed;inset:0;z-index:110;
+  background:rgba(45,49,36,.46);
+  opacity:0;visibility:hidden;
+  transition:opacity .25s ease, visibility 0s linear .25s;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
+.sheet-backdrop.is-open{opacity:1;visibility:visible;transition:opacity .25s ease, visibility 0s;}
+.review-sheet{
+  position:fixed;left:50%;bottom:0;z-index:120;
+  width:100%;max-width:440px;max-height:92vh;overflow-y:auto;
+  padding:10px 20px calc(22px + env(safe-area-inset-bottom,0px));
+  border-radius:22px 22px 0 0;
+  background:var(--cream);
+  box-shadow:0 -24px 60px -22px rgba(0,0,0,.5), 0 0 0 1px rgba(69,73,54,.08);
+  transform:translate(-50%,105%);visibility:hidden;outline:none;
+  transition:transform .3s cubic-bezier(.22,.8,.24,1), visibility 0s linear .3s;
+}
+.review-sheet.is-open{transform:translate(-50%,0);visibility:visible;transition:transform .3s cubic-bezier(.22,.8,.24,1), visibility 0s;}
+.review-grab{width:36px;height:4px;margin:0 auto;border-radius:999px;background:rgba(69,73,54,.2);}
+.review-sheet-head{position:relative;margin-top:14px;text-align:center;}
+.review-sheet-kicker{
+  font-family:var(--serif-en);font-style:italic;font-weight:500;font-size:12px;letter-spacing:.1em;line-height:1;
+  color:var(--olive-2);
+}
+.review-sheet-title{
+  margin-top:6px;
+  font-family:var(--serif-ko);font-weight:700;font-size:20px;letter-spacing:-.01em;line-height:1.3;
+  color:var(--olive);
+}
+.review-sheet-sub{margin-top:5px;font-size:11.5px;letter-spacing:-.02em;line-height:1.5;color:var(--olive-2);}
+.review-close{
+  position:absolute;top:-4px;right:-6px;
+  display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:rgba(69,73,54,.06);color:var(--olive-2);
+  transition:background .15s ease, color .15s ease;
+}
+.review-close svg{width:16px;height:16px;display:block;}
+@media (hover:hover){.review-close:hover{background:rgba(69,73,54,.13);color:var(--olive);}}
+.review-form{margin-top:16px;}
+.field-row + .field-row{margin-top:13px;}
+.field-label{display:block;font-size:10.5px;font-weight:500;letter-spacing:.06em;line-height:1.4;color:var(--olive-2);}
+.field-input{
+  display:block;width:100%;margin-top:5px;padding:11px 13px;
+  border:1px solid var(--line);border-radius:11px;
+  background:#fff;
+  font-family:var(--sans);font-size:13.5px;line-height:1.5;letter-spacing:-.01em;color:var(--olive);
+  outline:none;transition:border-color .15s ease, box-shadow .15s ease;
+  -webkit-appearance:none;appearance:none;
+}
+.field-input::placeholder{color:rgba(110,115,93,.62);}
+.field-input:focus{border-color:rgba(69,73,54,.6);box-shadow:0 0 0 3px rgba(181,197,171,.4);}
+.field-textarea{resize:none;min-height:78px;font-family:var(--serif-ko);font-size:14px;line-height:1.6;}
+.field-meta{margin-top:4px;text-align:right;font-size:10px;letter-spacing:.02em;line-height:1.4;color:var(--olive-2);}
+.star-input{display:flex;flex-direction:row-reverse;justify-content:center;gap:4px;margin-top:6px;}
+.star-input input{position:absolute;opacity:0;width:0;height:0;pointer-events:none;}
+.star-input label{
+  display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  color:rgba(69,73,54,.24);cursor:pointer;
+  transition:color .12s ease, transform .12s ease;
+}
+.star-input label svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;}
+.star-input input:checked + label,
+.star-input input:checked ~ label{color:var(--star);}
+.star-input input:checked + label svg,
+.star-input input:checked ~ label svg{fill:currentColor;}
+@media (hover:hover){
+  .star-input label:hover,
+  .star-input label:hover ~ label{color:var(--star);}
+  .star-input label:hover svg,
+  .star-input label:hover ~ label svg{fill:currentColor;}
+}
+.star-input label:active{transform:scale(.92);}
+.star-input input:focus-visible + label{outline:2px solid var(--olive);outline-offset:2px;}
+.review-submit{margin-top:16px;}
+
 /* ═══════════════ 토스트 ═══════════════ */
 .toast{
-  position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:100;
+  position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:200;
   width:max-content;max-width:calc(100vw - 32px);
   padding:12px 20px;
   border-radius:18px;
@@ -389,6 +561,10 @@ img{display:block;max-width:100%;height:auto;}
   .dish-desc{font-size:10px;white-space:normal;line-height:1.45;}
   .info-v{font-size:13.5px;}
   .info-v--hours{font-size:15.5px;}
+  .order-chip{padding:12px 3px 11px;}
+  .order-chip-name{font-size:12.5px;}
+  .order-chip-en{font-size:11.5px;}
+  .order-chip-note{font-size:9.5px;}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -450,10 +626,41 @@ img{display:block;max-width:100%;height:auto;}
         <div class="menu-grid" id="menuGrid"></div>
       </section>
 
-      <!-- ═══════════ 02 · STORE INFO ═══════════ -->
-      <section class="section" aria-labelledby="infoTitle">
+      <!-- ═══════════ 02 · ORDER ═══════════ -->
+      <section class="section" aria-labelledby="orderTitle">
         <div class="sec-head">
           <p class="sec-no" aria-hidden="true"><span></span><em>02</em><span></span></p>
+          <h2 class="sec-title" id="orderTitle">ORDER</h2>
+          <p class="sec-sub">주문 안내</p>
+        </div>
+        <p class="order-lead" id="orderLead"></p>
+        <ul class="order-grid" id="orderGrid"></ul>
+        <button class="btn btn-primary order-cta" id="openChatOrder" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><circle cx="8.4" cy="11.6" r=".9" fill="currentColor" stroke="none"/><circle cx="12" cy="11.6" r=".9" fill="currentColor" stroke="none"/><circle cx="15.6" cy="11.6" r=".9" fill="currentColor" stroke="none"/></svg>
+          <span>카카오톡 오픈채팅 주문</span>
+        </button>
+        <p class="order-hint" id="orderHint"></p>
+      </section>
+
+      <!-- ═══════════ 03 · REVIEWS ═══════════ -->
+      <section class="section" aria-labelledby="reviewTitle">
+        <div class="sec-head">
+          <p class="sec-no" aria-hidden="true"><span></span><em>03</em><span></span></p>
+          <h2 class="sec-title" id="reviewTitle">REVIEWS</h2>
+          <p class="sec-sub">한 줄 후기</p>
+        </div>
+        <p class="review-note" id="reviewNote"></p>
+        <div class="review-list" id="reviewList"></div>
+        <button class="btn btn-ghost review-cta" id="openReview" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          <span>한 줄 후기 남기기</span>
+        </button>
+      </section>
+
+      <!-- ═══════════ 04 · STORE INFO ═══════════ -->
+      <section class="section" aria-labelledby="infoTitle">
+        <div class="sec-head">
+          <p class="sec-no" aria-hidden="true"><span></span><em>04</em><span></span></p>
           <h2 class="sec-title" id="infoTitle">STORE INFO</h2>
           <p class="sec-sub">매장 안내</p>
         </div>
@@ -526,6 +733,42 @@ img{display:block;max-width:100%;height:auto;}
 <!-- 토스트 안내 문구 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- ═══════════ 한 줄 후기 바텀시트 ═══════════ -->
+<div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true"></div>
+<div class="review-sheet" id="reviewSheet" role="dialog" aria-modal="true" aria-labelledby="reviewSheetTitle" aria-hidden="true" tabindex="-1">
+  <div class="review-grab" aria-hidden="true"></div>
+  <div class="review-sheet-head">
+    <p class="review-sheet-kicker">COUPE · REVIEW</p>
+    <h3 class="review-sheet-title" id="reviewSheetTitle">한 줄 후기</h3>
+    <p class="review-sheet-sub">남겨 주신 후기는 이 명함에 바로 보여요</p>
+    <button class="review-close" id="closeReview" type="button" aria-label="후기 작성 닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+    </button>
+  </div>
+  <form class="review-form" id="reviewForm" novalidate>
+    <div class="field-row">
+      <label class="field-label" for="reviewNick">닉네임</label>
+      <input class="field-input" id="reviewNick" name="nick" type="text" maxlength="12" autocomplete="off" placeholder="예: 빵순이">
+    </div>
+    <div class="field-row">
+      <span class="field-label" id="ratingLabel">별점</span>
+      <div class="star-input" role="radiogroup" aria-labelledby="ratingLabel">
+        <input type="radio" name="reviewRating" id="star5" value="5" aria-label="별점 5점" checked><label for="star5"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></label>
+        <input type="radio" name="reviewRating" id="star4" value="4" aria-label="별점 4점"><label for="star4"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></label>
+        <input type="radio" name="reviewRating" id="star3" value="3" aria-label="별점 3점"><label for="star3"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></label>
+        <input type="radio" name="reviewRating" id="star2" value="2" aria-label="별점 2점"><label for="star2"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></label>
+        <input type="radio" name="reviewRating" id="star1" value="1" aria-label="별점 1점"><label for="star1"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></label>
+      </div>
+    </div>
+    <div class="field-row">
+      <label class="field-label" for="reviewText">한 줄 후기</label>
+      <textarea class="field-input field-textarea" id="reviewText" name="text" rows="2" maxlength="80" placeholder="빵과 커피는 어떠셨나요? 한 줄로 남겨 주세요"></textarea>
+      <p class="field-meta"><span id="reviewCount">0</span> / <span id="reviewCountMax">80</span></p>
+    </div>
+    <button class="btn btn-primary review-submit" id="submitReview" type="submit">후기 남기기</button>
+  </form>
+</div>
+
 <script>
 /* ═══════════════════════════════════════════════════════════════════════
    쿠프(Coupe) 모바일 명함 — 설정 (CONFIG)
@@ -540,6 +783,17 @@ img{display:block;max-width:100%;height:auto;}
 
    ★ 인스타그램 / 스마트스토어:
      주소를 넣으면 '오픈 준비 중' 안내 대신 그 주소로 새 창이 열립니다.
+
+   ★ 카카오톡 오픈채팅 주문(openChat):
+     주소를 넣으면 '카카오톡 오픈채팅 주문' 버튼이 그 주소로 새 창을 열고,
+     비워 두면 '카카오톡 오픈채팅 주문 준비 중이에요' 안내가 뜹니다.
+     주문 방식(orderMethods)의 이름·안내 문구도 여기서 고칠 수 있습니다.
+
+   ★ 한 줄 후기(reviewApiUrl):
+     서보배 님 전용 구글 시트의 Apps Script 웹앱 주소만 넣으면 바로 연동됩니다.
+     (doGet → 후기 목록 JSON 배열, doPost → {nick, rating, text} 저장)
+     비워 두면 예시 후기(reviewExamples)가 '예시' 배지와 함께 보이고,
+     후기 남기기를 제출하면 '오픈 후 후기 등록이 열려요' 안내만 뜹니다.
 
    ★ 주소(address):
      비워 두면 '주소 추후 공개' + '오픈 예정' 배지가 표시되고,
@@ -570,6 +824,28 @@ const CONFIG = {
   instagram: '',                       // 예: 'https://www.instagram.com/coupe...'
   store: '',                           // 예: 'https://smartstore.naver.com/coupe...'
 
+  /* ── 주문 (카카오톡 오픈채팅) ── */
+  openChat: '',                        // 카카오톡 오픈채팅 주문 링크 (넣으면 새 창으로 열림)
+  orderLead: '오픈채팅으로 주문하고, 매장 픽업 · 배달 · 택배로 받아 보세요',
+  orderHint: '오픈 준비 중 · 주문 링크는 오픈 시 연결돼요',
+  orderMethods: [
+    // icon: 'pickup' | 'delivery' | 'parcel' · note: 아직 정해지지 않은 조건은 '오픈 시 상세 안내'로
+    { ko: '매장 픽업', en: 'Pickup',   note: '오픈 시 상세 안내', icon: 'pickup' },
+    { ko: '배달',      en: 'Delivery', note: '오픈 시 상세 안내', icon: 'delivery' },
+    { ko: '택배',      en: 'Parcel',   note: '오픈 시 상세 안내', icon: 'parcel' }
+  ],
+
+  /* ── 한 줄 후기 ── */
+  reviewApiUrl: '',                    // 서보배 님 전용 Apps Script 웹앱 URL (비워 두면 저장하지 않음)
+  reviewNote: '오픈 후 실제 후기가 쌓이는 공간이에요',
+  reviewEmptyTitle: '첫 번째 후기를 기다리고 있어요',
+  reviewEmptySub: '오픈 후 남겨 주신 한 줄 후기가 여기에 보여요',
+  reviewExamples: [                    // 실제 후기가 쌓이기 전 보여 주는 예시 — '예시' 배지가 붙습니다
+    { nick: '동네 단골', rating: 5, text: '겉은 바삭하고 속은 촉촉해요. 오픈하면 꼭 다시 올게요.' },
+    { nick: '빵과 커피', rating: 4, text: '천천히 구운 빵이라 담백하고 커피와 잘 어울려요.' }
+  ],
+  reviewMaxLen: 80,
+
   /* ── 명함 링크 (명함 링크 복사 버튼이 복사하는 주소) ── */
   link: 'https://haeintime.github.io/coupe/',
 
@@ -594,6 +870,12 @@ const CONFIG = {
   messages: {
     instagramSoon: '인스타그램 오픈 준비 중이에요',
     storeSoon: '스마트스토어 오픈 준비 중이에요',
+    openChatSoon: '카카오톡 오픈채팅 주문 준비 중이에요',
+    reviewSoon: '오픈 후 후기 등록이 열려요',
+    reviewThanks: '후기를 남겨 주셔서 고마워요',
+    reviewNeedNick: '닉네임을 적어 주세요',
+    reviewNeedText: '한 줄 후기를 적어 주세요',
+    reviewFailed: '후기를 저장하지 못했어요. 잠시 후 다시 시도해 주세요',
     phoneCopied: '전화번호를 복사했어요',
     linkCopied: '명함 링크를 복사했어요',
     vcardSaved: '연락처 파일(.vcf)을 저장했어요',
@@ -761,6 +1043,150 @@ const CONFIG = {
     return card;
   }
 
+  /* ── 주문 방식 아이콘(선화) ── */
+  const ORDER_ICONS = {
+    pickup:
+      '<path d="M5.6 8h12.8l-1.1 12.1a1 1 0 0 1-1 .9H7.7a1 1 0 0 1-1-.9z"/>' +
+      '<path d="M9 8V6.2a3 3 0 0 1 6 0V8"/>',
+    delivery:
+      '<rect x="1" y="4" width="14" height="12" rx="1.5"/>' +
+      '<path d="M15 8h4l3.2 3.3V16H15z"/>' +
+      '<circle cx="5.5" cy="18.5" r="2.2"/><circle cx="18" cy="18.5" r="2.2"/>',
+    parcel:
+      '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>' +
+      '<polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'
+  };
+
+  /* ── 주문 방식 카드 그리기 ── */
+  function buildOrderChip(m) {
+    const li = document.createElement('li');
+    li.className = 'order-chip';
+
+    const ico = document.createElement('span');
+    ico.className = 'order-chip-ico';
+    ico.setAttribute('aria-hidden', 'true');
+    ico.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ORDER_ICONS[m.icon] || ORDER_ICONS.pickup) + '</svg>';
+    li.appendChild(ico);
+
+    const name = document.createElement('span');
+    name.className = 'order-chip-name';
+    name.textContent = m.ko || '';
+    li.appendChild(name);
+
+    if (m.en) {
+      const en = document.createElement('span');
+      en.className = 'order-chip-en';
+      en.textContent = m.en;
+      li.appendChild(en);
+    }
+    if (m.note) {
+      const note = document.createElement('span');
+      note.className = 'order-chip-note';
+      note.textContent = m.note;
+      li.appendChild(note);
+    }
+    return li;
+  }
+
+  /* ── 한 줄 후기: 별점 별 그리기 ── */
+  const STAR_POINTS = '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2';
+  function clampRating(v) {
+    const n = Math.round(Number(v));
+    if (!isFinite(n)) return 0;
+    return Math.max(0, Math.min(5, n));
+  }
+  function starRow(rating) {
+    let html = '';
+    for (let i = 0; i < 5; i++) {
+      html += '<svg class="' + (i < rating ? '' : 'is-off') + '" viewBox="0 0 24 24" aria-hidden="true"><polygon points="' + STAR_POINTS + '"/></svg>';
+    }
+    return html;
+  }
+
+  /* ── 한 줄 후기 카드 그리기 ── */
+  function buildReviewCard(r, isExample) {
+    const card = document.createElement('article');
+    card.className = 'review-card';
+
+    const top = document.createElement('div');
+    top.className = 'review-top';
+
+    const rating = clampRating(r.rating);
+    const stars = document.createElement('span');
+    stars.className = 'review-stars';
+    stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', '별점 ' + rating + '점 / 5점');
+    stars.innerHTML = starRow(rating);
+    top.appendChild(stars);
+
+    const nick = document.createElement('span');
+    nick.className = 'review-nick';
+    nick.textContent = r.nick || '손님';
+    top.appendChild(nick);
+
+    if (isExample) {
+      const badge = document.createElement('span');
+      badge.className = 'review-badge';
+      badge.textContent = '예시';
+      top.appendChild(badge);
+    }
+    card.appendChild(top);
+
+    const text = document.createElement('p');
+    text.className = 'review-text';
+    text.textContent = r.text;
+    card.appendChild(text);
+    return card;
+  }
+
+  function normalizeReview(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const text = String(raw.text != null ? raw.text : (raw.review != null ? raw.review : (raw['후기'] != null ? raw['후기'] : ''))).trim();
+    if (!text) return null;
+    const nickRaw = raw.nick != null ? raw.nick : (raw.name != null ? raw.name : (raw.nickname != null ? raw.nickname : raw['닉네임']));
+    const nick = String(nickRaw == null ? '' : nickRaw).trim().slice(0, 12) || '손님';
+    const ratingRaw = raw.rating != null ? raw.rating : (raw.star != null ? raw.star : raw['별점']);
+    return { nick: nick, rating: clampRating(ratingRaw), text: text.slice(0, 120) };
+  }
+
+  function renderReviews(list, isExample) {
+    const box = $('reviewList');
+    box.textContent = '';
+    const cards = (list || []).map((item) => normalizeReview(item)).filter(Boolean);
+    if (cards.length) {
+      cards.forEach((r) => box.appendChild(buildReviewCard(r, isExample)));
+      return;
+    }
+    // 빈 상태: 아직 후기가 없을 때
+    const empty = document.createElement('div');
+    empty.className = 'review-empty';
+    const t = document.createElement('p');
+    t.textContent = CONFIG.reviewEmptyTitle || '첫 번째 후기를 기다리고 있어요';
+    const s = document.createElement('p');
+    s.textContent = CONFIG.reviewEmptySub || '오픈 후 남겨 주신 한 줄 후기가 여기에 보여요';
+    empty.appendChild(t);
+    empty.appendChild(s);
+    box.appendChild(empty);
+  }
+
+  /* ── 후기 목록 불러오기(주소가 있으면 Apps Script doGet, 없으면 예시) ── */
+  async function loadReviews() {
+    const url = (CONFIG.reviewApiUrl || '').trim();
+    if (!url) {
+      renderReviews(CONFIG.reviewExamples || [], true);
+      return;
+    }
+    try {
+      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data && Array.isArray(data.reviews) ? data.reviews : []);
+      renderReviews(list, false);
+    } catch (e) {
+      renderReviews([], false);
+    }
+  }
+
   /* ── 화면 전체에 CONFIG 값 반영 ── */
   function render() {
     const c = CONFIG;
@@ -808,6 +1234,23 @@ const CONFIG = {
     tel.href = 'tel:' + raw;
     $('copyPhone').setAttribute('aria-label', '전화번호 ' + c.phone + ' 복사');
 
+    // 주문 안내
+    $('orderLead').textContent = c.orderLead || '';
+    const orderGrid = $('orderGrid');
+    orderGrid.textContent = '';
+    (c.orderMethods || []).forEach((m) => orderGrid.appendChild(buildOrderChip(m)));
+    const oc = (c.openChat || '').trim();
+    $('openChatOrder').setAttribute('aria-label', oc ? '카카오톡 오픈채팅으로 주문하기' : c.messages.openChatSoon);
+    const hint = $('orderHint');
+    hint.textContent = c.orderHint || '';
+    hint.style.display = oc ? 'none' : '';
+
+    // 한 줄 후기
+    $('reviewNote').textContent = c.reviewNote || '';
+    const maxLen = c.reviewMaxLen || 80;
+    $('reviewText').setAttribute('maxlength', String(maxLen));
+    $('reviewCountMax').textContent = String(maxLen);
+
     // 푸터
     $('footerText').textContent = '© ' + c.nameEn + ' · ' + c.subName;
   }
@@ -822,10 +1265,98 @@ const CONFIG = {
     toast(pendingMessage);
   }
 
+  /* ── 한 줄 후기 바텀시트 열기 / 닫기 ── */
+  let lastFocus = null;
+  function openReviewSheet() {
+    lastFocus = document.activeElement;
+    const sheet = $('reviewSheet');
+    sheet.classList.add('is-open');
+    sheet.setAttribute('aria-hidden', 'false');
+    $('sheetBackdrop').classList.add('is-open');
+    document.body.classList.add('is-locked');
+    sheet.focus({ preventScroll: true });
+  }
+  function closeReviewSheet() {
+    const sheet = $('reviewSheet');
+    if (!sheet.classList.contains('is-open')) return;
+    sheet.classList.remove('is-open');
+    sheet.setAttribute('aria-hidden', 'true');
+    $('sheetBackdrop').classList.remove('is-open');
+    document.body.classList.remove('is-locked');
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
+  }
+
+  /* ── 한 줄 후기 제출 ── */
+  async function submitReview(e) {
+    e.preventDefault();
+    const messages = CONFIG.messages;
+    const url = (CONFIG.reviewApiUrl || '').trim();
+    // 아직 후기 저장소(서보배 님 Apps Script)가 연결되지 않았을 때: 저장하지 않고 안내
+    if (!url) {
+      closeReviewSheet();
+      toast(messages.reviewSoon);
+      return;
+    }
+    const nick = $('reviewNick').value.trim();
+    const text = $('reviewText').value.trim();
+    const checked = document.querySelector('input[name="reviewRating"]:checked');
+    const rating = checked ? clampRating(checked.value) : 5;
+    if (!nick) { toast(messages.reviewNeedNick); $('reviewNick').focus(); return; }
+    if (!text) { toast(messages.reviewNeedText); $('reviewText').focus(); return; }
+
+    const btn = $('submitReview');
+    btn.disabled = true;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ nick: nick, rating: rating, text: text })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      $('reviewForm').reset();
+      $('star5').checked = true;
+      $('reviewCount').textContent = '0';
+      closeReviewSheet();
+      toast(messages.reviewThanks);
+      loadReviews();
+    } catch (err) {
+      toast(messages.reviewFailed);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   /* ── 버튼 동작 연결 ── */
   function bind() {
     $('quickInstagram').addEventListener('click', () => openChannel('instagram', CONFIG.messages.instagramSoon));
     $('quickStore').addEventListener('click', () => openChannel('store', CONFIG.messages.storeSoon));
+    $('openChatOrder').addEventListener('click', () => openChannel('openChat', CONFIG.messages.openChatSoon));
+
+    $('openReview').addEventListener('click', openReviewSheet);
+    $('closeReview').addEventListener('click', closeReviewSheet);
+    $('sheetBackdrop').addEventListener('click', closeReviewSheet);
+    $('reviewForm').addEventListener('submit', submitReview);
+    $('reviewText').addEventListener('input', () => { $('reviewCount').textContent = String($('reviewText').value.length); });
+
+    // 시트가 열려 있을 때: ESC로 닫기 · Tab은 시트 안에서만 돌게
+    document.addEventListener('keydown', (e) => {
+      const sheet = $('reviewSheet');
+      if (!sheet.classList.contains('is-open')) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeReviewSheet(); return; }
+      if (e.key !== 'Tab') return;
+      const f = Array.prototype.filter.call(
+        sheet.querySelectorAll('button, input, textarea, select, a[href], [tabindex]'),
+        (el) => !el.disabled && el.tabIndex >= 0
+      );
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || active === sheet || !sheet.contains(active)) { e.preventDefault(); last.focus(); }
+      } else if (active === last) {
+        e.preventDefault(); first.focus();
+      }
+    });
 
     $('copyPhone').addEventListener('click', async () => {
       const ok = await copyText(CONFIG.phone);
@@ -842,6 +1373,7 @@ const CONFIG = {
 
   render();
   bind();
+  loadReviews();
 })();
 </script>
 </body>
