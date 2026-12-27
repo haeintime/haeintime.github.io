@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>쿠프 Coupe · Bakery and Coffee</title>
+<meta name="description" content="천연발효종으로 천천히 구운 빵과 커피 — 쿠프(Coupe · Bakery and Coffee) 오픈 준비 중">
+<meta name="theme-color" content="#B5C5AB">
+<link rel="canonical" href="https://haeintime.github.io/coupe/">
+
+<!-- ── 링크 공유(OG) 카드 ── -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="쿠프 Coupe">
+<meta property="og:title" content="쿠프 Coupe · Bakery and Coffee">
+<meta property="og:description" content="천연발효종으로 천천히 구운 빵과 커피">
+<meta property="og:url" content="https://haeintime.github.io/coupe/">
+<meta property="og:image" content="https://haeintime.github.io/coupe/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="쿠프 Coupe — BAKERY AND COFFEE 로고">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="쿠프 Coupe · Bakery and Coffee">
+<meta name="twitter:description" content="천연발효종으로 천천히 구운 빵과 커피">
+<meta name="twitter:image" content="https://haeintime.github.io/coupe/og.png">
+
+<!-- ── 파비콘 = 정사각 썸네일(og.png) ── -->
+<link rel="icon" type="image/png" href="og.png">
+<link rel="apple-touch-icon" href="og.png">
+
+<!-- ── 폰트: Cormorant Garamond + Gowun Batang + Noto Sans KR ── -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════════════════════════
+   쿠프(Coupe) 모바일 명함 — 스타일
+   색: 세이지 #B5C5AB · 연세이지 #E6ECE2 · 크림 #FAF8F2
+       다크 올리브 #454936 · 보조 올리브 #6E735D
+   ═══════════════════════════════════════════════════════════ */
+:root{
+  --sage:#B5C5AB;
+  --sage-2:#E6ECE2;
+  --cream:#FAF8F2;
+  --card:#FFFDF8;
+  --olive:#454936;
+  --olive-2:#6E735D;
+  --line:rgba(69,73,54,.17);
+  --line-soft:rgba(69,73,54,.10);
+  --serif-en:'Cormorant Garamond','Gowun Batang',Georgia,serif;
+  --serif-ko:'Gowun Batang','Noto Sans KR',serif;
+  --sans:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  /* 종이 질감(미세 노이즈) — 로고 원본 시트의 결을 옮긴 느낌 */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0;
+  font-family:var(--sans);
+  font-weight:400;
+  color:var(--olive);
+  line-height:1.6;
+  word-break:keep-all;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  /* 데스크톱: 짙은 올리브 배경 위에 명함이 떠 있는 프레임 */
+  background:
+    radial-gradient(880px 620px at 50% 8%, rgba(181,197,171,.26), rgba(181,197,171,0) 62%),
+    radial-gradient(700px 480px at 50% 108%, rgba(181,197,171,.14), rgba(181,197,171,0) 60%),
+    #2D3124;
+  min-height:100vh;
+}
+body::before{ /* 데스크톱 바깥 배경의 미세한 종이 결 */
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:var(--grain);background-size:180px 180px;
+  opacity:.28;mix-blend-mode:soft-light;
+}
+@media (max-width:519px){
+  body{background:var(--cream);}
+  body::before{display:none;}
+}
+
+h1,h2,h3,p,ul{margin:0;padding:0;}
+ul{list-style:none;}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+img{display:block;max-width:100%;height:auto;}
+:focus-visible{outline:2px solid var(--olive);outline-offset:3px;border-radius:4px;}
+
+/* ── 명함 프레임 (최대 폭 440px 중앙 정렬) ── */
+.frame{
+  position:relative;z-index:1;
+  width:100%;max-width:440px;margin:0 auto;
+  background:var(--cream);
+  overflow:hidden;
+}
+@media (min-width:520px){
+  .frame{
+    margin:48px auto;
+    border-radius:3px;
+    box-shadow:0 55px 120px -34px rgba(0,0,0,.68), 0 0 0 1px rgba(250,248,242,.08);
+  }
+}
+
+/* ═══════════════ HERO ═══════════════ */
+.hero{
+  position:relative;isolation:isolate;
+  padding:54px 24px 60px;
+  text-align:center;
+  background:
+    radial-gradient(125% 92% at 50% 10%, #C3D2BB 0%, rgba(195,210,187,0) 58%),
+    radial-gradient(120% 110% at 50% 106%, #A7B89E 0%, rgba(167,184,158,0) 55%),
+    var(--sage);
+}
+.hero::before{ /* 종이 질감 */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:var(--grain);background-size:190px 190px;
+  opacity:.6;mix-blend-mode:soft-light;
+}
+.hero-logo{
+  width:clamp(186px,50vw,212px);
+  margin:0 auto;
+}
+.hero-tagline{
+  margin-top:12px;
+  font-family:var(--serif-ko);
+  font-weight:400;
+  font-size:20px;
+  line-height:1.72;
+  letter-spacing:-.005em;
+  color:var(--olive);
+}
+.hero-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  margin-top:20px;padding:7px 15px 7px 13px;
+  border:1px solid rgba(69,73,54,.36);
+  border-radius:999px;
+  background:rgba(250,248,242,.24);
+  font-size:11.5px;font-weight:500;letter-spacing:.09em;line-height:1.4;
+  color:var(--olive);
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+}
+.hero-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--olive);flex:0 0 auto;
+  animation:pulse 2.6s ease-in-out infinite;
+}
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(69,73,54,.24);}
+  55%{box-shadow:0 0 0 5px rgba(69,73,54,0);}
+}
+.noscript-note{
+  margin-top:12px;font-size:12px;color:var(--olive);
+}
+
+/* ═══════════════ 크림 시트 (히어로 밑단 위로 살짝 올라오는 면) ═══════════════ */
+.sheet{
+  position:relative;
+  margin-top:-24px;
+  padding:20px 18px 0;
+  border-radius:24px 24px 0 0;
+  background:var(--cream);
+}
+
+/* ── 빠른 연결 4개 ── */
+.quick{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0;
+}
+.quick-tile{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  min-height:82px;padding:10px 2px 9px;
+  border:1px solid var(--line);border-radius:14px;
+  background:linear-gradient(180deg,#FFFEFB 0%,#F7F4EC 100%);
+  box-shadow:0 1px 0 #fff inset, 0 10px 16px -16px rgba(69,73,54,.45);
+  font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:-.035em;line-height:1.3;
+  color:var(--olive);text-align:center;
+  transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.quick-ico{
+  display:grid;place-items:center;width:36px;height:36px;border-radius:50%;
+  background:var(--sage-2);color:var(--olive);
+  transition:background .16s ease;
+}
+.quick-ico svg{width:17px;height:17px;display:block;}
+.quick-label{display:block;white-space:nowrap;}
+@media (hover:hover){
+  .quick-tile:hover{border-color:rgba(69,73,54,.42);transform:translateY(-1px);box-shadow:0 12px 18px -14px rgba(69,73,54,.5);}
+  .quick-tile:hover .quick-ico{background:#DBE4D4;}
+}
+.quick-tile:active{transform:scale(.965);}
+
+/* ── 섹션 공통 ── */
+.section{padding-top:40px;}
+.sec-head{text-align:center;}
+.sec-no{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-family:var(--serif-en);font-style:italic;font-weight:500;font-size:13.5px;letter-spacing:.06em;line-height:1;
+  color:var(--olive-2);
+}
+.sec-no span{width:28px;height:1px;background:var(--line);}
+.sec-title{
+  margin-top:9px;
+  font-family:var(--serif-en);font-weight:600;font-size:24px;letter-spacing:.26em;text-indent:.26em;line-height:1.1;
+  color:var(--olive);
+}
+.sec-sub{
+  margin-top:5px;
+  font-family:var(--serif-ko);font-size:12px;letter-spacing:.32em;text-indent:.32em;line-height:1.5;
+  color:var(--olive-2);
+}
+
+/* ═══════════════ 01 · SIGNATURE MENU ═══════════════ */
+.menu-note{
+  width:fit-content;max-width:100%;
+  margin:15px auto;
+  padding:6px 14px;
+  border-radius:999px;
+  background:var(--sage-2);
+  font-size:11px;font-weight:400;letter-spacing:-.02em;line-height:1.5;
+  color:var(--olive-2);text-align:center;
+}
+.menu-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:11px;
+}
+.dish{
+  display:flex;flex-direction:column;
+  padding:8px 8px 13px;
+  border:1px solid var(--line-soft);border-radius:13px;
+  background:var(--card);
+  box-shadow:0 1px 0 #fff inset, 0 16px 24px -22px rgba(69,73,54,.5);
+  transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+/* 사진 슬롯(아치형 미니멀 프레임) */
+.dish-media{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  width:100%;aspect-ratio:1/1;
+  border-radius:74px 74px 8px 8px;
+  background:linear-gradient(180deg,#EEF3EA 0%,#E2EBDE 100%);
+  color:rgba(69,73,54,.55);
+}
+.dish-media::before{ /* 종이 결 */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:var(--grain);background-size:140px 140px;
+  opacity:.55;mix-blend-mode:soft-light;
+}
+.dish-media::after{ /* 안쪽 얇은 프레임 선 */
+  content:"";position:absolute;inset:5px;pointer-events:none;
+  border:1px solid rgba(69,73,54,.13);
+  border-radius:69px 69px 4px 4px;
+}
+.dish-media .baguette{width:44px;height:auto;opacity:.7;position:relative;z-index:1;}
+.dish-media span{
+  position:relative;z-index:1;
+  font-size:10.5px;font-weight:400;letter-spacing:.1em;line-height:1.2;
+  color:rgba(69,73,54,.54);
+}
+.dish-media.has-photo{background:none;}
+.dish-media.has-photo::after{display:none;}
+.dish-media.has-photo img{width:100%;height:100%;object-fit:cover;}
+.dish-ko{
+  margin-top:11px;text-align:center;white-space:nowrap;
+  font-family:var(--serif-ko);font-weight:700;font-size:14px;line-height:1.35;letter-spacing:-.02em;
+  color:var(--olive);
+}
+.dish-en{
+  margin-top:2px;text-align:center;
+  font-family:var(--serif-en);font-style:italic;font-weight:500;font-size:14.5px;line-height:1.25;letter-spacing:.01em;
+  color:var(--olive-2);
+}
+.dish-desc{
+  margin-top:7px;text-align:center;white-space:nowrap;
+  font-size:11px;font-weight:400;line-height:1.55;letter-spacing:-.025em;
+  color:var(--olive-2);
+}
+@media (max-width:374px){
+  .dish-desc{font-size:10.5px;}
+}
+@media (hover:hover){
+  .dish:hover{transform:translateY(-2px);border-color:rgba(69,73,54,.2);box-shadow:0 20px 28px -22px rgba(69,73,54,.55);}
+}
+
+/* ═══════════════ 02 · STORE INFO ═══════════════ */
+.info-card{
+  margin-top:16px;padding:3px 16px;
+  border:1px solid var(--line-soft);border-radius:14px;
+  background:var(--card);
+  box-shadow:0 1px 0 #fff inset, 0 16px 24px -22px rgba(69,73,54,.5);
+}
+.info-row{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 0;
+  border-bottom:1px solid var(--line-soft);
+}
+.info-row:last-child{border-bottom:0;}
+.info-ico{
+  flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  background:var(--sage-2);color:var(--olive);
+}
+.info-ico svg{width:16px;height:16px;display:block;}
+.info-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}
+.info-k{font-size:10px;font-weight:500;letter-spacing:.07em;line-height:1.4;color:var(--olive-2);}
+.info-v{
+  font-family:var(--serif-ko);font-weight:700;font-size:14.5px;letter-spacing:-.01em;line-height:1.45;
+  color:var(--olive);
+}
+.info-v--hours{font-size:16.5px;letter-spacing:.02em;}
+.info-tel{text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(69,73,54,.28);text-underline-offset:3px;}
+.mini-badge{
+  display:inline-block;margin-left:4px;padding:2px 7px 1px;
+  border-radius:999px;background:var(--sage-2);
+  font-family:var(--sans);font-size:9.5px;font-weight:500;letter-spacing:.02em;line-height:1.5;
+  color:var(--olive-2);vertical-align:2px;
+}
+.copy-chip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;
+  padding:8px 11px;
+  border:1px solid var(--line);border-radius:999px;background:#fff;
+  font-size:10.5px;font-weight:500;letter-spacing:-.01em;line-height:1;color:var(--olive-2);
+  transition:border-color .15s ease, color .15s ease, background .15s ease, transform .15s ease;
+}
+.copy-chip svg{width:12px;height:12px;display:block;}
+@media (hover:hover){
+  .copy-chip:hover{border-color:rgba(69,73,54,.5);color:var(--olive);background:var(--sage-2);}
+}
+.copy-chip:active{transform:scale(.95);}
+
+/* ═══════════════ 하단 액션 ═══════════════ */
+.actions{display:flex;flex-direction:column;gap:9px;margin-top:30px;}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  width:100%;min-height:52px;padding:12px 18px;
+  border-radius:14px;
+  font-family:var(--sans);font-size:14px;font-weight:500;letter-spacing:-.01em;line-height:1.3;
+  transition:transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.btn svg{width:17px;height:17px;flex:0 0 auto;display:block;}
+.btn-primary{
+  background:var(--olive);color:#FAF8F0;
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset, 0 18px 26px -18px rgba(69,73,54,.9);
+}
+.btn-ext{font-size:12px;font-weight:400;opacity:.72;letter-spacing:0;}
+.btn-ghost{
+  border:1px solid rgba(69,73,54,.36);
+  background:rgba(255,253,248,.55);
+  color:var(--olive);
+}
+@media (hover:hover){
+  .btn-primary:hover{background:#50553F;}
+  .btn-ghost:hover{background:#fff;border-color:rgba(69,73,54,.56);}
+}
+.btn:active{transform:scale(.985);}
+
+/* ═══════════════ 푸터 ═══════════════ */
+.footer{padding:34px 0 38px;text-align:center;}
+.footer p{
+  font-family:var(--serif-en);font-weight:500;font-size:13.5px;letter-spacing:.12em;line-height:1.5;
+  color:var(--olive-2);
+}
+.footer p::before{
+  content:"";display:block;width:26px;height:1px;margin:0 auto 18px;
+  background:var(--line);
+}
+
+/* ═══════════════ 토스트 ═══════════════ */
+.toast{
+  position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));z-index:100;
+  width:max-content;max-width:calc(100vw - 32px);
+  padding:12px 20px;
+  border-radius:18px;
+  background:var(--olive);color:#FAF8F0;
+  font-family:var(--sans);font-size:12.5px;font-weight:400;letter-spacing:-.01em;line-height:1.45;text-align:center;
+  box-shadow:0 18px 36px -12px rgba(0,0,0,.45);
+  opacity:0;transform:translate(-50%,14px) scale(.96);
+  pointer-events:none;
+  transition:opacity .22s ease, transform .22s ease;
+}
+.toast.is-show{opacity:1;transform:translate(-50%,0) scale(1);}
+
+/* 아주 좁은 화면(360px 미만)에서도 글자가 카드 밖으로 넘치지 않게 */
+@media (max-width:359px){
+  .sheet{padding-left:14px;padding-right:14px;}
+  .quick-tile{font-size:10.5px;}
+  .sec-title{font-size:22px;}
+  .menu-note{font-size:10px;}
+  .dish-en{font-size:13px;}
+  .dish-desc{font-size:10px;white-space:normal;line-height:1.45;}
+  .info-v{font-size:13.5px;}
+  .info-v--hours{font-size:15.5px;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="frame" id="top">
+
+  <!-- ═══════════ HERO ═══════════ -->
+  <header class="hero">
+    <img class="hero-logo" src="logo.png" width="600" height="528" alt="쿠프 Coupe — Bakery and Coffee 로고">
+    <h1 class="hero-tagline" id="heroTagline"></h1>
+    <p class="hero-pill"><span class="hero-dot" aria-hidden="true"></span><span id="heroStatus"></span></p>
+    <noscript><p class="noscript-note">자바스크립트를 켜면 명함이 보여요.</p></noscript>
+  </header>
+
+  <div class="sheet">
+
+    <!-- ═══════════ 빠른 연결 4개 ═══════════ -->
+    <nav class="quick" aria-label="빠른 연결">
+      <a class="quick-tile" id="quickPhone" href="tel:01035512807">
+        <span class="quick-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </span>
+        <span class="quick-label">전화</span>
+      </a>
+      <a class="quick-tile" id="quickSms" href="sms:01035512807">
+        <span class="quick-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </span>
+        <span class="quick-label">문자</span>
+      </a>
+      <button class="quick-tile" id="quickInstagram" type="button">
+        <span class="quick-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5.2"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        </span>
+        <span class="quick-label">인스타그램</span>
+      </button>
+      <button class="quick-tile" id="quickStore" type="button">
+        <span class="quick-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </span>
+        <span class="quick-label">스마트스토어</span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- ═══════════ 01 · SIGNATURE MENU ═══════════ -->
+      <section class="section" aria-labelledby="menuTitle">
+        <div class="sec-head">
+          <p class="sec-no" aria-hidden="true"><span></span><em>01</em><span></span></p>
+          <h2 class="sec-title" id="menuTitle">SIGNATURE MENU</h2>
+          <p class="sec-sub">대표 메뉴</p>
+        </div>
+        <p class="menu-note" id="menuNote"></p>
+        <div class="menu-grid" id="menuGrid"></div>
+      </section>
+
+      <!-- ═══════════ 02 · STORE INFO ═══════════ -->
+      <section class="section" aria-labelledby="infoTitle">
+        <div class="sec-head">
+          <p class="sec-no" aria-hidden="true"><span></span><em>02</em><span></span></p>
+          <h2 class="sec-title" id="infoTitle">STORE INFO</h2>
+          <p class="sec-sub">매장 안내</p>
+        </div>
+
+        <ul class="info-card">
+          <li class="info-row">
+            <span class="info-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <span class="info-body">
+              <span class="info-k">영업시간</span>
+              <span class="info-v info-v--hours" id="infoHours"></span>
+            </span>
+          </li>
+          <li class="info-row">
+            <span class="info-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
+            <span class="info-body">
+              <span class="info-k">정기휴무</span>
+              <span class="info-v" id="infoClosed"></span>
+            </span>
+          </li>
+          <li class="info-row">
+            <span class="info-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+            <span class="info-body">
+              <span class="info-k">위치</span>
+              <span class="info-v"><span id="infoAddress"></span><span class="mini-badge" id="addressBadge"></span></span>
+            </span>
+          </li>
+          <li class="info-row">
+            <span class="info-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <span class="info-body">
+              <span class="info-k">대표 · 문의</span>
+              <span class="info-v"><span id="infoOwner"></span> · <a class="info-tel" id="infoTel" href="tel:01035512807"></a></span>
+            </span>
+            <button class="copy-chip" id="copyPhone" type="button" aria-label="전화번호 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>복사</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ═══════════ 하단 액션 ═══════════ -->
+      <div class="actions">
+        <button class="btn btn-primary" id="saveContact" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>연락처 저장 <span class="btn-ext">(.vcf)</span></span>
+        </button>
+        <button class="btn btn-ghost" id="copyLink" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>명함 링크 복사</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ═══════════ 푸터 ═══════════ -->
+    <footer class="footer">
+      <p id="footerText"></p>
+    </footer>
+
+  </div>
+</div>
+
+<!-- 토스트 안내 문구 -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   쿠프(Coupe) 모바일 명함 — 설정 (CONFIG)
+
+   ★ 고칠 곳은 이 CONFIG 객체 한 곳뿐입니다.
+     상호 · 대표/전화번호 · 영업시간 · 정기휴무 · 주소 ·
+     인스타그램 · 스마트스토어 · 대표 메뉴가 이 값에 따라 전체 화면에 반영됩니다.
+
+   ★ 메뉴 사진 넣기:
+     menu 배열의 각 항목에  photo: '사진주소 또는 파일명'  을 추가하세요.
+     비워 두면 지금처럼 '사진 준비 중' 프레임이 표시됩니다.
+
+   ★ 인스타그램 / 스마트스토어:
+     주소를 넣으면 '오픈 준비 중' 안내 대신 그 주소로 새 창이 열립니다.
+
+   ★ 주소(address):
+     비워 두면 '주소 추후 공개' + '오픈 예정' 배지가 표시되고,
+     입력하면 배지가 사라지고 입력한 주소가 표시됩니다.
+
+   ★ 저장 후 GitHub(haeintime/haeintime.github.io)의 coupe/index.html 에 올리면 끝!
+   ═══════════════════════════════════════════════════════════════════════ */
+const CONFIG = {
+  /* ── 상호 ── */
+  nameKo: '쿠프',                      // 한글 상호
+  nameEn: 'Coupe',                     // 영문 상호
+  subName: 'Bakery and Coffee',        // 영문 서브 네임
+
+  /* ── 대표 · 연락처 ── */
+  owner: '서보배',                     // 대표자 성함
+  ownerTitle: '대표',                  // 직함 (연락처 파일에 저장됨)
+  phone: '010-3551-2807',              // 전화번호 (tel:/sms: 링크는 숫자만 자동으로 뽑아 씁니다)
+  vcardFile: 'coupe-seobobae.vcf',     // '연락처 저장'을 누르면 저장되는 파일 이름
+
+  /* ── 영업 정보 ── */
+  hours: '09:00 – 22:00',              // 영업시간
+  closed: '매주 월요일',                // 정기휴무
+  address: '',                         // 주소 (확정되면 입력 — 비우면 '주소 추후 공개')
+  addressPending: '주소 추후 공개',      // 주소가 비었을 때 표시할 문구
+  addressBadge: '오픈 예정',             // 주소가 미정일 때 옆에 붙는 작은 배지
+
+  /* ── 온라인 채널 (비워 두면 '오픈 준비 중' 안내가 보입니다) ── */
+  instagram: '',                       // 예: 'https://www.instagram.com/coupe...'
+  store: '',                           // 예: 'https://smartstore.naver.com/coupe...'
+
+  /* ── 명함 링크 (명함 링크 복사 버튼이 복사하는 주소) ── */
+  link: 'https://haeintime.github.io/coupe/',
+
+  /* ── 첫 화면 문구 ── */
+  status: '오픈 준비 중',                // 히어로 작은 배지
+  heroLines: ['천연발효종으로 천천히', '구운 빵과 커피'],   // 첫 화면 소개 문구(줄 단위)
+
+  /* ── 대표 메뉴 ── */
+  menuNote: '예시 메뉴 구성 · 오픈 시 실제 메뉴와 사진으로 업데이트됩니다',
+  photoPending: '사진 준비 중',          // 사진이 없을 때 프레임 안 문구
+  menu: [
+    // ko: 한글명 · en: 영문명 · desc: 한 줄 설명 · photo: 사진 경로(없으면 빈칸)
+    { ko: '클래식 바게트',      en: 'Classic Baguette',       desc: '겉은 바삭, 속은 촉촉한 기본',   photo: '' },
+    { ko: '사워도우 깜빠뉴',    en: 'Sourdough Campagne',     desc: '천연발효종으로 구운 깊은 풍미',  photo: '' },
+    { ko: '무화과 호두 깜빠뉴', en: 'Fig & Walnut Campagne',  desc: '무화과와 호두가 만난 고소함',    photo: '' },
+    { ko: '올리브 치아바타',    en: 'Olive Ciabatta',         desc: '올리브 향 가득한 쫄깃한 식감',   photo: '' },
+    { ko: '발효 소금빵',        en: 'Salt Bread',             desc: '버터 풍미 가득, 씹을수록 달콤',  photo: '' },
+    { ko: '쿠프 커피',          en: 'House Coffee',           desc: '빵과 함께 즐기는 깔끔한 한 잔',  photo: '' }
+  ],
+
+  /* ── 안내 문구(토스트) ── */
+  messages: {
+    instagramSoon: '인스타그램 오픈 준비 중이에요',
+    storeSoon: '스마트스토어 오픈 준비 중이에요',
+    phoneCopied: '전화번호를 복사했어요',
+    linkCopied: '명함 링크를 복사했어요',
+    vcardSaved: '연락처 파일(.vcf)을 저장했어요',
+    copyFailed: '복사하지 못했어요. 길게 눌러 직접 복사해 주세요'
+  }
+};
+/* ═══════════════════════════ 설정 끝 ═══════════════════════════ */
+
+(function () {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const digitsOf = (s) => String(s || '').replace(/[^0-9]/g, '');
+
+  /* 사진이 없을 때 프레임에 들어가는 바게트 선화(로고의 바게트에서 따온 아이콘) */
+  const BAGUETTE_SVG =
+    '<svg class="baguette" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M8.5 27.5C7.2 18 17 10 31.5 10 45 10 56 17.5 55.5 27.2c-.4 5.9-10.3 8.3-24 8.3-13.2 0-22.3-2.6-23-8z"/>' +
+      '<path d="M21.5 20.2c2.2 3 3.1 6.1 2.1 9.3"/>' +
+      '<path d="M31.5 17.6c2.7 3.2 3.6 6.6 2.2 10"/>' +
+      '<path d="M41.5 18.3c2.3 2.8 3 5.7 1.7 8.8"/>' +
+    '</svg>';
+
+  /* ── 토스트 ── */
+  let toastTimer = null;
+  function toast(message) {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.remove('is-show');
+    // 같은 문구를 연달아 눌러도 다시 떠오르도록 리플로우
+    void el.offsetWidth;
+    el.classList.add('is-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-show'), 2400);
+  }
+
+  /* ── 글자 복사 (클립보드 API → 안 되면 예전 방식) ── */
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 아래 예전 방식으로 재시도 */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ── 연락처 파일(.vcf) 만들기 ── */
+  function escapeVCard(v) {
+    return String(v).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  }
+  /* vCard 규격: 한 줄은 UTF-8 기준 75바이트를 넘지 않고, 넘으면 다음 줄을 공백으로 시작 */
+  function foldVCardLine(line) {
+    const enc = new TextEncoder();
+    if (enc.encode(line).length <= 75) return line;
+    const parts = [];
+    let cur = '', len = 0;
+    for (const ch of line) {
+      const b = enc.encode(ch).length;
+      if (len + b > 75) { parts.push(cur); cur = ' '; len = 1; }
+      cur += ch; len += b;
+    }
+    parts.push(cur);
+    return parts.join('\r\n');
+  }
+  function internationalPhone(digits) {
+    if (digits.startsWith('0')) {
+      // 010-3551-2807 → +82-10-3551-2807
+      return '+82-' + digits.slice(1, 3) + '-' + digits.slice(3, 7) + '-' + digits.slice(7);
+    }
+    return digits;
+  }
+  function buildVCard() {
+    const c = CONFIG;
+    const raw = digitsOf(c.phone);
+    const lines = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      'N:' + escapeVCard(c.owner) + ';;;;',
+      'FN:' + escapeVCard(c.owner + ' (' + c.nameEn + ')'),
+      'ORG:' + escapeVCard(c.nameKo + ' ' + c.nameEn + ' · ' + c.subName),
+      'TITLE:' + escapeVCard(c.ownerTitle),
+      'TEL;TYPE=CELL:' + internationalPhone(raw),
+      'URL:' + (c.link || ''),
+      'NOTE:' + escapeVCard(c.heroLines.join(' '))
+    ];
+    const addr = (c.address || '').trim();
+    if (addr) lines.push('ADR;TYPE=WORK:;;' + escapeVCard(addr) + ';;;;');
+    const ig = (c.instagram || '').trim();
+    if (ig) lines.push('X-SOCIALPROFILE;TYPE=instagram:' + ig);
+    lines.push('END:VCARD');
+    return lines.map(foldVCardLine).join('\r\n') + '\r\n';
+  }
+  function saveVCard() {
+    const vcard = buildVCard();
+    const blob = new Blob([vcard], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = CONFIG.vcardFile || 'coupe-contact.vcf';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast(CONFIG.messages.vcardSaved);
+  }
+
+  /* ── 메뉴 카드 그리기 ── */
+  function buildDish(item) {
+    const card = document.createElement('article');
+    card.className = 'dish';
+
+    const media = document.createElement('div');
+    media.className = 'dish-media';
+    const photo = (item.photo || '').trim();
+    if (photo) {
+      // 사진이 준비되면 CONFIG의 photo에 경로를 넣어 주세요.
+      media.classList.add('has-photo');
+      const img = document.createElement('img');
+      img.src = photo;
+      img.alt = item.ko + ' 사진';
+      img.loading = 'lazy';
+      media.appendChild(img);
+    } else {
+      media.setAttribute('role', 'img');
+      media.setAttribute('aria-label', item.ko + ' ' + (CONFIG.photoPending || '사진 준비 중'));
+      media.innerHTML = BAGUETTE_SVG;
+      const label = document.createElement('span');
+      label.textContent = CONFIG.photoPending || '사진 준비 중';
+      media.appendChild(label);
+    }
+    card.appendChild(media);
+
+    const ko = document.createElement('h3');
+    ko.className = 'dish-ko';
+    ko.textContent = item.ko;
+    card.appendChild(ko);
+
+    const en = document.createElement('p');
+    en.className = 'dish-en';
+    en.textContent = item.en || '';
+    if (item.en) card.appendChild(en);
+
+    const desc = document.createElement('p');
+    desc.className = 'dish-desc';
+    desc.textContent = item.desc || '';
+    if (item.desc) card.appendChild(desc);
+
+    return card;
+  }
+
+  /* ── 화면 전체에 CONFIG 값 반영 ── */
+  function render() {
+    const c = CONFIG;
+    const raw = digitsOf(c.phone);
+
+    // 문서 제목·설명
+    document.title = c.nameKo + ' ' + c.nameEn + ' · ' + c.subName;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', c.heroLines.join(' ') + ' — ' + c.nameKo + '(' + c.nameEn + ' · ' + c.subName + ') ' + c.status);
+
+    // 히어로
+    const tag = $('heroTagline');
+    tag.textContent = '';
+    (c.heroLines || []).forEach((line, i) => {
+      if (i) tag.appendChild(document.createElement('br'));
+      tag.appendChild(document.createTextNode(line));
+    });
+    $('heroStatus').textContent = c.status;
+
+    // 빠른 연결
+    $('quickPhone').href = 'tel:' + raw;
+    $('quickSms').href = 'sms:' + raw;
+    $('quickPhone').setAttribute('aria-label', c.owner + '에게 전화 ' + c.phone);
+    $('quickSms').setAttribute('aria-label', c.owner + '에게 문자 ' + c.phone);
+    $('quickInstagram').setAttribute('aria-label', c.instagram && c.instagram.trim() ? '인스타그램 열기' : c.messages.instagramSoon);
+    $('quickStore').setAttribute('aria-label', c.store && c.store.trim() ? '스마트스토어 열기' : c.messages.storeSoon);
+
+    // 메뉴
+    $('menuNote').textContent = c.menuNote;
+    const grid = $('menuGrid');
+    grid.textContent = '';
+    (c.menu || []).forEach((item) => grid.appendChild(buildDish(item)));
+
+    // 매장 안내
+    $('infoHours').textContent = c.hours;
+    $('infoClosed').textContent = c.closed;
+    const addr = (c.address || '').trim();
+    $('infoAddress').textContent = addr || c.addressPending;
+    const badge = $('addressBadge');
+    badge.textContent = c.addressBadge;
+    badge.style.display = addr ? 'none' : '';
+    $('infoOwner').textContent = c.owner;
+    const tel = $('infoTel');
+    tel.textContent = c.phone;
+    tel.href = 'tel:' + raw;
+    $('copyPhone').setAttribute('aria-label', '전화번호 ' + c.phone + ' 복사');
+
+    // 푸터
+    $('footerText').textContent = '© ' + c.nameEn + ' · ' + c.subName;
+  }
+
+  /* ── 인스타그램 / 스마트스토어: 주소가 있으면 열고, 없으면 준비 중 안내 ── */
+  function openChannel(key, pendingMessage) {
+    const url = (CONFIG[key] || '').trim();
+    if (url) {
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
+    toast(pendingMessage);
+  }
+
+  /* ── 버튼 동작 연결 ── */
+  function bind() {
+    $('quickInstagram').addEventListener('click', () => openChannel('instagram', CONFIG.messages.instagramSoon));
+    $('quickStore').addEventListener('click', () => openChannel('store', CONFIG.messages.storeSoon));
+
+    $('copyPhone').addEventListener('click', async () => {
+      const ok = await copyText(CONFIG.phone);
+      toast(ok ? CONFIG.messages.phoneCopied : CONFIG.messages.copyFailed);
+    });
+
+    $('copyLink').addEventListener('click', async () => {
+      const ok = await copyText(CONFIG.link);
+      toast(ok ? CONFIG.messages.linkCopied : CONFIG.messages.copyFailed);
+    });
+
+    $('saveContact').addEventListener('click', saveVCard);
+  }
+
+  render();
+  bind();
+})();
+</script>
+</body>
+</html>
