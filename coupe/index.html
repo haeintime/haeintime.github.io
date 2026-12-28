@@ -1454,7 +1454,18 @@ const CONFIG = {
     $('photoGuide').textContent = c.reviewPhotoGuide || '빵·매장 사진 1장 첨부 (JPG·PNG)';
 
     // 푸터
-    $('footerText').textContent = '© ' + c.nameEn + ' · ' + c.subName;
+    const foot = $('footerText');
+    foot.textContent = '© ' + c.nameEn + ' · ' + c.subName + ' · Made by ';
+    const footLink = document.createElement('a');
+    footLink.href = 'https://retone-studio.github.io/';
+    footLink.target = '_blank';
+    footLink.rel = 'noopener';
+    footLink.textContent = 're: tone';
+    footLink.style.color = 'inherit';
+    footLink.style.textDecoration = 'none';
+    footLink.style.borderBottom = '1px solid currentColor';
+    footLink.style.paddingBottom = '1px';
+    foot.appendChild(footLink);
   }
 
   /* ── 인스타그램 / 스마트스토어: 주소가 있으면 열고, 없으면 준비 중 안내 ── */
