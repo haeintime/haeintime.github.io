@@ -540,19 +540,14 @@
     .rv-mq::before,.rv-mq::after{content:"";position:absolute;left:0;right:0;height:28px;z-index:2;pointer-events:none}
     .rv-mq::before{top:0;background:linear-gradient(180deg,#FFFFFF 0%,rgba(255,255,255,0) 100%)}
     .rv-mq::after{bottom:0;background:linear-gradient(0deg,#FFFFFF 0%,rgba(255,255,255,0) 100%)}
-    .rv-mq-track{display:flex;flex-direction:column;animation:rvMqUp var(--rv-dur,60s) linear infinite;will-change:transform}
-    /* 묶음마다 아래 10px 여백을 포함해 두 묶음 높이가 같아야 translateY(-50%)가 끊김 없이 이어진다 */
+    /* 세로 자동 롤링은 JS(requestAnimationFrame)가 transform을 직접 움직인다 — 스크롤·스와이프·휠에 속도가 붙었다가 기본 속도로 식는다 */
+    .rv-mq-track{display:flex;flex-direction:column;will-change:transform;transform:translate3d(0,0,0)}
+    /* 묶음마다 아래 10px 여백을 포함해 두 묶음 높이가 같아야 한 바퀴(offset = halfH)에서 끊김 없이 이어진다 */
     .rv-mq-group{flex:none;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
-    @keyframes rvMqUp{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-50%,0)}}
-    /* 손을 대면 멈춤 — 데스크톱 hover는 (hover:hover) 기기에서만 (모바일 탭 후 hover 고정 방지) */
-    .rv-mq:active .rv-mq-track,.rv-mq:focus-within .rv-mq-track,.rv-mq.is-paused .rv-mq-track{animation-play-state:paused}
-    @media (hover:hover){
-      .rv-mq:hover .rv-mq-track{animation-play-state:paused}
-    }
     @media (prefers-reduced-motion:reduce){
       .rv-mq{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
       .rv-mq::before,.rv-mq::after{display:none}
-      .rv-mq-track{animation:none}
+      .rv-mq-track{transform:none;will-change:auto}
       .rv-mq-group[aria-hidden="true"]{display:none}
     }
     .rv-card{
@@ -2003,10 +1998,189 @@
     '</article>';
   }
 
+  /* ── 후기 세로 마퀴 컨트롤러 ─────────────────────────────────
+     requestAnimationFrame으로 트랙을 translate3d 이동한다(기본 28px/s 위로).
+     · 페이지 스크롤 · 휠 · 세로 스와이프에 속도가 붙었다가(±480px/s 한도) 약 1초에 걸쳐 기본 속도로 식는다.
+     · 터치는 passive로만 듣는다 — 페이지 스크롤도 '수정' 버튼 탭도 가로막지 않는다. 6px 넘게 세로로 움직여야 드래그로 인정.
+     · 데스크톱 hover · focus-within · 손가락을 얹고 있는 동안은 기본 자동 흐름을 멈춘다.
+     · renderReviews()가 다시 불리면 이전 루프·리스너를 모두 정리한다. */
+  var rvMqStop = null;
+  function initReviewMarquee(mq) {
+    var track = mq.querySelector('.rv-mq-track');
+    var g0 = mq.querySelector('.rv-mq-group');
+    if (!track || !g0) return null;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+
+    var BASE = 28;        /* 기본 자동 흐름 속도(px/s, 위로) */
+    var MAX = 480;        /* 가속 한도(px/s) */
+    var TAU = 0.32;       /* 기본 속도로 돌아오는 지수 감쇠 시상수(약 1초면 95% 복귀) */
+    var DRAG_MIN = 6;     /* 이만큼(px) 넘게 세로로 움직여야 드래그 */
+
+    var halfH = 0;
+    function measure() { halfH = g0.offsetHeight || 0; }
+    measure();
+
+    var offset = 0;       /* 0..halfH (px) — 커질수록 위로 */
+    var vel = 0;          /* 현재 속도(px/s, + = 위로) */
+    var touching = false;
+    var dragging = false;
+    var startX = 0, startY = 0, lastY = 0, lastTouchT = 0;
+    var flickVel = 0, lastMoveT = 0;
+    var hovered = false;
+    var visible = true;
+    var raf = 0;
+    var lastT = 0;
+    var lastScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var lastWheelT = -1e9;
+    var hoverCapable = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+
+    function clampVel(v) { return v > MAX ? MAX : (v < -MAX ? -MAX : v); }
+    function wrap(v) { if (!halfH) return 0; return ((v % halfH) + halfH) % halfH; }
+    function apply() { track.style.transform = 'translate3d(0,' + (-offset).toFixed(2) + 'px,0)'; }
+
+    function step(now) {
+      raf = window.requestAnimationFrame(step);
+      if (!lastT) lastT = now;
+      var dt = (now - lastT) / 1000;
+      lastT = now;
+      if (dt <= 0) return;
+      if (dt > 0.1) dt = 0.1;   /* 탭 전환 등으로 멈췄다 돌아온 점프 방지 */
+      if (!visible || document.hidden) return;
+
+      var focusWithin = mq.contains(document.activeElement);
+      var held = touching || (hoverCapable && hovered) || focusWithin;
+      if (touching) {
+        vel = 0;               /* 손가락이 닿아 있는 동안 자동 흐름 정지, 이동은 touchmove가 직접 */
+      } else {
+        var target = held ? 0 : BASE;
+        vel = target + (vel - target) * Math.exp(-dt / TAU);
+        offset += vel * dt;
+      }
+      offset = wrap(offset);
+      apply();
+    }
+
+    function addBoost(px) {
+      /* px: 양수 = 위로 밀기. 즉시 offset에 반영 + 관성이 붙는 속도 가산 */
+      offset = wrap(offset + px * 0.4);
+      vel = clampVel(vel + px * 5);
+      apply();
+    }
+
+    function onWheel(e) {
+      var dy = e.deltaY || 0;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= (window.innerHeight || 800);
+      if (!dy) return;
+      lastWheelT = performance.now();
+      addBoost(dy);
+    }
+
+    function onScroll() {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var dy = y - lastScrollY;
+      lastScrollY = y;
+      if (!dy) return;
+      if (touching) return;                              /* 터치 드래그 중에는 touchmove가 직접 처리 */
+      if (performance.now() - lastWheelT < 120) return;  /* 마퀴 위 휠과 이중 가산 방지 */
+      var r = mq.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (r.bottom < -120 || r.top > vh + 120) return;   /* 화면 밖이면 무시 */
+      addBoost(dy);
+    }
+
+    function onTouchStart(e) {
+      if (e.touches && e.touches.length > 1) { touching = false; return; }
+      var t = e.touches ? e.touches[0] : null;
+      if (!t) return;
+      touching = true;
+      dragging = false;
+      startX = t.clientX; startY = t.clientY; lastY = t.clientY;
+      lastTouchT = performance.now();
+      lastMoveT = 0; flickVel = 0;
+    }
+    function onTouchMove(e) {
+      if (!touching) return;
+      var t = e.touches ? e.touches[0] : null;
+      if (!t) return;
+      var now = performance.now();
+      var y = t.clientY;
+      var dx = t.clientX - startX, dy = y - startY;
+      if (!dragging) {
+        if (Math.abs(dy) > DRAG_MIN && Math.abs(dy) > Math.abs(dx)) dragging = true;
+        else { lastY = y; lastTouchT = now; return; }
+      }
+      var d = lastY - y;            /* 위로 밀면 + */
+      if (d) {
+        offset = wrap(offset + d);  /* 손가락을 그대로 따라옴 */
+        apply();
+        var dtm = (now - lastTouchT) / 1000;
+        if (dtm > 0.001) {
+          var inst = d / dtm;
+          flickVel = flickVel * 0.6 + inst * 0.4;
+        }
+        lastMoveT = now;
+      }
+      lastY = y;
+      lastTouchT = now;
+    }
+    function endTouch() {
+      if (!touching) return;
+      var wasDragging = dragging;
+      touching = false;
+      dragging = false;
+      if (wasDragging) {
+        var recent = performance.now() - lastMoveT < 120;
+        vel = clampVel(recent ? flickVel * 0.85 : 0);
+      }
+      flickVel = 0;
+    }
+    function onTouchCancel() { touching = false; dragging = false; flickVel = 0; }
+    function onEnter() { hovered = true; }
+    function onLeave() { hovered = false; }
+
+    mq.addEventListener('wheel', onWheel, { passive: true });
+    mq.addEventListener('touchstart', onTouchStart, { passive: true });
+    mq.addEventListener('touchmove', onTouchMove, { passive: true });
+    mq.addEventListener('touchend', endTouch, { passive: true });
+    mq.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    if (hoverCapable) {
+      mq.addEventListener('mouseenter', onEnter);
+      mq.addEventListener('mouseleave', onLeave);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+
+    var io = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { visible = en.isIntersecting; });
+      }, { rootMargin: '80px 0px' });
+      io.observe(mq);
+    }
+
+    raf = window.requestAnimationFrame(step);
+
+    return function stop() {
+      if (raf) window.cancelAnimationFrame(raf);
+      if (io) io.disconnect();
+      mq.removeEventListener('wheel', onWheel);
+      mq.removeEventListener('touchstart', onTouchStart);
+      mq.removeEventListener('touchmove', onTouchMove);
+      mq.removeEventListener('touchend', endTouch);
+      mq.removeEventListener('touchcancel', onTouchCancel);
+      mq.removeEventListener('mouseenter', onEnter);
+      mq.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+    };
+  }
+
   /* 후기 카드 렌더 — 0건: 빈 상태 / 1~2건: 세로 스택 / 3건 이상: 세로 자동 롤링(마퀴).
-     3건 이상은 원본 묶음 + aria-hidden 복제 묶음을 이어 붙여 translateY(-50%)로 끊김 없이 반복한다. */
+     3건 이상은 원본 묶음 + aria-hidden 복제 묶음을 이어 붙여 offset이 halfH에 닿으면 0으로 감아 끊김 없이 반복한다. */
   function renderReviews() {
     if (!rvArea) return;
+    if (rvMqStop) { rvMqStop(); rvMqStop = null; }
     if (!reviews.length) {
       rvArea.innerHTML =
         '<div class="rv-empty">' +
@@ -2024,22 +2198,15 @@
       return;
     }
     var cloneCards = reviews.map(function (r) { return reviewCardHtml(r, true); }).join('');
-    var dur = Math.max(18, reviews.length * 6);
     rvArea.innerHTML =
-      '<div class="rv-mq" id="rvMq" role="list" aria-label="현장 한 줄 후기 카드 — 자동으로 천천히 위로 흐르고, 손을 대면 멈춥니다">' +
-        '<div class="rv-mq-track" style="--rv-dur:' + dur + 's">' +
+      '<div class="rv-mq" id="rvMq" role="list" aria-label="현장 한 줄 후기 카드 — 자동으로 위로 흐르고, 스크롤하면 더 빠르게 흐릅니다">' +
+        '<div class="rv-mq-track">' +
           '<div class="rv-mq-group">' + cards + '</div>' +
-          '<div class="rv-mq-group" aria-hidden="true">' + cloneCards + '</div>' +
+          '<div class="rv-mq-group" aria-hidden="true" tabindex="-1">' + cloneCards + '</div>' +
         '</div>' +
       '</div>';
     var mq = document.getElementById('rvMq');
-    if (mq) {
-      var pauseMq = function () { mq.classList.add('is-paused'); };
-      var resumeMq = function () { mq.classList.remove('is-paused'); };
-      mq.addEventListener('touchstart', pauseMq, { passive: true });
-      mq.addEventListener('touchend', resumeMq, { passive: true });
-      mq.addEventListener('touchcancel', resumeMq, { passive: true });
-    }
+    if (mq) rvMqStop = initReviewMarquee(mq);
     syncAllEntry();
   }
   renderReviews();
