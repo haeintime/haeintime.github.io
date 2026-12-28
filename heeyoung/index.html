@@ -1,0 +1,2735 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!--
+  ═══════════════════════════════════════════════════════════════════
+   ★ 희영님이 바꿀 곳 — 아래 CONFIG 만 바꾸면 완성됩니다
+     ① PHONE         : "010-7722-8050" (희영님 포스터에 적힌 본인 번호)
+                       → 배포 전 공개 여부를 꼭 확인해 주세요.
+                         공개하지 않으려면 빈 문자열 "" 로 바꾸면 전화·문자 버튼이 자동으로 숨겨집니다.
+     ② CAREER_BEFORE : "교육매니저" → '이전 경력' 한 줄 문구 (아래 보조 설명은 타임라인 HTML에 직접 표기)
+     ③ OG_IMAGE      : "https://haeintime.github.io/heeyoung/og-heeyoung.jpg" → 카톡·검색 공유 썸네일
+                       (미리보기 봇은 스크립트를 읽지 않아요 → 아래 og:image / twitter:image 주소도 같은 값으로)
+     ④ REGION        : "충청권(충남전지역)" → 활동 지역 문구
+     ⑤ NEWSLETTER_URL: "(빈 문자열이면 배너 자동 숨김)" → '이번 달 소식지 보기' 배너 링크
+                       (NH농협손해보험 GA파트너스 공식 카카오톡 채널 · 빈 문자열이면 배너 자동 숨김)
+     ⑥ BUSY_EVENTS   : 교육 불가 시간 — 제목 없이 날짜·시각만!
+                       예) [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
+                       → 90분 이동 버퍼(|슬롯 - 시작시각| < 90분)까지 자동 '마감' 계산 (제목·대리점 이름 표시 없음)
+   * 상단 브랜드 로고는 NH농협손해보험 공식 로고(nhfire-logo.svg, data URI 내장)입니다. 색·비율 변경 금지.
+   * 캐릭터 이미지는 이 파일 안에 base64(data URI)로 내장되어 있어
+     index.html 파일 하나만 열거나 GitHub Pages에 올려도 이미지가 깨지지 않습니다.
+   * 별칭 파일: 같은 폴더의 character.jpg (720×720, 리사이즈 원본)
+  ═══════════════════════════════════════════════════════════════════
+-->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>김희영 | NH농협손해보험 충청GA 교육매니저</title>
+  <meta name="description" content="쉬운 상품 이해, 바로 쓰는 상담 화법 · 충청권(충남전지역)">
+  <meta name="theme-color" content="#005EB8">
+  <meta name="robots" content="index,follow">
+
+  <!-- ▼ SEO · 공유(OG) : GitHub 아이디 haeintime 반영 완료 -->
+  <link rel="canonical" href="https://haeintime.github.io/heeyoung/">
+  <meta property="og:type" content="profile">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="김희영 · NH농협손해보험 충청GA 교육매니저">
+  <meta property="og:title" content="김희영 | NH농협손해보험 충청GA 교육매니저">
+  <meta property="og:description" content="쉬운 상품 이해, 바로 쓰는 상담 화법 · 충청권(충남전지역)">
+  <meta property="og:url" content="https://haeintime.github.io/heeyoung/">
+  <meta property="og:image" content="https://haeintime.github.io/heeyoung/og-heeyoung.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NH농협손해보험 충청GA 교육매니저 김희영">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="김희영 | NH농협손해보험 충청GA 교육매니저">
+  <meta name="twitter:description" content="쉬운 상품 이해, 바로 쓰는 상담 화법 · 충청권(충남전지역)">
+  <meta name="twitter:image" content="https://haeintime.github.io/heeyoung/og-heeyoung.jpg">
+
+  <!-- ▼ PWA · 홈 화면 앱 아이콘 -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="김희영">
+
+  <!-- 폰트 (인터넷이 없으면 기본 한글 서체로 자동 대체) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+
+  <!-- ↓↓↓ ★ 설정 CONFIG — 여기만 바꾸면 됩니다 ★ ↓↓↓ -->
+  <script>
+    /* ============================================================
+       ★ 희영님 설정 (여기만 바꾸면 완성)
+       ① PHONE         전화·문자 번호    예) "010-7722-8050"
+                       ※ 희영님 포스터에 적힌 번호입니다. 배포 전 공개 여부 확인!
+                          공개하지 않으려면 "" (빈 문자열) → 전화·문자 버튼 자동 숨김
+       ② CAREER_BEFORE '이전 경력' 직책 문구   예) "교육매니저"
+       ③ OG_IMAGE      공유 썸네일 이미지  (og:image / twitter:image 주소도 같게)
+       ④ REGION        활동 지역 문구
+       ⑤ NEWSLETTER_URL '이번 달 소식지 보기' 배너 링크 (NH농협손해보험 GA파트너스 공식 카카오톡 채널)
+                          빈 문자열 "" 로 바꾸면 배너가 자동으로 숨겨집니다.
+       ============================================================ */
+    const CONFIG = {
+      PHONE: "010-7722-8050",
+      CAREER_BEFORE: "",
+      OG_IMAGE: "https://haeintime.github.io/heeyoung/og-heeyoung.jpg",
+      REGION: "충청권(충남전지역)",
+      NEWSLETTER_URL: "",
+      /* ⑥ REVIEWS — 현장 한 줄 후기. 사진 없이 텍스트만 카드로 표시합니다.
+         · REVIEWS_API_URL: Google Apps Script 웹앱 주소(…/exec). 비어 있으면 아래 REVIEWS 배열만 표시.
+         · 페이지 로드 시 이 주소에서 GET → 공개 후기 [{ ts, region, text, author }] 를 받아 실시간 카드로 표시.
+         · author는 서버에서 가운데를 가린 값(예: "김*인")만 내려옵니다. 원본 성함·연락처 뒷 4자리는 받지 않습니다.
+         · 등록하기 → POST { region, text, name, phone4 } → 구글 시트에 저장 후 바로 공개(카드 맨 앞에 추가).
+         · 빈 배열 [] 이면 "첫 번째 현장 후기를 기다리고 있습니다." 빈 상태 카드가 보입니다.
+         · 항목 예) { ts: "2026-12-23T20:45:00+09:00", region: "천안", text: "어려운 약관을 3줄로 정리해 주셔서 바로 써먹었어요!", author: "김*인" } */
+      REVIEWS_API_URL: "",
+      REVIEWS: [],
+      /* ⑥ BUSY_EVENTS — 교육 불가 일정. 제목 없이 날짜·시각만 넣습니다.
+         예) [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
+         · 90분 이동 버퍼: 일정 시작 시각 T 기준 |슬롯 - T| < 90분 → 자동 '마감'
+         · 개인 일정 제목·대리점 이름은 절대 넣지 않습니다 (표시는 가능/마감만). */
+      BUSY_EVENTS: []
+    };
+  </script>
+  <!-- ↑↑↑ ★ 설정 끝 ★ ↑↑↑ -->
+
+  <style>
+    /* ───────── 밝은 NH농협손보 CI 팔레트 ───────── */
+    :root{
+      --blue:#005EB8;        /* NH Human Blue · 메인 포인트 */
+      --blue-deep:#004A92;   /* 진한 블루 · 강조 텍스트 */
+      --ink:#1B2430;         /* 본문 먹색 */
+      --muted:#5B6B7C;       /* 보조 텍스트 */
+      --line:#DCE6F0;        /* 테두리 */
+      --soft:#F5F8FC;        /* 소프트 카드 */
+      --ice:#F0F6FC;         /* 아이스 블루 배경 */
+      --sky:#D6E9FB;         /* 연한 스카이블루 */
+      --sky-soft:#EAF4FD;    /* 아주 연한 블루 */
+      --lemon:#FFF1C2;       /* 연한 옐로우 */
+      --yellow:#FFB81C;      /* NH Heart Yellow */
+      --footer:#F4F7FA;      /* 푸터 그레이 밴드 */
+      --max:480px;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    [hidden]{display:none !important}
+    html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+    body{
+      margin:0;background:var(--ice);color:var(--ink);
+      font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",sans-serif;
+      font-size:15px;line-height:1.65;letter-spacing:-.01em;
+      -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+    }
+    a{color:inherit}
+    img,svg{display:block}
+    .page{
+      position:relative;max-width:var(--max);min-height:100vh;margin:0 auto;
+      background:#FFFFFF;box-shadow:0 0 60px rgba(0,94,184,.10);overflow-x:hidden;
+    }
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+    :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+    /* ───────── 상단 브랜드 + 밝은 히어로 ───────── */
+    .hero{
+      position:relative;overflow:hidden;
+      padding:10px 18px 16px;
+      background:linear-gradient(180deg,#E6F2FD 0%,#F0F6FC 46%,#FFFFFF 100%);
+    }
+    .hero::before{
+      content:"";position:absolute;right:-74px;top:-86px;width:240px;height:240px;border-radius:50%;
+      background:radial-gradient(circle,rgba(214,233,251,.92) 0,rgba(214,233,251,0) 70%);pointer-events:none;
+    }
+    .hero::after{
+      content:"";position:absolute;left:-64px;top:104px;width:190px;height:190px;border-radius:50%;
+      background:radial-gradient(circle,rgba(255,241,194,.6) 0,rgba(255,241,194,0) 70%);pointer-events:none;
+    }
+    .hero-inner{position:relative;z-index:1}
+    .hero-top{display:flex;align-items:center}
+    .brand{display:inline-flex;align-items:center;gap:9px;margin:0}
+    .brand-logo{height:24px;width:auto;flex:none}
+    .brand-sep{width:1px;height:16px;background:#BBD5EE;flex:none}
+    .brand-sub{padding:2px 9px;border-radius:999px;background:#FFFFFF;border:1px solid var(--sky);font-size:11px;font-weight:700;line-height:1.5;color:var(--blue);letter-spacing:0;white-space:nowrap}
+    .hero-main{display:grid;grid-template-columns:minmax(0,1fr) 122px;gap:10px;align-items:center;margin-top:8px}
+    .hero-text{min-width:0}
+    .hero-name{display:flex;align-items:baseline;flex-wrap:nowrap;gap:7px;margin:0;font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.035em;color:#12263A;white-space:nowrap}
+    .hero-name-txt{position:relative;display:inline-block;flex:none}
+    .hero-name mark{color:inherit;background:linear-gradient(180deg,transparent 60%,var(--sky) 60%,var(--sky) 94%,transparent 94%);padding:0 2px}
+    .hero-name-txt::after{content:"";position:absolute;left:3px;right:14px;bottom:-6px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--yellow) 72%,rgba(255,184,28,0) 100%)}
+    .hero-role{flex:none;margin:0;font-size:16px;font-weight:700;line-height:1;color:var(--blue);letter-spacing:-.02em;white-space:nowrap}
+    .hero-slogan{margin:9px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:#31465C;letter-spacing:-.02em;word-break:keep-all}
+    .hero-slogan .pt{color:var(--blue)}
+    .hero-photo{justify-self:end;width:122px}
+    .hero-photo img{
+      display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:contain;border-radius:24px;border:3px solid #FFFFFF;background:#EDF4FD;
+      box-shadow:0 14px 30px rgba(0,94,184,.16);
+    }
+
+    /* ───────── 프로필 카드 ───────── */
+    .profile{
+      position:relative;z-index:2;margin:-14px 14px 0;padding:8px 16px 8px;line-height:1.35;
+      background:#FFFFFF;border:1px solid var(--line);border-radius:22px;
+      box-shadow:0 14px 34px rgba(0,94,184,.10);
+    }
+    .profile-badge{
+      display:inline-flex;align-items:center;gap:6px;margin:0;padding:2px 10px;border-radius:999px;
+      background:var(--sky);color:var(--blue-deep);font-size:11.5px;font-weight:800;letter-spacing:-.01em;line-height:1.4;
+    }
+    .profile-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+    .profile-name{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;margin:3px 0 0;font-size:21px;font-weight:800;color:#12263A;letter-spacing:-.03em;line-height:1.3}
+    .profile-phone{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.3;color:#FDB913;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .profile-phone:hover,.profile-phone:focus-visible,.profile-phone:active{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+    .profile-note{margin:1px 0 0;font-size:11px;font-weight:500;line-height:1.35;letter-spacing:-.02em;color:#64748B;white-space:nowrap}
+    .profile-region{display:inline-flex;align-items:center;gap:4px;margin:1px 0 0;font-size:12px;font-weight:600;color:var(--muted);word-break:keep-all}
+    .profile-region svg{width:13px;height:13px;flex:none;color:var(--blue)}
+    /* 연락처 저장(.vcf) 알약 버튼 — 지역 줄 안에 인라인 배치(높이 증가 없음) */
+    .profile-vcard{
+      display:inline-flex;align-items:center;gap:3px;flex:none;margin-left:4px;
+      height:20px;padding:0 8px 0 6px;border-radius:999px;
+      background:var(--sky-soft);border:1px solid #BBD8F3;
+      font-size:10.5px;font-weight:700;line-height:1;letter-spacing:-.02em;
+      color:var(--blue-deep);text-decoration:none;white-space:nowrap;
+      transition:background .15s ease,border-color .15s ease;
+    }
+    .profile-vcard svg{width:11px;height:11px;flex:none;color:var(--blue)}
+    .profile-vcard:hover,.profile-vcard:focus-visible,.profile-vcard:active{background:var(--sky);border-color:var(--blue)}
+
+    .stats{
+      display:grid;grid-template-columns:repeat(3,1fr);margin:6px 0 0;padding:5px 2px;
+      background:var(--soft);border:1px solid #E3ECF5;border-radius:16px;
+    }
+    .stat{position:relative;padding:0 7px;text-align:center}
+    .stat + .stat::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:var(--line)}
+    .stat dt{
+      display:inline-block;margin:0;padding:0 3px;font-size:18.5px;font-weight:800;line-height:1.25;letter-spacing:-.03em;
+      color:var(--blue);background:linear-gradient(180deg,transparent 60%,var(--lemon) 60%,var(--lemon) 96%,transparent 96%);
+    }
+    .stat dd{margin:2px 0 0;font-size:11px;font-weight:600;line-height:1.35;color:var(--muted);word-break:keep-all}
+    .stat-sub{display:block}
+    .stat-sub-career{white-space:nowrap}
+    .ph{
+      display:inline-block;margin-top:5px;padding:2px 7px;border-radius:7px;border:1px dashed #DFAF3C;background:#FFF8E1;
+      font-size:10.5px;font-weight:700;line-height:1.45;color:#7A5310;word-break:keep-all;
+    }
+    .ph-mini{margin-top:4px;font-size:9.5px;padding:1px 6px}
+
+    /* 바로가기 필 — 6개 가로 1줄 (4글자는 2글자<br>2글자, 320px까지 줄바꿈 없음) */
+    .quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:5px}
+    .quick a{
+      display:flex;align-items:center;justify-content:center;min-width:0;min-height:40px;padding:4px 2px;border-radius:12px;
+      background:#FFFFFF;border:1px solid var(--line);text-decoration:none;text-align:center;
+      font-size:clamp(11px,3.3vw,12.5px);font-weight:700;line-height:1.25;color:#0B4C8C;letter-spacing:-.03em;white-space:nowrap;
+      transition:background .15s ease,border-color .15s ease;
+    }
+    .quick a:active{background:var(--sky-soft);border-color:var(--blue)}
+
+    /* ───────── 이번 달 소식지 바로가기 배너 ───────── */
+    .newsletter{
+      display:flex;align-items:center;gap:12px;margin:8px 14px 0;padding:8px 14px;
+      border-radius:18px;border:1px solid #CFE4FA;
+      background:linear-gradient(135deg,#F4FAFF 0%,#FFFFFF 55%,#EAF4FD 100%);
+      box-shadow:0 10px 24px rgba(0,94,184,.08);
+      text-decoration:none;
+      transition:border-color .15s ease,box-shadow .15s ease,transform .14s ease;
+    }
+    .newsletter:active{transform:scale(.99);border-color:var(--blue);box-shadow:0 6px 16px rgba(0,94,184,.14)}
+    .nl-ico{
+      flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+      background:var(--blue);color:#FFFFFF;box-shadow:0 6px 14px rgba(0,94,184,.24);
+    }
+    .nl-ico svg{width:19px;height:19px}
+    .nl-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+    .nl-label{font-size:10.5px;font-weight:700;line-height:1.4;color:#4C6B8A;letter-spacing:-.01em;word-break:keep-all}
+    .nl-title{font-size:15.5px;font-weight:800;line-height:1.35;color:var(--blue-deep);letter-spacing:-.025em;word-break:keep-all}
+    .nl-arrow{
+      flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+      background:#FFFFFF;border:1px solid #CFE4FA;color:var(--blue);
+    }
+    .nl-arrow svg{width:15px;height:15px}
+
+    /* ───────── PART 01 간지 영상 (이번 달 소식지 배너 바로 위 · 소리 없이 자동재생·무한반복) ───────── */
+    .promo-video{
+      position:relative;margin:6px 14px 0;aspect-ratio:16/9;
+      border-radius:16px;border:1px solid rgba(0,94,184,.12);background:#EAF4FD;
+      box-shadow:0 10px 24px rgba(0,94,184,.10);overflow:hidden;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+    }
+    /* 탭으로 재생/일시정지 가능(자동재생이 막힌 인앱·저전력 모드 대비) · 기본 컨트롤 바는 숨김 */
+    .promo-video video{display:block;width:100%;height:100%;object-fit:cover;background:#EAF4FD}
+    .promo-video video::-webkit-media-controls,
+    .promo-video video::-webkit-media-controls-enclosure,
+    .promo-video video::-webkit-media-controls-start-playback-button{display:none !important;-webkit-appearance:none;opacity:0;width:0;height:0}
+    .promo-video + .newsletter{margin-top:8px}
+
+    /* ───────── 메인 CTA 2개: 노란 '설계의뢰하기' + 파란 '교안 요청하기' — 양옆 2열 나란히 1줄 ───────── */
+    .design-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 14px 0;scroll-margin-top:16px}
+    .design-cta .btn{min-height:52px;padding:8px 8px;border-radius:16px;font-size:15px;gap:6px;white-space:nowrap}
+    .design-cta .btn svg{width:19px;height:19px}
+    /* 바로가기·푸터 '설계의뢰' 클릭 → 노란 버튼(#designSms) 강조: 파란 링 글로우 + scale(1.03) 2회 (약 1.3초) */
+    @keyframes designSmsGlow{
+      0%{transform:scale(1);box-shadow:0 8px 18px rgba(253,185,19,.30)}
+      12%{transform:scale(1.03);box-shadow:0 0 0 4px #005EB8,0 0 0 9px rgba(0,94,184,.24),0 10px 24px rgba(253,185,19,.36)}
+      38%{transform:scale(1);box-shadow:0 0 0 4px #005EB8,0 0 0 9px rgba(0,94,184,.24),0 8px 18px rgba(253,185,19,.30)}
+      62%{transform:scale(1.03);box-shadow:0 0 0 4px #005EB8,0 0 0 9px rgba(0,94,184,.24),0 10px 24px rgba(253,185,19,.36)}
+      88%{transform:scale(1);box-shadow:0 0 0 4px #005EB8,0 0 0 9px rgba(0,94,184,.24),0 8px 18px rgba(253,185,19,.30)}
+      100%{transform:scale(1);box-shadow:0 8px 18px rgba(253,185,19,.30)}
+    }
+    #designSms.is-highlight{animation:designSmsGlow 1.3s ease-in-out both}
+    /* 바로가기·푸터 '교안요청' 클릭 → 파란 버튼(#materialSms) 강조: 노란 링 글로우 + scale(1.03) 2회 (약 1.3초) */
+    @keyframes materialSmsGlow{
+      0%{transform:scale(1);box-shadow:0 8px 18px rgba(0,94,184,.24)}
+      12%{transform:scale(1.03);box-shadow:0 0 0 4px #FDB913,0 0 0 9px rgba(253,185,19,.28),0 10px 24px rgba(0,94,184,.30)}
+      38%{transform:scale(1);box-shadow:0 0 0 4px #FDB913,0 0 0 9px rgba(253,185,19,.28),0 8px 18px rgba(0,94,184,.24)}
+      62%{transform:scale(1.03);box-shadow:0 0 0 4px #FDB913,0 0 0 9px rgba(253,185,19,.28),0 10px 24px rgba(0,94,184,.30)}
+      88%{transform:scale(1);box-shadow:0 0 0 4px #FDB913,0 0 0 9px rgba(253,185,19,.28),0 8px 18px rgba(0,94,184,.24)}
+      100%{transform:scale(1);box-shadow:0 8px 18px rgba(0,94,184,.24)}
+    }
+    #materialSms.is-highlight{animation:materialSmsGlow 1.3s ease-in-out both}
+
+    /* ───────── 공통 섹션 ───────── */
+    .section{padding:34px 18px 0;scroll-margin-top:8px}
+    .section + .section, .design-cta + .section{padding-top:56px}
+    /* 02 교육일정: 바로가기 클릭 시 360×695 화면에서 눈썹~달력 카드·시간 5칸 전체가 하단 고정바 위로 들어오도록 상단 여백 축소 */
+    #education{padding-top:25px;scroll-margin-top:0}
+    #education .cta-single{margin-top:18px}
+    .band{
+      margin-top:30px;
+      background:linear-gradient(180deg,#EFF7FF 0%,#F7FBFF 62%,#FFFFFF 100%);
+      border-top:1px solid #E1EEFA;border-bottom:1px solid #E1EEFA;
+    }
+    .band .section{padding:32px 18px 34px;scroll-margin-top:0}
+    .sec-head{margin-bottom:16px}
+    .eyebrow{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:10.5px;font-weight:800;letter-spacing:.16em;color:var(--blue);text-transform:uppercase}
+    .eyebrow::before{content:"";width:16px;height:3px;border-radius:3px;background:var(--yellow)}
+    .sec-title{margin:7px 0 0;font-size:24px;font-weight:800;line-height:1.3;color:var(--blue);letter-spacing:-.025em;word-break:keep-all}
+    .sec-lead{margin:7px 0 0;font-size:14px;font-weight:500;line-height:1.62;color:#40556B;word-break:keep-all}
+
+    /* ───────── 03 경력 및 전문성 ───────── */
+    .panel{
+      padding:17px 16px 15px;background:#FFFFFF;border:1px solid var(--line);border-radius:20px;
+      box-shadow:0 10px 26px rgba(0,94,184,.06);
+    }
+    .callout{
+      margin:0;padding:12px 14px;border-radius:12px;background:var(--sky-soft);border-left:3px solid var(--blue);
+      font-size:13px;font-weight:600;line-height:1.6;color:#1B3A5A;word-break:keep-all;
+    }
+    .timeline{list-style:none;margin:4px 0 0;padding:0}
+    .tl-item{padding:15px 0 2px}
+    .tl-item + .tl-item{border-top:1px dashed var(--line);margin-top:13px}
+    .tl-when{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:11.5px;font-weight:800;color:var(--blue)}
+    .tl-when span{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--sky);color:var(--blue-deep)}
+    .tl-when em{font-style:normal;display:inline-block;padding:2px 8px;border-radius:999px;background:var(--lemon);color:#7A5310;font-size:10.5px;font-weight:800}
+    .tl-title{margin:6px 0 0;font-size:15px;font-weight:700;line-height:1.5;color:#12263A;letter-spacing:-.02em;word-break:keep-all}
+    .tl-desc{margin:3px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all}
+
+    /* ───────── 02 교육 타임블럭 (교육 가능 시간 안내 · NH농협손보 블루/화이트) ───────── */
+    .edu-topic{margin:7px 0 0;font-size:14.5px;font-weight:800;line-height:1.55;color:var(--blue-deep);letter-spacing:-.02em;display:flex;align-items:center;gap:7px;word-break:keep-all}
+    .edu-topic::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--yellow);flex:none}
+    .edu-board{
+      padding:10px 10px 9px;border-radius:20px;border:1px solid #D6E7F8;
+      background:linear-gradient(180deg,#F3F9FF 0%,#FFFFFF 42%);
+      box-shadow:0 10px 26px rgba(0,94,184,.07);
+    }
+    /* 월간 달력 (2027년 1~12월 평일 · 세모 버튼으로 달 이동 · 법정공휴일 이름 빨간 표시) + 선택한 날 시간 5칸 */
+    .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 4px}
+    .cal-title{margin:0;font-size:17px;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--blue-deep);white-space:nowrap}
+    .cal-nav{display:inline-flex;align-items:center;gap:7px;min-width:0}
+    .cal-nav-btn{
+      appearance:none;-webkit-appearance:none;flex:none;display:grid;place-items:center;
+      width:30px;height:30px;padding:0;border-radius:10px;border:1.5px solid #CFE4FA;background:#FFFFFF;color:var(--blue);
+      cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .12s ease,color .15s ease;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .cal-nav-btn svg{width:13px;height:13px}
+    .cal-nav-btn:not(:disabled):hover{border-color:var(--blue);background:var(--sky-soft)}
+    .cal-nav-btn:not(:disabled):active{transform:scale(.93);background:var(--sky)}
+    .cal-nav-btn:disabled{color:#B6C5D6;border-color:#E3ECF5;background:#F7FAFD;cursor:default}
+    .tb-legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 2px 6px;font-size:11px;font-weight:600;line-height:1.4;color:#40556B}
+    .tb-lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+    .tb-lg i{width:8px;height:8px;border-radius:50%;flex:none}
+    .tb-lg b{font-weight:800}
+    .tb-lg-open i{background:var(--blue);box-shadow:0 0 0 2px rgba(0,94,184,.14)}
+    .tb-lg-open b{color:var(--blue-deep)}
+    .tb-lg-part i{background:#E8A400}
+    .tb-lg-part b{color:#7A5310}
+    .tb-lg-closed i{background:#94A3B8}
+    .tb-lg-closed b{color:#64748B}
+    .tb-lg-holiday i{background:#D9383A;box-shadow:0 0 0 2px rgba(217,56,58,.14)}
+    .tb-lg-holiday b{color:#C0262B}
+    .cal-dow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 4px}
+    .cal-dow span{display:grid;place-items:center;min-height:22px;border-radius:8px;background:var(--sky-soft);border:1px solid #D6E7F8;font-size:12px;font-weight:800;line-height:1;color:var(--blue-deep)}
+    .cal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 5px}
+    .cal-day{
+      appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      min-height:49px;padding:4px 1px 3px;border-radius:11px;border:1.5px solid #D6E7F8;background:#FFFFFF;
+      font:inherit;line-height:1;cursor:pointer;text-align:center;
+      transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .12s ease;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .cal-day .c-n{font-size:16px;font-weight:800;line-height:1.05;letter-spacing:-.03em;color:var(--blue-deep);font-variant-numeric:tabular-nums}
+    .cal-day .c-st{display:inline-block;padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.3;letter-spacing:-.01em;white-space:nowrap}
+    .cal-day.is-full .c-st{background:#E3F1FF;color:var(--blue)}
+    .cal-day.is-part{border-color:#F1D68A;background:#FFFDF5}
+    .cal-day.is-part .c-n{color:#8A5A00}
+    .cal-day.is-part .c-st{background:#FFF1C2;color:#7A5310}
+    .cal-day.is-closed{background:#EEF1F5;border-color:#E5EAF1}
+    .cal-day.is-closed .c-n{color:#9AA7B6}
+    .cal-day.is-closed .c-st{background:#E3E8EF;color:#7C8B9C}
+    .cal-day.is-holiday{background:#FFF5F5;border-color:#F6D2D2;cursor:not-allowed}
+    .cal-day.is-holiday .c-n{color:#D9383A}
+    .cal-day.is-holiday .c-st{background:#FCE0E0;color:#C0262B}
+    .cal-empty{min-height:49px;border-radius:11px;border:1.5px dashed #EDF3F9;background:#FAFCFF}
+    .cal-day:not(:disabled):hover{border-color:var(--blue);box-shadow:0 4px 10px rgba(0,94,184,.12)}
+    .cal-day:not(:disabled):active{transform:scale(.96)}
+    .cal-day.is-selected{background:var(--blue);border-color:var(--blue);box-shadow:0 6px 14px rgba(0,94,184,.26)}
+    .cal-day.is-selected .c-n{color:#FFFFFF}
+    .cal-day.is-selected .c-st{background:rgba(255,255,255,.22);color:#FFFFFF}
+    .day-panel{margin-top:8px;padding-top:9px;border-top:1px dashed #D6E7F8}
+    .day-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 2px 6px}
+    .day-title{margin:0;font-size:13.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:var(--blue-deep);word-break:keep-all}
+    .day-hint{flex:none;font-size:10px;font-weight:700;line-height:1.3;letter-spacing:-.01em;color:#6D8399;white-space:nowrap}
+    .tb-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+    .tb-slot{
+      appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      min-height:47px;padding:4px 1px;border-radius:12px;border:1.5px solid #BFDDF7;
+      background:linear-gradient(180deg,#FFFFFF 0%,#EAF4FD 100%);
+      font:inherit;line-height:1;letter-spacing:-.02em;color:var(--blue);text-decoration:none;text-align:center;cursor:pointer;
+      transition:transform .12s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .tb-slot .s-t{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .tb-slot .s-s{font-size:10px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+    .tb-slot.is-open{border-color:#9CC8F5;background:linear-gradient(180deg,#F7FBFF 0%,#DDEDFC 100%);color:var(--blue)}
+    .tb-slot.is-open .s-s{color:var(--blue-deep)}
+    a.tb-slot:hover{border-color:var(--blue);box-shadow:0 5px 12px rgba(0,94,184,.14)}
+    a.tb-slot:active{transform:scale(.96);background:var(--blue);border-color:var(--blue);color:#FFFFFF}
+    a.tb-slot:active .s-s{color:#FFFFFF}
+    .tb-slot.is-closed{
+      background:#EEF1F5;border-color:#E5EAF1;color:#94A3B8;
+      text-decoration:line-through;cursor:not-allowed;box-shadow:none;opacity:1;
+    }
+    .tb-note{margin:6px 2px 0;font-size:11px;font-weight:600;line-height:1.5;color:var(--muted);text-align:center;word-break:keep-all}
+
+    /* ───────── 버튼 ───────── */
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:52px;padding:8px 12px;
+      border-radius:14px;border:0;font:inherit;font-size:14.5px;font-weight:800;line-height:1.25;letter-spacing:-.02em;
+      text-decoration:none;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,filter .14s ease;
+      word-break:keep-all;
+    }
+    .btn:active{transform:scale(.985)}
+    .btn svg{width:20px;height:20px;flex:none}
+    .btn-blue{background:var(--blue);color:#FFFFFF;box-shadow:0 8px 18px rgba(0,94,184,.24)}
+    .btn-yellow{background:#FDB913;color:#12263A;box-shadow:0 8px 18px rgba(253,185,19,.30)}
+    .btn-outline{background:#FFFFFF;color:var(--blue);border:1.5px solid var(--blue)}
+    .btn-lg{min-height:58px;padding:8px 10px;font-size:15.5px;border-radius:16px;gap:9px;box-shadow:0 12px 24px rgba(0,94,184,.26);letter-spacing:-.03em}
+    .btn-lg svg{width:22px;height:22px}
+    .cta-main{margin-top:4px}
+    .cta-single{margin-top:12px}
+    html.no-phone .btn-row{grid-template-columns:1fr}
+
+    /* ───────── 02 교육일정 문의 ───────── */
+    .guide{
+      margin:12px 0 0;padding:11px 13px;background:var(--soft);border:1px solid #E3ECF5;border-radius:13px;
+      font-size:12px;line-height:1.6;color:#40556B;word-break:keep-all;
+    }
+    .guide b{font-weight:800;color:var(--blue-deep)}
+    /* '교육담당자에게 교육추천하기' 복사 버튼 — 클릭 시 2초간 연한 하늘색(#EBF4FF) + 완료 문구 */
+    #eduRecommendCopy{transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,background-color .2s ease,color .2s ease}
+    #eduRecommendCopy.is-copied{background:#EBF4FF;color:#005EB8;box-shadow:0 8px 18px rgba(0,94,184,.16)}
+    #eduRecommendCopy.is-copied svg{display:none}
+    #eduRecommendCopy.is-copy-fail{background:#FFF5F5;color:#C0262B;box-shadow:0 8px 18px rgba(217,56,58,.14)}
+
+    /* ───────── 04 신입·경력 매니저 입사 문의 ───────── */
+    .recruit-cards{display:grid;gap:10px;margin-top:2px}
+    .rcard{
+      position:relative;padding:15px 15px 14px;border-radius:17px;border:1px solid var(--line);background:#FFFFFF;overflow:hidden;
+    }
+    .rcard::after{content:"";position:absolute;right:-26px;top:-26px;width:92px;height:92px;border-radius:50%;pointer-events:none}
+    .rcard-join::after{background:radial-gradient(circle,rgba(214,233,251,.9) 0,rgba(214,233,251,0) 70%)}
+    .rcard-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .rcard-badge{padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.1em}
+    .badge-blue{background:var(--blue);color:#FFFFFF}
+    .rcard-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--sky-soft);color:var(--blue);flex:none}
+    .rcard-ico svg{width:18px;height:18px}
+    .rcard h3{position:relative;z-index:1;margin:9px 0 0;font-size:16.5px;font-weight:800;color:#12263A;letter-spacing:-.025em;line-height:1.35}
+    .rcard p{position:relative;z-index:1;margin:5px 0 0;font-size:13px;line-height:1.66;color:var(--ink);word-break:keep-all}
+    .rtags{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;list-style:none;margin:10px 0 0;padding:0}
+    .rtags li{
+      display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:0;padding:4px 3px;border-radius:8px;
+      background:var(--soft);border:1px solid #E6EEF6;font-size:clamp(9.5px,3.05vw,11px);font-weight:700;letter-spacing:-.02em;line-height:1.3;color:#2E5B86;white-space:nowrap;
+    }
+    .rtags li svg{width:1em;height:1em;flex:none;color:var(--blue)}
+    @media (max-width:349px){
+      .rtags{gap:3px}
+      .rtags li{padding:4px 2px;gap:2px}
+    }
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+    .btn-row .btn{font-size:13.5px;padding:8px 6px;gap:5px}
+    .btn-row .btn svg{width:18px;height:18px}
+    .notice{
+      display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;padding:11px 13px;background:#FFFFFF;
+      border:1px solid var(--line);border-left:3px solid var(--yellow);border-radius:12px;
+      font-size:12.5px;font-weight:600;line-height:1.6;color:#33485E;word-break:keep-all;
+    }
+    .notice svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--blue)}
+
+    /* ───────── 01 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ───────── */
+    .rv-empty{
+      position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
+      padding:26px 18px 24px;border:1px solid var(--line);border-radius:20px;overflow:hidden;
+      background:linear-gradient(180deg,#F5FAFF 0%,#FFFFFF 58%);
+      box-shadow:0 10px 26px rgba(0,94,184,.08);
+    }
+    .rv-empty::after{content:"";position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(214,233,251,.85) 0,rgba(214,233,251,0) 70%)}
+    .rv-empty-star{position:relative;z-index:1;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+      background:#FFF8E1;border:1px solid #F4D788;color:#FDB913}
+    .rv-empty-star svg{width:24px;height:24px}
+    .rv-empty-title{position:relative;z-index:1;margin:13px 0 0;font-size:16px;font-weight:800;line-height:1.45;letter-spacing:-.025em;color:#12263A;word-break:keep-all}
+    /* 보조 문구 1줄 유지: 360px 이상 12.5px, 320px 부근에서는 11px까지 자연 축소 */
+    .rv-empty-sub{position:relative;z-index:1;margin:6px 0 0;font-size:clamp(11px,3.4vw,12.5px);font-weight:500;line-height:1.6;color:var(--muted);word-break:keep-all}
+    /* 후기 카드 영역 — 3건 이상: 세로 자동 롤링(마퀴) · 1~2건: 세로 스택 */
+    .rv-stack{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+    .rv-mq{
+      position:relative;height:332px;margin:0;padding:0;list-style:none;overflow:hidden;
+      overscroll-behavior:contain;
+    }
+    /* 위·아래 흰 페이드 — 카드의 '수정' 버튼 탭을 막지 않도록 pointer-events:none */
+    .rv-mq::before,.rv-mq::after{content:"";position:absolute;left:0;right:0;height:28px;z-index:2;pointer-events:none}
+    .rv-mq::before{top:0;background:linear-gradient(180deg,#FFFFFF 0%,rgba(255,255,255,0) 100%)}
+    .rv-mq::after{bottom:0;background:linear-gradient(0deg,#FFFFFF 0%,rgba(255,255,255,0) 100%)}
+    /* 세로 자동 롤링은 JS(requestAnimationFrame)가 transform을 직접 움직인다 — 스크롤·스와이프·휠에 속도가 붙었다가 기본 속도로 식는다 */
+    .rv-mq-track{display:flex;flex-direction:column;will-change:transform;transform:translate3d(0,0,0)}
+    /* 묶음마다 아래 10px 여백을 포함해 두 묶음 높이가 같아야 한 바퀴(offset = halfH)에서 끊김 없이 이어진다 */
+    .rv-mq-group{flex:none;display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+    @media (prefers-reduced-motion:reduce){
+      .rv-mq{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+      .rv-mq::before,.rv-mq::after{display:none}
+      .rv-mq-track{transform:none;will-change:auto}
+      .rv-mq-group[aria-hidden="true"]{display:none}
+    }
+    .rv-card{
+      position:relative;flex:none;width:100%;min-width:0;
+      display:flex;flex-direction:column;padding:15px 15px 14px;
+      background:linear-gradient(180deg,#F5FAFF 0%,#FFFFFF 52%);
+      border:1px solid var(--line);border-radius:20px;
+      box-shadow:0 10px 26px rgba(0,94,184,.08);overflow:hidden;
+    }
+    .rv-card::after{content:"";position:absolute;right:-30px;top:-30px;width:96px;height:96px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(214,233,251,.75) 0,rgba(214,233,251,0) 70%)}
+    .rv-body{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-width:0}
+    .rv-stars{display:flex;align-items:center;gap:2px;margin:0;color:#FDB913}
+    .rv-stars svg{width:15px;height:15px;flex:none}
+    .rv-quote{margin:8px 0 0;padding:0;border:0;font-size:15.5px;font-weight:700;line-height:1.66;letter-spacing:-.025em;color:#14283E;word-break:keep-all}
+    .rv-quote::before{content:"\201C";color:var(--blue);font-weight:800}
+    .rv-quote::after{content:"\201D";color:var(--blue);font-weight:800}
+    .rv-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:12px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:#40556B;word-break:keep-all}
+    .rv-city{flex:none;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue-deep);font-size:10.5px;font-weight:800;line-height:1.4}
+    .rv-author{font-weight:800;color:#1E3A56}
+    .rv-date{font-size:11px;font-weight:600;color:#6D8399}
+    /* 카드(.rv-who)·전체 목록(.rv-all-meta) 우측 끝의 아주 작은 회색 '수정' 텍스트 버튼 (본인 확인 후 수정 · 삭제 없음)
+       보이는 글자는 11.5px로 작게, 패딩과 음수 마진으로 레이아웃을 키우지 않으면서 클릭 영역은 넓게 잡습니다. */
+    .rv-edit-btn{
+      flex:none;display:inline-flex;align-items:center;justify-content:center;
+      margin:-9px -10px -9px auto;padding:9px 11px;border:0;border-radius:8px;background:transparent;
+      font:inherit;font-size:11.5px;font-weight:700;line-height:1.4;letter-spacing:-.01em;color:#8698AB;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;
+      transition:color .15s ease,background .15s ease;
+    }
+    .rv-edit-btn:active{background:var(--soft);color:#40556B}
+    .rv-edit-btn:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+    .rv-cta{margin-top:12px}
+    .rv-cta svg{width:19px;height:19px}
+
+    /* 후기 전체 보기 버튼 (카드 아래 아웃라인 알약) */
+    .rv-all-wrap{display:flex;justify-content:center;margin-top:12px}
+    .rv-all-wrap[hidden]{display:none}
+    .rv-all-btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:9px 15px 9px 17px;
+      border:1.5px solid var(--blue);border-radius:999px;background:#FFFFFF;color:var(--blue);
+      font:inherit;font-size:13.5px;font-weight:800;line-height:1.25;letter-spacing:-.02em;white-space:nowrap;
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:background .15s ease,transform .1s ease;
+    }
+    .rv-all-btn:active{background:var(--sky-soft);transform:scale(.98)}
+    .rv-all-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    .rv-all-btn svg{width:16px;height:16px;flex:none}
+
+    /* 전체 후기 세로 리스트 시트 (지역 필터 · 내부 세로 스크롤) */
+    .rv-sheet.rv-all-sheet{max-height:85vh;display:flex;flex-direction:column;overflow:hidden;outline:none}
+    .rv-all-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .rv-all-headtext{min-width:0}
+    .rv-all-x{
+      flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-8px -10px 0 0;
+      border:0;border-radius:50%;background:transparent;color:#40556B;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .rv-all-x svg{width:20px;height:20px}
+    .rv-all-x:active{background:var(--soft)}
+    .rv-all-x:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+    .rv-all-chips{
+      flex:none;display:flex;gap:6px;margin:12px -18px 0;padding:2px 18px 10px;
+      overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+      scrollbar-width:none;white-space:nowrap;
+    }
+    .rv-all-chips::-webkit-scrollbar{display:none}
+    .rv-chip{
+      flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;
+      border:1.5px solid #CFE0F1;border-radius:999px;background:#F8FBFE;
+      font:inherit;font-size:13px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:var(--blue-deep);
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:border-color .15s ease,background .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease;
+    }
+    .rv-chip:active{transform:scale(.97)}
+    .rv-chip.is-selected{background:var(--blue);border-color:var(--blue);color:#FFFFFF;font-weight:800;box-shadow:0 4px 10px rgba(0,94,184,.22)}
+    .rv-chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    .rv-all-list{
+      flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+      display:flex;flex-direction:column;gap:10px;margin:0;padding:2px 0 4px;
+    }
+    .rv-all-item{
+      flex:none;padding:13px 14px 12px;border:1px solid var(--line);border-radius:16px;
+      background:linear-gradient(180deg,#F5FAFF 0%,#FFFFFF 55%);box-shadow:0 6px 16px rgba(0,94,184,.06);
+    }
+    .rv-all-quote{margin:7px 0 0;padding:0;border:0;font-size:14.5px;font-weight:700;line-height:1.62;letter-spacing:-.025em;color:#14283E;word-break:keep-all;white-space:pre-line;overflow-wrap:anywhere}
+    .rv-all-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:10px 0 0;font-size:11.5px;font-weight:700;line-height:1.45;color:#40556B}
+    .rv-all-dot{color:#93A5B8;font-weight:800}
+    .rv-all-empty{
+      padding:30px 14px;border:1.5px dashed #CFE0F1;border-radius:16px;background:#F8FBFE;
+      font-size:13px;font-weight:700;line-height:1.55;color:#6D8399;text-align:center;word-break:keep-all;
+    }
+    .rv-all-foot{flex:none;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+
+    /* 후기 작성 시트 (구글 시트에 저장 → 바로 공개) */
+    .rv-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+    .rv-modal[hidden]{display:none}
+    .rv-modal-dim{position:absolute;inset:0;background:rgba(14,36,60,.46);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+    .rv-sheet{
+      position:relative;z-index:1;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;
+      padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));
+      background:#FFFFFF;border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,40,90,.18);
+      animation:rvSheetUp .24s cubic-bezier(.2,.75,.25,1) both;
+    }
+    @keyframes rvSheetUp{from{transform:translateY(26px);opacity:.4}to{transform:none;opacity:1}}
+    .rv-sheet-grab{width:38px;height:4px;margin:0 auto 12px;border-radius:999px;background:#D6E2EE}
+    .rv-sheet-eyebrow{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--blue)}
+    .rv-sheet-eyebrow::before{content:"";width:12px;height:3px;border-radius:3px;background:#FDB913}
+    .rv-sheet-title{margin:6px 0 0;font-size:20px;font-weight:800;line-height:1.32;letter-spacing:-.03em;color:#12263A;word-break:keep-all}
+    .rv-sheet-lead{margin:6px 0 0;font-size:12.5px;line-height:1.62;color:#40556B;word-break:keep-all}
+    .rv-field{display:block;margin-top:12px}
+    .rv-field span{display:block;margin-bottom:5px;font-size:11.5px;font-weight:800;color:var(--blue-deep);letter-spacing:-.01em}
+    .rv-field textarea,.rv-field input{
+      display:block;width:100%;padding:10px 12px;border-radius:12px;border:1.5px solid #CFE0F1;background:#F8FBFE;
+      font:inherit;font-size:14px;line-height:1.55;color:#12263A;letter-spacing:-.02em;outline:none;
+      transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+    }
+    .rv-field textarea{resize:none;min-height:84px}
+    .rv-field textarea::placeholder,.rv-field input::placeholder{color:#93A5B8}
+    .rv-field textarea:focus,.rv-field input:focus{border-color:var(--blue);background:#FFFFFF;box-shadow:0 0 0 3px rgba(0,94,184,.12)}
+    /* 지역 선택 알약 버튼 (3열 × 2행) */
+    .rv-regions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .rv-region{
+      display:flex;align-items:center;justify-content:center;min-height:40px;padding:8px 6px;
+      border:1.5px solid #CFE0F1;border-radius:999px;background:#F8FBFE;
+      font:inherit;font-size:13.5px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:var(--blue-deep);
+      cursor:pointer;-webkit-tap-highlight-color:transparent;
+      transition:border-color .15s ease,background .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease;
+    }
+    .rv-region:active{transform:scale(.97)}
+    .rv-region.is-selected{background:var(--blue);border-color:var(--blue);color:#FFFFFF;font-weight:800;box-shadow:0 4px 10px rgba(0,94,184,.22)}
+    .rv-region:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+    .rv-field .rv-region-other{margin-top:6px}
+    .rv-field .rv-region-other[hidden]{display:none}
+    /* 성함 · 연락처 뒷 4자리 (2열 나란히 · 필수) */
+    .rv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .rv-subfield{display:block;min-width:0}
+    .rv-req{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;background:var(--sky);color:var(--blue-deep);font-size:10px;font-weight:800;font-style:normal;line-height:1.5;vertical-align:1px}
+    .rv-privacy{margin:6px 2px 0;font-size:11px;font-weight:500;line-height:1.55;color:#7A8DA1;word-break:keep-all}
+    .rv-error{margin:10px 2px 0;padding:9px 11px;border-radius:10px;background:#FEF3F2;border:1px solid #F5C2BE;font-size:12px;font-weight:700;line-height:1.5;color:#B42318;word-break:keep-all}
+    .rv-error[hidden]{display:none}
+    .rv-sheet-send[disabled]{opacity:.6;pointer-events:none}
+    .rv-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(8px);
+      z-index:95;max-width:calc(100% - 32px);padding:11px 16px;border-radius:14px;background:#12263A;color:#FFFFFF;
+      font-size:13px;font-weight:700;line-height:1.45;box-shadow:0 10px 26px rgba(10,30,60,.28);
+      opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;text-align:center;word-break:keep-all}
+    .rv-toast.is-show{opacity:1;transform:translateX(-50%) translateY(0)}
+    .rv-toast[hidden]{display:none}
+    .rv-sheet-send{margin-top:14px}
+    .rv-sheet-close{
+      display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:12px;background:transparent;
+      font:inherit;font-size:13px;font-weight:700;color:#6D8399;cursor:pointer;
+    }
+    .rv-sheet-close:active{background:var(--soft)}
+
+    /* 교육추천 공유 시트 (문구 자동 복사 + 카톡·문자 바로 보내기) */
+    .er-preview{
+      margin:12px 0 0;padding:13px 14px;border-radius:14px;
+      background:var(--ice);border:1.5px solid #C6DDF4;
+      font-size:13.5px;font-weight:600;line-height:1.68;letter-spacing:-.02em;color:#12263A;
+      white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;
+      -webkit-user-select:text;user-select:text;
+    }
+    .er-copy-again{margin-top:8px}
+    #eduRecCopyAgain.is-copied{background:#EBF4FF;border-color:var(--blue);color:var(--blue)}
+    .er-note{margin:8px 2px 0;font-size:12px;font-weight:700;line-height:1.5;color:var(--blue-deep);text-align:center;word-break:keep-all}
+    .er-note.is-fail{color:#C0262B}
+
+    /* ───────── 푸터 고지 ───────── */
+    .site-footer{
+      margin-top:34px;background:var(--footer);color:var(--ink);border-top:1px solid #E4ECF4;
+      padding:26px 20px calc(104px + env(safe-area-inset-bottom,0px));
+    }
+    .foot-brand{margin:0;font-size:16px;font-weight:800;color:#12263A;letter-spacing:-.02em}
+    .foot-brand span{font-size:12.5px;font-weight:600;color:var(--muted)}
+    /* 푸터 링크 — 6개 가로 1줄 (4글자는 2글자<br>2글자, 320px까지 줄바꿈 없음) */
+    .foot-links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:12px}
+    .foot-links a{
+      display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:6px 2px;border-radius:12px;
+      border:1px solid #CFE0F1;background:#FFFFFF;text-decoration:none;text-align:center;
+      font-size:clamp(10.5px,3.1vw,11.5px);font-weight:700;line-height:1.25;letter-spacing:-.03em;color:#0B4C8C;white-space:nowrap;
+    }
+    .foot-links a:active{background:var(--sky-soft);border-color:var(--blue)}
+    html.no-phone .foot-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media (max-width:349px){
+      .foot-links{gap:4px}
+      .foot-links a{padding:6px 1px;letter-spacing:-.04em}
+    }
+    /* 실무 연락처·팩스 카드 (라이트·슬림 · 4:4 반반 그리드) */
+    .foot-contact{
+      margin-top:16px;border-radius:16px;overflow:hidden;
+      background:#FFFFFF;border:1px solid #E2E8F0;
+      color:#0F172A;
+    }
+    .fc-alert{
+      display:flex;align-items:center;justify-content:center;gap:5px;
+      margin:0;padding:6px 10px;
+      background:#FFFBEB;border-bottom:1px solid #FDE68A;
+      color:#92400E;font-size:12px;font-weight:700;line-height:1.35;letter-spacing:-.02em;
+      text-align:center;word-break:keep-all;
+    }
+    .fc-alert svg{width:14px;height:14px;flex:none;color:#B45309}
+    .fc-alert strong{color:#DC2626;font-weight:800}
+    .fc-body{padding:5px 6px 6px}
+
+    /* 4:4 반반 그리드 — 좌 FAX 4 / 우 TEL 4, 가운데 1px 세로선 */
+    .fc-grid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .fc-grid::before{content:"";position:absolute;left:50%;top:3px;bottom:3px;width:1px;transform:translateX(-.5px);background:#E2E8F0;pointer-events:none}
+    .fc-col{display:flex;flex-direction:column;gap:1px;min-width:0}
+    .fc-col-fax{padding-right:5px}
+    .fc-col-tel{padding-left:5px}
+    .fc-colhead{display:flex;align-items:center;gap:4px;min-width:0;padding:0 3px 3px;white-space:nowrap}
+    .fc-hint{font-size:8.5px;font-weight:600;line-height:1.3;letter-spacing:-.03em;color:#94A3B8;white-space:nowrap}
+    .fc-tag{display:inline-block;flex:none;padding:1px 4px;border-radius:5px;background:#EFF6FF;color:#005EB8;font-size:9px;font-weight:800;letter-spacing:.03em;line-height:1.45}
+    .fc-tag-tel{background:#F1F5F9;color:#64748B}
+    .fc-cell{
+      display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;
+      width:100%;min-width:0;min-height:36px;padding:2px 4px 3px;border-radius:8px;
+      background:transparent;border:0;
+      color:#0F172A;text-decoration:none;text-align:left;font:inherit;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .fc-cell:active{background:#EFF6FF}
+    .fc-line1{display:flex;align-items:baseline;gap:3px;max-width:100%;min-width:0;white-space:nowrap}
+    .fc-label{flex:none;font-size:10.5px;font-weight:700;line-height:1.3;color:#64748B;letter-spacing:-.02em;white-space:nowrap}
+    .fc-sub{font-size:8.5px;font-weight:600;line-height:1.3;color:#94A3B8;letter-spacing:-.02em;white-space:nowrap}
+    .fc-num{margin-left:auto;font-size:15px;font-weight:800;line-height:1.2;letter-spacing:.005em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .fc-cell .fc-num{margin-left:0;font-size:15px;letter-spacing:-.005em}
+    .fc-col-fax .fc-num{color:#0F172A}
+    .fc-col-tel .fc-num{color:#005EB8}
+    .fc-fax.is-copied{background:#EFF6FF}
+    .fc-fax.is-copied .fc-label{color:#005EB8}
+    .fc-fax.is-copied .fc-num{color:#005EB8}
+    .fc-fax.is-copied .fc-sub{display:none}
+    .fc-fax.is-fail{background:#FEF2F2}
+    .fc-fax.is-fail .fc-label{color:#DC2626}
+
+    /* 일반보험 설계지원 안내 — 설계지원 1:1 행 바로 위 섹션 구분 헤더 (3:3 그리드와 1:1 그리드 사이) */
+    .fc-scope{
+      display:flex;align-items:center;justify-content:center;
+      margin:4px 0 3px;min-height:24px;padding:2px 5px;
+      border:1px solid #E2E8F0;border-radius:6px;background:#F8FAFC;
+      font-size:10px;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;
+      text-align:center;overflow:hidden;
+    }
+    .fc-scope-in{font-weight:600;color:#475569}
+    .fc-scope-sep{margin:0 2px;font-weight:700;color:#94A3B8}
+    .fc-scope-ex{font-weight:700;color:#DC2626}
+
+    /* 신전산 접속 1줄 */
+    .fc-ext{margin-top:3px;padding-top:4px;border-top:1px dashed #E2E8F0}
+    .fc-ext-link{
+      display:flex;align-items:center;justify-content:space-between;gap:5px;
+      min-height:32px;padding:3px 6px;border-radius:8px;
+      color:#0F172A;text-decoration:none;-webkit-tap-highlight-color:transparent;
+    }
+    .fc-ext-link:active{background:#FFFBEB}
+    .fc-ext-link .fc-tag{background:#FEF3C7;color:#92400E}
+    .fc-ext-left{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
+    .fc-ext-name{flex:none;font-size:11.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:#0F172A;white-space:nowrap}
+    .fc-ext-sub{font-size:8.5px;font-weight:600;line-height:1.3;letter-spacing:-.02em;color:#94A3B8;white-space:nowrap}
+    .fc-ext-chrome{width:11.5px;height:11.5px;flex:none;display:block}
+    .fc-ext-right{display:flex;align-items:center;gap:4px;flex:none;white-space:nowrap}
+    .fc-ext-url{font-size:12.5px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:#B45309;white-space:nowrap}
+    .fc-ext-chip{
+      display:inline-flex;align-items:center;justify-content:center;flex:none;
+      height:22px;padding:0 6px;border-radius:7px;
+      background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;
+      font-size:9.5px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;
+    }
+
+    /* 보험금 청구서 PDF 다운로드 1줄 */
+    .fc-claim{margin-top:3px;padding-top:4px;border-top:1px dashed #E2E8F0}
+    .fc-claim-link{
+      display:flex;align-items:center;justify-content:space-between;gap:5px;
+      min-height:36px;padding:4px 6px;border-radius:8px;
+      background:#EFF6FF;border:1px solid #BFDBFE;
+      color:#0B4C8C;text-decoration:none;-webkit-tap-highlight-color:transparent;
+    }
+    .fc-claim-link:active{background:#DBEAFE}
+    .fc-claim-left{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+    .fc-claim-tag{
+      display:inline-flex;align-items:center;justify-content:center;flex:none;
+      height:18px;padding:0 5px;border-radius:5px;background:#005EB8;color:#FFFFFF;
+      font-size:9px;font-weight:800;letter-spacing:.04em;line-height:1;
+    }
+    .fc-claim-col{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+    .fc-claim-name{font-size:12px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:#0B4C8C;white-space:nowrap}
+    .fc-claim-sub{font-size:9px;font-weight:600;line-height:1.3;letter-spacing:-.02em;color:#5B7FA6;white-space:nowrap}
+    .fc-claim-chip{
+      display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;
+      height:24px;padding:0 8px;border-radius:7px;
+      background:#005EB8;color:#FFFFFF;
+      font-size:10px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;
+    }
+    .fc-claim-chip svg{width:11px;height:11px;flex:none}
+
+    /* 담당 설계매니저 — 같은 카드 하단 그룹 */
+    .fc-list{display:grid;gap:1px}
+    .fc-row{
+      display:flex;align-items:center;justify-content:space-between;gap:6px;
+      width:100%;min-height:30px;padding:3px 6px;border-radius:8px;
+      background:transparent;border:0;
+      color:#0F172A;text-decoration:none;text-align:left;font:inherit;cursor:pointer;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .fc-row:active{background:#EFF6FF}
+    .fc-main{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+    .fc-call{
+      display:inline-flex;align-items:center;justify-content:center;flex:none;
+      width:24px;height:24px;border-radius:50%;
+      background:#F1F5F9;border:1px solid #E2E8F0;color:#005EB8;
+    }
+    .fc-call svg{width:12px;height:12px}
+    .fc-mgr-group{margin-top:3px;padding-top:4px;border-top:1px dashed #E2E8F0}
+    .fc-mgr-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0;padding:2px 6px 3px}
+    .fc-mgr-title{font-size:11.5px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:#005EB8;white-space:nowrap}
+    .fc-mgr-sub{font-size:9.5px;font-weight:600;line-height:1.3;letter-spacing:-.02em;color:#94A3B8;white-space:nowrap}
+    .fc-mgr-name{flex:none;font-size:13px;font-weight:800;line-height:1.3;letter-spacing:-.02em;color:#0F172A;white-space:nowrap}
+    .fc-mgr-on .fc-num{color:#005EB8}
+    .fc-mgr.is-off{cursor:default}
+    .fc-mgr.is-off:active{background:transparent}
+    .fc-mgr.is-off .fc-mgr-name{color:#64748B}
+    .fc-later{
+      margin-left:auto;display:inline-flex;align-items:center;justify-content:center;flex:none;
+      height:24px;padding:0 8px;border-radius:7px;
+      background:#F8FAFC;border:1px solid #E2E8F0;
+      color:#94A3B8;font-size:10.5px;font-weight:700;line-height:1;letter-spacing:-.02em;white-space:nowrap;
+    }
+    @media (max-width:349px){
+      .fc-body{padding:4px 5px 5px}
+      .fc-col-fax{padding-right:4px}
+      .fc-col-tel{padding-left:4px}
+      .fc-hint{font-size:8px}
+      .fc-cell{padding:2px 3px 3px}
+      .fc-cell .fc-num{font-size:14px}
+      .fc-label{font-size:10px}
+      .fc-sub{font-size:8px}
+      .fc-ext-link{padding:3px 5px;gap:4px}
+      .fc-ext-name{font-size:11px}
+      .fc-ext-sub{font-size:8px}
+      .fc-ext-chrome{width:10.5px;height:10.5px}
+      .fc-ext-url{font-size:11.5px}
+      .fc-ext-chip{height:21px;padding:0 5px;font-size:9px}
+      .fc-claim-name{font-size:11px}
+      .fc-claim-sub{font-size:8px}
+      .fc-claim-chip{height:22px;padding:0 6px;font-size:9.5px}
+      .fc-num{font-size:14px}
+      .fc-main{gap:5px}
+      .fc-scope{font-size:9.5px;padding:2px 4px}
+      .fc-scope-sep{margin:0 1px}
+    }
+    .foot-copy{margin:12px 0 0;font-size:10.5px;color:#8294A6;letter-spacing:.02em}
+
+    /* ───────── 하단 고정 2버튼 바 ───────── */
+    .bottom-bar{
+      position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:50;
+      display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:var(--max);
+      padding:7px 14px calc(8px + env(safe-area-inset-bottom,0px));
+      background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,94,184,.08);
+    }
+    .bottom-bar a{
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 8px;
+      border-radius:14px;text-decoration:none;font-size:14.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;
+    }
+    .bottom-bar a svg{width:19px;height:19px;flex:none}
+    .bottom-bar a:active{filter:brightness(.95)}
+    .bb-call{background:#FFFFFF;color:var(--blue);border:1.5px solid var(--blue)}
+    .bb-sms{background:var(--blue);color:#FFFFFF;border:1px solid var(--blue)}
+    html.no-phone .bottom-bar{grid-template-columns:1fr}
+
+    /* ───────── 모션 ───────── */
+    @media (prefers-reduced-motion: no-preference){
+      html.js-reveal .reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+      html.js-reveal .reveal.in{opacity:1;transform:none}
+    }
+    @media (prefers-reduced-motion: reduce){
+      html{scroll-behavior:auto}
+      *{transition:none !important;animation:none !important}
+      #designSms.is-highlight{box-shadow:0 0 0 4px #005EB8,0 0 0 9px rgba(0,94,184,.24),0 8px 18px rgba(253,185,19,.30)}
+      #materialSms.is-highlight{box-shadow:0 0 0 4px #FDB913,0 0 0 9px rgba(253,185,19,.28),0 8px 18px rgba(0,94,184,.24)}
+    }
+
+    /* ───────── 350px 이상: 2열 CTA로 줄어든 세로 공간만큼 첫 화면 여백을 살짝 넓혀 숨통을 준다 ───────── */
+    @media (min-width:350px){
+      .hero{padding:10px 18px 16px}
+      .hero-main{margin-top:8px}
+      .profile{padding:8px 16px 8px}
+      .stats{margin-top:6px;padding-top:5px;padding-bottom:5px}
+      .quick{margin-top:5px}
+      .quick a{min-height:40px}
+      .newsletter{margin-top:10px}
+      .design-cta{margin-top:10px}
+    }
+
+    /* ───────── 작은 화면 보정 ───────── */
+    @media (max-width:390px){
+      .stat{padding:0 4px}
+      .stat-sub-career{font-size:10.5px;letter-spacing:-.02em}
+    }
+    @media (max-width:374px){
+      .hero-main{grid-template-columns:minmax(0,1fr) 122px;gap:8px}
+      .hero-photo{width:122px}
+      .hero-photo img{border-radius:22px}
+      .hero-name{font-size:36px;gap:6px}
+      .hero-role{font-size:15px}
+      .hero-slogan{font-size:14px}
+      .stat dt{font-size:16.5px}
+      .profile-name{font-size:19px}
+      .profile-phone{font-size:18px}
+      .btn-row{grid-template-columns:1fr}
+    }
+    @media (max-width:349px){
+      .hero{padding-left:16px;padding-right:16px}
+      .hero-name{font-size:31px;gap:5px}
+      .hero-role{font-size:14px}
+      .hero-main{grid-template-columns:minmax(0,1fr) 120px}
+      .hero-photo{width:120px}
+      .stat{padding:0 2px}
+      .stat-sub-career{font-size:9.5px;letter-spacing:-.02em}
+      .section{padding-left:14px;padding-right:14px}
+      .band .section{padding-left:14px;padding-right:14px}
+      .profile{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
+      .profile-note{font-size:10.5px}
+      .newsletter{margin-left:10px;margin-right:10px;padding-left:12px;padding-right:12px}
+      .promo-video{margin-left:10px;margin-right:10px}
+      .design-cta{margin-left:10px;margin-right:10px}
+      .design-cta .btn{font-size:14px;padding:8px 5px;gap:4px}
+      .design-cta .btn svg{width:17px;height:17px}
+      .edu-board{padding-left:8px;padding-right:8px}
+      .cal-dow{gap:4px}
+      .cal-dow span{min-height:22px;font-size:11.5px}
+      .cal-grid{gap:4px}
+      .cal-day{min-height:48px;padding:4px 1px 3px}
+      .cal-day .c-n{font-size:15px}
+      .cal-day .c-st{padding:1px 5px;font-size:9px}
+      .cal-title{font-size:16px}
+      .day-title{font-size:12.5px}
+      .day-hint{font-size:9.5px}
+      .tb-slots{gap:4px}
+      .tb-slot{min-height:46px;padding:4px 1px;border-radius:10px}
+      .tb-slot .s-t{font-size:11.5px}
+      .tb-slot .s-s{font-size:9.5px}
+      .bottom-bar a{font-size:13px;gap:4px;padding:0 4px}
+      .bottom-bar a svg{width:17px;height:17px}
+    }
+    @media print{
+      .bottom-bar{display:none}
+      .site-footer{padding-bottom:30px}
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ══════════ 상단 브랜드 + 밝은 히어로 ══════════ -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-top">
+        <p class="brand">
+          <img class="brand-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODYiIGhlaWdodD0iMjkiIHZpZXdCb3g9IjAgMCAxODYgMjkiIGZpbGw9Im5vbmUiPgogIDxwYXRoIGQ9Ik0xMy41NjkxIDMuNzY4NTVMOS40MTUxIDUuODU4ODRMNS4yNjExIDMuNzY4NTVMOS40MTUxIDExLjY2OTFMMTMuNTY5MSAzLjc2ODU1WiIgZmlsbD0iI0ZEQjkxMyIvPgogIDxwYXRoIGQ9Ik0xNS4wMjE3IDkuODc5OThMMTQuOTU5NyA5LjgyNjg0TDE3LjkyNjggOC41Nzc5OFY0LjQwNjI3TDEyLjc3MiA2LjYwMjg0QzEyLjc3MiA2LjYwMjg0IDkuOTgxOTYgMTEuODkwNiA5LjkxOTk2IDEyLjAwNTdDMTIuMTA3NyAxMi4yNzE0IDEzLjc0NjIgMTQuMDk2IDEzLjc0NjIgMTYuMzEwM0MxMy43NDYyIDE4LjcwMTcgMTEuODA2NSAyMC42NTAzIDkuNDE1MSAyMC42NTAzQzcuMDIzNjcgMjAuNjUwMyA1LjA4Mzk2IDE4LjcwMTcgNS4wODM5NiAxNi4zMTAzQzUuMDgzOTYgMTQuMTA0OCA2LjcyMjUzIDEyLjI3MTQgOC45MTAyNCAxMi4wMDU3QzguODQ4MjUgMTEuODgxNyA2LjA1ODI1IDYuNjAyODQgNi4wNTgyNSA2LjYwMjg0TDAuOTEyMjQ2IDQuNDA2MjdWOC41Nzc5OEwzLjg3OTM5IDkuODI2ODRMMy44MTczOSA5Ljg3OTk4QzEuOTU3MzkgMTEuNTAwOCAwLjg5NDUzMSAxMy44NDggMC44OTQ1MzEgMTYuMzEwM0MwLjg5NDUzMSAyMS4wMTM0IDQuNzIwODIgMjQuODQ4NiA5LjQyMzk2IDI0Ljg0ODZDMTQuMTI3MSAyNC44NDg2IDE3Ljk1MzQgMjEuMDIyMyAxNy45NTM0IDE2LjMxMDNDMTcuOTUzNCAxMy44NDggMTYuODkwNSAxMS41MDA4IDE1LjAzMDUgOS44Nzk5OCIgZmlsbD0iI0ZEQjkxMyIvPgogIDxwYXRoIGQ9Ik0xMTYuMjE1IDEzLjAzMzVDMTE2LjU2MSAxMy4wMzM1IDExNi44NTMgMTMuMzM0NiAxMTYuODUzIDEzLjY4VjE1LjQ3OEgxMjQuNDI2QzEyNC42MjEgMTUuNDc4IDEyNC42NjUgMTUuNzE3MiAxMjQuNjY1IDE2LjA4MDNDMTI0LjY2NSAxNi40NDM1IDEyNC42MjEgMTYuNjczOCAxMjQuNDI2IDE2LjY3MzhIMTA2LjU5NkwxMDUuODI2IDE1LjQ3OEgxMTQuMDYzVjEzLjAzMzVIMTE2LjIxNVpNMTI0LjY2NSAxMi4yNjI5TDEyMy45NTYgMTMuMzUyM0MxMjAuMTIxIDEzLjM1MjMgMTE2Ljg3MSAxMi4zNTE1IDExNS40NjIgMTAuNDM4M0MxMTQuMDU0IDEyLjM0MjYgMTEwLjc5NSAxMy4zNTIzIDEwNi45NjggMTMuMzUyM0wxMDYuMjYgMTIuMjYyOUMxMTEuMjQ2IDEyLjI2MjkgMTEzLjk4MyAxMC4wMzk4IDExMy45ODMgNy40ODg5VjYuNjEyMDRIMTE2LjI5NUMxMTYuNjQgNi42MTIwNCAxMTYuOTQxIDYuOTEzMTggMTE2Ljk0MSA3LjI0OTc1VjcuNDg4OUMxMTYuOTQxIDEwLjAzMDkgMTE5LjY3OCAxMi4yNjI5IDEyNC42NjUgMTIuMjYyOVpNMTIzLjc4OCAyMi44ODI2SDEwOC42MTZDMTA3LjkwNyAyMi44ODI2IDEwNy4zMzEgMjIuMzA2OSAxMDcuMzMxIDIxLjU5ODNWMTcuNzQ1NUgxMDkuNDc1QzEwOS44MiAxNy43NDU1IDExMC4xMjEgMTguMDQ2NiAxMTAuMTIxIDE4LjM4MzJWMjEuMDQwM0MxMTAuMTIxIDIxLjM4NTggMTEwLjQyMyAyMS42ODY5IDExMC43NTkgMjEuNjg2OUgxMjMuNzk3QzEyMy45OTIgMjEuNjg2OSAxMjQuMDM2IDIxLjkxNzIgMTI0LjAzNiAyMi4yODAzQzEyNC4wMzYgMjIuNjQzNSAxMjMuOTkyIDIyLjg4MjYgMTIzLjc5NyAyMi44ODI2IiBmaWxsPSIjMDA2NkIzIi8+CiAgPHBhdGggZD0iTTEzNS4wMzcgMTAuMDEzMkMxMzUuODYgMTEuMjM1NSAxMzYuMjU5IDEyLjk3MTUgMTM2LjI1OSAxNC45NTU1QzEzNi4yNTkgMTguODUyNiAxMzQuNyAyMS44MDIgMTMxLjQ2NyAyMS44MDJDMTI4LjIzNCAyMS44MDIgMTI2LjY3NSAxOC44NTI2IDEyNi42NzUgMTQuOTU1NUMxMjYuNjc1IDEyLjQwNDYgMTI3LjM0IDEwLjI3IDEyOC43MTMgOS4wOTIwNEgxMjYuODA4TDEyNi4wMzggNy44OTYzM0gxMjkuOTUzVjYuMDgwNjFIMTMyLjE3NkMxMzIuNTIxIDYuMDgwNjEgMTMyLjgxMyA2LjM4MTc1IDEzMi44MTMgNi43MjcxOFY3LjkwNTE4SDEzNi4yODVDMTM2LjQ4IDcuOTA1MTggMTM2LjUxNiA4LjE0NDMzIDEzNi41MTYgOC41MDc0N0MxMzYuNTE2IDguODcwNjEgMTM2LjQ3MSA5LjEwOTc1IDEzNi4yODUgOS4xMDk3NUgxMzEuNDY3QzEyOS45NyA5LjEwOTc1IDEyOS4zNSAxMS43NDAzIDEyOS4zNSAxNC45NzMyQzEyOS4zNSAxOC4yMDYgMTI5Ljk3IDIwLjYyNCAxMzEuNDY3IDIwLjYyNEMxMzIuOTY0IDIwLjYyNCAxMzMuNTg0IDE4LjIwNiAxMzMuNTg0IDE0Ljk3MzJDMTMzLjU4NCAxMi45MDA2IDEzMy4zMjcgMTEuMDc2IDEzMi43NTEgMTAuMDMwOUgxMzUuMDM3VjEwLjAxMzJaTTE0MC4wNSAyMi44ODI2SDEzNy4zNzVWNi42MTIwNEgxMzkuNDEyQzEzOS43NTcgNi42MTIwNCAxNDAuMDUgNi45MTMxOCAxNDAuMDUgNy4yNDk3NVYxMS41Mjc4SDE0MS41NDdWNi42MTIwNEgxNDMuNTc1QzE0My45MiA2LjYxMjA0IDE0NC4yMjEgNi45MTMxOCAxNDQuMjIxIDcuMjQ5NzVWMjIuODczOEgxNDEuNTQ3VjEyLjgxMkgxNDAuMDVWMjIuODgyNloiIGZpbGw9IiMwMDY2QjMiLz4KICA8cGF0aCBkPSJNNzguODQ2OCAxNi43MjY5Qzc5LjY2MTcgMTcuMjQwNiA4MC4xNDg4IDE3Ljk5MzUgODAuMTQ4OCAxOS4wMDMyQzgwLjE0ODggMjEuMTkwOSA3Ny43OTI4IDIyLjE5MTggNzQuODcgMjIuMTkxOEM3MS45NDcxIDIyLjE5MTggNjkuNiAyMS4xOTA5IDY5LjYgMTkuMDAzMkM2OS42IDE2LjgxNTUgNzEuOTI5NCAxNS44MTQ2IDc0Ljg3IDE1LjgxNDZINzQuODM0NUg4My42MTJDODMuNzI3MSAxNS44MTQ2IDgzLjgyNDUgMTUuNzE3MiA4My44NDIzIDE1LjU3NTVDODMuODUxMSAxNS41MDQ2IDgzLjg5NTQgMTUuMTQxNSA4My44NDIzIDE0LjgzMTVDODMuODE1NyAxNC43MDc1IDgzLjczNiAxNC42Mjc4IDgzLjYxMiAxNC42Mjc4SDc2LjI0MjhWMTIuMzUxNUg4My4yNTc3QzgzLjM4MTcgMTIuMzUxNSA4My40NzAzIDEyLjI1NCA4My40ODggMTIuMTIxMkM4My40OTY4IDEyLjA1MDMgODMuNTQxMSAxMS42NzgzIDgzLjQ4OCAxMS4zNzcyQzgzLjQ2MTQgMTEuMjUzMiA4My4zNzI4IDExLjE3MzUgODMuMjU3NyAxMS4xNzM1SDY5Ljk3MkM2OS42IDExLjE3MzUgNjkuMjkgMTAuODgxMiA2OS4yOSAxMC41MThWNy4yNzYzM0M2OS4yOSA2LjkxMzE4IDY4Ljk4IDYuNjIwOSA2OC42MDggNi42MjA5SDY2LjUxNzdWMTEuMTI5MkM2Ni41MTc3IDExLjgwMjMgNjcuMDkzNCAxMi4zNTE1IDY3LjgwMiAxMi4zNTE1SDczLjQ3MDZWMTQuNjI3OEg2NS4zMzk3TDY2LjEyOCAxNS44MjM1SDY4LjU1NDhDNjcuNDkyIDE2LjU0OTggNjYuODU0MyAxNy41NjgzIDY2Ljg1NDMgMTguODc5MkM2Ni44NTQzIDIyLjAwNTggNzAuNDUwMyAyMy40MjI5IDc0Ljg3ODggMjMuNDIyOUM3OS4zMDc0IDIzLjQyMjkgODIuOTEyMyAyMS45OTY5IDgyLjkxMjMgMTguODc5MkM4Mi45MTIzIDE4LjA0NjYgODIuNjU1NCAxNy4zMzggODIuMjAzNyAxNi43NDQ2SDc4Ljg2NDVMNzguODQ2OCAxNi43MjY5WiIgZmlsbD0iIzAwNjZCMyIvPgogIDxwYXRoIGQ9Ik05NC4wNzIzIDkuNDQ2MzNDOTQuMjE0IDkuNjA1NzUgOTQuMzQ2OCA5Ljc4MjkgOTQuNDUzMSA5Ljk3Nzc2Qzk0LjY5MjMgMTAuNDAyOSA5NC44MzQgMTAuODk4OSA5NC44MzQgMTEuNDEyNkM5NC44MzQgMTMuMDI0NiA5My42NjQ4IDE0LjMzNTUgOTEuOTU1NCAxNC4zMzU1QzkwLjI0NiAxNC4zMzU1IDg5LjA3NjggMTMuMDMzNSA4OS4wNzY4IDExLjQxMjZDODkuMDc2OCA5Ljc5MTc1IDkwLjMwOCA4LjUxNjMzIDkxLjkyIDguNDk4NjFIOTguMTExMUM5OC4yMjYzIDguNDk4NjEgOTguMzIzNyA4LjQwMTE4IDk4LjM0MTQgOC4yNTk0N0M5OC4zNTAzIDguMTg4NjEgOTguNDAzNCA3LjgwNzc1IDk4LjM0MTQgNy40OTc3NUM5OC4zMTQ4IDcuMzY0OSA5OC4yMjYzIDcuMjk0MDQgOTguMTExMSA3LjI5NDA0SDkzLjM4MTRWNi42Mzg2MUM5My4zODE0IDYuMjc1NDcgOTMuMDcxNCA1Ljk3NDMzIDkyLjY4MTcgNS45NzQzM0g5MC41MzgzVjcuMjg1MThIODUuMTUzMUM4NS4yNjgzIDcuNDQ0NjEgODUuOTIzNyA4LjQ1NDMzIDg1Ljk1OTEgOC40OTg2MUg4Ny45ODc0Qzg2Ljk1MTEgOS4yNDI2MSA4Ni4zMDQ2IDEwLjI3IDg2LjMwNDYgMTEuNDEyNkM4Ni4zMDQ2IDEzLjY4IDg4LjU4MDggMTUuNTA0NiA5MS45NTU0IDE1LjUwNDZDOTQuMjMxNyAxNS41MDQ2IDk1Ljg5NjggMTQuNjgwOSA5Ni44NjIzIDEzLjQ0MDlIMTAwLjc3N1YxNy44ODcySDkwLjM3VjE2LjY0NzJDOTAuMzcgMTYuMjc1MiA5MC4wNiAxNS45ODI5IDg5LjY3MDMgMTUuOTgyOUg4Ny41MzU3VjIxLjUxODZDODcuNTM1NyAyMi4yMDk1IDg4LjEyOTEgMjIuNzc2MyA4OC44NjQzIDIyLjc3NjNIMTAzLjYzOFY2Ljk2NjMzQzEwMy42MzggNi41OTQzMyAxMDMuMzE5IDYuMzAyMDQgMTAyLjkzOCA2LjMwMjA0SDEwMC43ODZWOS40NDYzM0g5NC4wNzIzWk05MC43Njg2IDIxLjU1NEM5MC41NTYgMjEuNTU0IDkwLjM4NzcgMjEuMzk0NiA5MC4zODc3IDIxLjE4MlYxOS4xMDA2SDEwMC43OTVWMjEuNTU0SDkwLjc2ODZaTTEwMC43ODYgMTIuMjI3NUg5Ny40OTExQzk3LjU2MiAxMS45NzA2IDk3LjU5NzQgMTEuNjg3MiA5Ny41OTc0IDExLjQxMjZDOTcuNTk3NCAxMS4xNTU4IDk3LjU2MiAxMC45MDc4IDk3LjUgMTAuNjU5OEgxMDAuNzc3VjEyLjIzNjNMMTAwLjc4NiAxMi4yMjc1WiIgZmlsbD0iIzAwNjZCMyIvPgogIDxwYXRoIGQ9Ik0xNTguMjA3IDE2LjU0OThWMjAuNzM5MkgxNjUuNzhDMTY1Ljk3NSAyMC43MzkyIDE2Ni4wMTkgMjAuOTY5NSAxNjYuMDE5IDIxLjM0MTVDMTY2LjAxOSAyMS43MTM1IDE2NS45NzUgMjEuOTQzOCAxNjUuNzggMjEuOTQzOEgxNDcuOTU5TDE0Ny4xODkgMjAuNzQ4SDE1NS40MjZWMTYuNTU4NkgxNDkuOTdDMTQ5LjI2MSAxNi41NTg2IDE0OC42ODUgMTUuOTgyOSAxNDguNjg1IDE1LjI3NDNWNi4yODQzM0gxNTAuODI5QzE1MS4xNzQgNi4yODQzMyAxNTEuNDY3IDYuNTg1NDcgMTUxLjQ2NyA2LjkyMjA0VjkuODk4MDRIMTYyLjE2NlY2LjI4NDMzSDE2NC4zMDlDMTY0LjY1NSA2LjI4NDMzIDE2NC45NDcgNi41ODU0NyAxNjQuOTQ3IDYuOTIyMDRWMTYuNTQ5OEgxNTguMjA3Wk0xNTEuNDY3IDE0LjcwNzVDMTUxLjQ2NyAxNS4wNTI5IDE1MS43NjggMTUuMzQ1MiAxNTIuMTA0IDE1LjM0NTJIMTYyLjE2NlYxMS4wODQ5SDE1MS40NjdWMTQuNzA3NVoiIGZpbGw9IiMwMDY2QjMiLz4KICA8cGF0aCBkPSJNMTgyLjQ4NCAyMS41MzYzSDE3Mi43MjRDMTcyLjUyIDIxLjUzNjMgMTcyLjM1MiAyMS4zNzY5IDE3Mi4zNTIgMjEuMTczMlYxNy40MzU1SDE4Mi40ODRWMjEuNTM2M1pNMTgyLjQ4NCAxNi4yNjYzSDE2OS41ODhWMjEuNDkyQzE2OS41ODggMjIuMTY1MiAxNzAuMTczIDIyLjcxNDMgMTcwLjg4MSAyMi43MTQzSDE4NS4yNTdWNi44NjAwNEMxODUuMjU3IDYuNDk2OSAxODQuOTQ3IDYuMjEzNDcgMTg0LjU3NSA2LjIxMzQ3SDE4Mi40NzVWOS4yNzgwNEgxNzUuOTM5QzE3Ni4wODEgOS40Mzc0NyAxNzYuMjA1IDkuNjA1NzUgMTc2LjMxMSA5LjgwMDYxQzE3Ni41NDEgMTAuMjA4IDE3Ni42ODMgMTAuNjk1MiAxNzYuNjgzIDExLjJDMTc2LjY4MyAxMi43Njc4IDE3NS41NDkgMTQuMDQzMiAxNzMuODg0IDE0LjA0MzJDMTcyLjIxOSAxNC4wNDMyIDE3MS4wODUgMTIuNzc2NiAxNzEuMDg1IDExLjJDMTcxLjA4NSA5LjYyMzQ3IDE3Mi4yOSA4LjM3NDYxIDE3My44NDkgOC4zNTY5SDE3OS44OEMxNzkuOTk1IDguMzU2OSAxODAuMDkzIDguMjU5NDcgMTgwLjEwMiA4LjEyNjYxQzE4MC4xMTEgOC4wNTU3NSAxODAuMTY0IDcuNjgzNzUgMTgwLjEwMiA3LjM4MjYxQzE4MC4wNzUgNy4yNTg2MSAxNzkuOTk1IDcuMTc4OSAxNzkuODcxIDcuMTc4OUgxNzUuMjY2VjYuNTQxMThDMTc1LjI2NiA2LjE4NjkgMTc0Ljk2NSA1Ljg5NDYxIDE3NC41ODQgNS44OTQ2MUgxNzIuNDkzVjcuMTcwMDRIMTY3LjI1QzE2Ny4zNTYgNy4zMjA2MSAxNjguMDAzIDguMzAzNzUgMTY4LjAyOSA4LjM0ODA0SDE3MC4wMDVDMTY4Ljk5NSA5LjA3NDMzIDE2OC4zNjYgMTAuMDc1MiAxNjguMzY2IDExLjE5MTJDMTY4LjM2NiAxMy4zOTY2IDE3MC41OCAxNS4xNzY5IDE3My44NzUgMTUuMTc2OUMxNzYuMDg5IDE1LjE3NjkgMTc3LjcxIDE0LjM3MDkgMTc4LjY1OCAxMy4xNjYzQzE3OS4xNzIgMTIuNTI4NiAxNzkuMjY5IDExLjk3OTUgMTc5LjI2OSAxMS45Nzk1QzE3OS40NjQgMTEuNDIxNSAxNzkuMzQ5IDEwLjY5NTIgMTc5LjI4NyAxMC40NDcySDE4Mi40NzVWMTYuMjU3NUwxODIuNDg0IDE2LjI2NjNaIiBmaWxsPSIjMDA2NkIzIi8+CiAgPHBhdGggZD0iTTYxLjQ1MTQgNi43MDk0N0g1OC45NjI2VjEzLjEzMDlINDguODAzNFY2LjcwOTQ3SDQ2LjMxNDZDNDUuNzMgNi43MDk0NyA0NS4yNTE3IDcuMjc2MzMgNDUuMjUxNyA3Ljk3NjA0VjIxLjU0NTJDNDUuMjUxNyAyMi4yNDQ5IDQ1LjczIDIyLjgxMTggNDYuMzE0NiAyMi44MTE4SDQ4LjgwMzRWMTUuOTIwOUg1OC45NjI2VjIyLjgxMThINjEuNDUxNEM2Mi4wNDQ4IDIyLjgxMTggNjIuNTIzMSAyMi4yNDQ5IDYyLjUyMzEgMjEuNTQ1MlY3Ljk3NjA0QzYyLjUyMzEgNy4yNzYzMyA2Mi4wNTM3IDYuNzA5NDcgNjEuNDUxNCA2LjcwOTQ3WiIgZmlsbD0iIzAwNjZCMyIvPgogIDxwYXRoIGQ9Ik00MS4xMDY1IDYuNzA5NDdIMzguNjE3N1YxOS4wMzg2TDMxLjE0MjMgOS4xODk0N0MyOS45MDIzIDcuNzU0NjEgMjkuMDQzMSA2LjcwOTQ3IDI3LjA1OTEgNi43MDk0N0gyNC41MjZWMjEuNTQ1MkMyNC41MjYgMjIuMjQ0OSAyNS4wMDQzIDIyLjgxMTggMjUuNTk3NyAyMi44MTE4SDI4LjA3NzdWMTAuNDIwNkwzNS41OTc0IDIwLjE5ODlDMzYuODcyOCAyMS42NjkyIDM3Ljk5NzcgMjIuODAyOSAzOS44NCAyMi44MDI5SDQyLjE2MDZWNy45NzYwNEM0Mi4xNjA2IDcuMjc2MzMgNDEuNjgyMyA2LjcwOTQ3IDQxLjA4ODggNi43MDk0NyIgZmlsbD0iIzAwNjZCMyIvPgo8L3N2Zz4=" alt="NH농협손해보험" width="186" height="29" decoding="async">
+          <span class="brand-sep" aria-hidden="true"></span>
+          <span class="brand-sub">충청GA</span>
+        </p>
+      </div>
+
+      <div class="hero-main">
+        <div class="hero-text">
+          <h1 class="hero-name"><span class="hero-name-txt"><mark>김희영</mark></span> <span class="hero-role">교육매니저</span></h1>
+          <p class="hero-slogan">쉬운 상품 이해,<br><span class="pt">바로 쓰는 상담 화법.</span></p>
+        </div>
+
+        <!-- ▼ 희영님 캐릭터 이미지 (720×720 JPEG, base64 내장) -->
+        <div class="hero-photo">
+          <img src="avatar.jpg" alt="NH농협손해보험 충청GA 교육매니저 김희영" width="720" height="720" decoding="async">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════ 프로필 카드 (3칸 요약 타일) ══════════ -->
+  <section class="profile" aria-label="프로필">
+    <p class="profile-badge">NH농협손해보험 충청GA 교육매니저</p>
+    <h2 class="profile-name">김희영<a class="profile-phone" data-cfg="tel" href="tel:01077228050"><span data-cfg="phone">010-7722-8050</span></a></h2>
+    <p class="profile-note">교육중에는 통화가 어려울 수 있으니 미리 양해 부탁드립니다.</p>
+    <p class="profile-region">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span data-cfg="region">충청권(충남전지역)</span>
+      <a class="profile-vcard" href="heeyoung.vcf" aria-label="김희영 연락처 저장 (vCard)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M5 19h14"/></svg>연락처 저장</a>
+    </p>
+
+    <dl class="stats">
+      <div class="stat">
+        <dt>교육</dt>
+        <dd><span class="stat-sub">GA대리점 맞춤 교육</span></dd>
+      </div>
+      <div class="stat">
+        <dt>영업지원</dt>
+        <dd><span class="stat-sub">이달의 주력상품 전략</span></dd>
+      </div>
+      <div class="stat">
+        <dt>화법</dt>
+        <dd><span class="stat-sub">고객별 추천 플랜</span></dd>
+      </div>
+    </dl>
+
+    <nav class="quick" aria-label="바로가기">
+      <a href="#design" data-design-jump>설계<br>의뢰</a>
+      <a href="#design" data-material-jump>교안<br>요청</a>
+      <a href="#reviews">후기<br>작성</a>
+      <a href="#education">교육<br>일정</a>
+      <a href="#career">경력</a>
+      <a href="#recruit">입사<br>문의</a>
+    </nav>
+  </section>
+
+  <!-- ══════════ 이번 달 소식지 바로가기 (NH농협손해보험 GA파트너스 공식 카카오톡 채널) ══════════ -->
+  <!-- 주소는 CONFIG.NEWSLETTER_URL에서 바꿉니다. 비어 있으면 이 배너가 자동으로 숨겨집니다. -->
+  <a class="newsletter" data-cfg="newsletter" href="#" target="_blank" rel="noopener noreferrer" aria-label="이번 달 소식지 보기 — NH농협손해보험 GA파트너스 공식 카카오톡 채널 (새 창)">
+    <span class="nl-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h13a1 1 0 0 1 1 1V18a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 17.5V5.5Z"/><path d="M18 9h2v9a1.5 1.5 0 0 1-1.5 1.5"/><path d="M7.5 9h7M7.5 12.5h7M7.5 16h4"/></svg>
+    </span>
+    <span class="nl-body">
+      <span class="nl-label">NH농협손해보험 GA파트너스 공식 채널</span>
+      <span class="nl-title">이번 달 소식지 보기</span>
+    </span>
+    <span class="nl-arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>
+    </span>
+  </a>
+
+  <main>
+    <!-- ══════════ 메인 CTA 2개 — 노란 '설계의뢰하기' + 파란 '교안 요청하기' (소식지 바로 아래 양옆 2열 1줄) ══════════ -->
+    <div class="design-cta" id="design">
+      <!-- 버튼을 누르면 문자 앱에 정해진 문구가 채워집니다 (번호는 CONFIG.PHONE) -->
+      <a class="btn btn-yellow" id="designSms" data-sms-body="오늘 교육받은 내용 설계 의뢰드립니다.&#10;&#10;고객이름 : &#10;주민번호 : &#10;직업 : &#10;주소 : &#10;H.P : " href="sms:01077228050?body=%EC%98%A4%EB%8A%98%20%EA%B5%90%EC%9C%A1%EB%B0%9B%EC%9D%80%20%EB%82%B4%EC%9A%A9%20%EC%84%A4%EA%B3%84%20%EC%9D%98%EB%A2%B0%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.%0A%0A%EA%B3%A0%EA%B0%9D%EC%9D%B4%EB%A6%84%20%3A%20%0A%EC%A3%BC%EB%AF%BC%EB%B2%88%ED%98%B8%20%3A%20%0A%EC%A7%81%EC%97%85%20%3A%20%0A%EC%A3%BC%EC%86%8C%20%3A%20%0AH.P%20%3A%20">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
+        설계의뢰하기
+      </a>
+      <a class="btn btn-blue" id="materialSms" data-sms-body="오늘 교육받은 교안 요청드립니다.&#10;&#10;대리점명 : &#10;성함 : " href="sms:01077228050?body=%EC%98%A4%EB%8A%98%20%EA%B5%90%EC%9C%A1%EB%B0%9B%EC%9D%80%20%EA%B5%90%EC%95%88%20%EC%9A%94%EC%B2%AD%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4.%0A%0A%EB%8C%80%EB%A6%AC%EC%A0%90%EB%AA%85%20%3A%20%0A%EC%84%B1%ED%95%A8%20%3A%20">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
+        교안 요청하기
+      </a>
+    </div>
+
+    <!-- ══════════ 01 현장 한 줄 후기 (텍스트 전용 · 사진 없음) ══════════ -->
+    <section class="section" id="reviews" aria-labelledby="reviews-title">
+      <div class="sec-head">
+        <p class="eyebrow">01 · Review</p>
+        <h2 class="sec-title" id="reviews-title">현장 한 줄 후기</h2>
+        <p class="sec-lead">오늘 교육이 유익하셨다면 후기 한 줄 부탁드립니다.</p>
+      </div>
+
+      <div id="rvArea"></div>
+
+      <!-- 후기 1건 이상일 때만 표시 — 전체 후기 세로 리스트 시트(#rvAllModal) 열기 -->
+      <div class="rv-all-wrap" id="rvAllWrap" hidden>
+        <button type="button" class="rv-all-btn" id="rvAllOpen" aria-haspopup="dialog" aria-controls="rvAllModal">
+          <span id="rvAllLabel">후기 전체 보기 (0건)</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="cta-single">
+        <button type="button" class="btn btn-outline rv-cta" id="rvOpen" aria-haspopup="dialog" aria-controls="rvModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
+          후기 한 줄 남기기
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════════ 02 교육일정 문의 — 교육 가능 시간 타임블럭 (예약 기능 없음) ══════════ -->
+    <section class="section" id="education" aria-labelledby="education-title">
+      <div class="sec-head">
+        <p class="eyebrow">02 · Education</p>
+        <h2 class="sec-title" id="education-title">교육일정 문의</h2>
+        <p class="sec-lead edu-topic">이달의 주력상품·영업전략</p>
+      </div>
+
+      <!-- 교육 가능 시간 월간 달력 · 오직 '가능/일부/마감' 상태만 표시 (일정 제목·대리점 이름 없음)
+           데이터(CONFIG.BUSY_EVENTS)와 90분 이동 버퍼 계산은 아래 스크립트에서 처리합니다. -->
+      <div class="edu-board">
+        <div class="cal-head">
+          <div class="cal-nav">
+            <button type="button" class="cal-nav-btn" id="eduPrevMonth" aria-label="이전 달" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4.6a1 1 0 0 0-1.6-.8l-9.2 7.2a1 1 0 0 0 0 1.6l9.2 7.2a1 1 0 0 0 1.6-.8V4.6Z"/></svg>
+            </button>
+            <p class="cal-title" id="eduCalTitle" aria-live="polite">2027년 1월</p>
+            <button type="button" class="cal-nav-btn" id="eduNextMonth" aria-label="다음 달">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.6a1 1 0 0 1 1.6-.8l9.2 7.2a1 1 0 0 1 0 1.6l-9.2 7.2a1 1 0 0 1-1.6-.8V4.6Z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="tb-legend">
+          <span class="tb-lg tb-lg-open"><i aria-hidden="true"></i><b>가능</b></span>
+          <span class="tb-lg tb-lg-part"><i aria-hidden="true"></i><b>일부 마감</b></span>
+          <span class="tb-lg tb-lg-closed"><i aria-hidden="true"></i><b>마감</b></span>
+          <span class="tb-lg tb-lg-holiday"><i aria-hidden="true"></i><b>공휴일</b></span>
+        </div>
+
+        <div class="cal-dow" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span></div>
+        <div class="cal-grid" id="eduCal" role="group" aria-label="2027년 1월 교육 가능 날짜 선택 (평일)"></div>
+
+        <div class="day-panel">
+          <div class="day-head">
+            <p class="day-title" id="eduDayTitle" aria-live="polite">1월 4일(월) 교육 가능 시간</p>
+            <span class="day-hint">가능 누르면 문자</span>
+          </div>
+          <div class="tb-slots" id="eduSlots" role="group" aria-label="1월 4일(월) 교육 가능 시간"></div>
+          <p class="tb-note">점심시간 12:00–13:00 · 오후 교육은 별도 문자 협의</p>
+        </div>
+      </div>
+
+      <p class="guide"><b>함께 알려 주시면 좋아요</b> · 대상/인원 · 지역</p>
+
+      <div class="cta-single">
+        <!-- 교육담당자에게 교육추천하기 — 누르면 추천 문구가 클립보드에 복사됩니다 (아래 복사 스크립트에서 처리) -->
+        <button type="button" class="btn btn-blue" id="eduRecommendCopy" data-copy-text="NH농협손해보험 김희영 교육매니저님의 교육을 또 듣고 싶습니다. 교육일정 잡아주시면 감사하겠습니다.&#10;&#10;교육일정문의 : https://haeintime.github.io/heeyoung/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H16"/></svg>
+          <span class="edu-rec-label" aria-live="polite">교육담당자에게 교육추천하기</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════════ 03 경력 및 전문성 ══════════ -->
+    <section class="section" id="career" aria-labelledby="career-title">
+      <div class="sec-head">
+        <p class="eyebrow">03 · Career</p>
+        <h2 class="sec-title" id="career-title">경력 및 전문성</h2>
+      </div>
+
+      <div class="panel">
+        <p class="callout">GA대리점 교육 및 영업지원 —<br>이달의 주력상품·영업전략과<br>고객별 추천 플랜·상담 화법을 함께합니다.</p>
+
+        <ol class="timeline">
+          <li class="tl-item">
+            <p class="tl-when"><span>현재</span><em>재직</em></p>
+            <p class="tl-title">NH농협손해보험 충청GA 교육매니저</p>
+          </li>
+          <li class="tl-item">
+            <p class="tl-title">이달의 주력상품 및 영업전략</p>
+          </li>
+          <li class="tl-item">
+            <p class="tl-title">고객별 추천 플랜 및 상담 화법</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ══════════ 04 신입·경력 매니저 입사 문의 ══════════ -->
+    <div class="band">
+      <section class="section" id="recruit" aria-labelledby="recruit-title">
+        <div class="sec-head">
+          <p class="eyebrow">04 · Recruit</p>
+          <h2 class="sec-title" id="recruit-title">신입·경력 매니저 입사 문의</h2>
+          <p class="sec-lead">보험 매니저로 함께하실 분을 위한 상담 창구입니다.<br>신입·경력 모두 편하게 문의해 주세요.</p>
+        </div>
+
+        <div class="recruit-cards">
+          <article class="rcard rcard-join">
+            <div class="rcard-top">
+              <span class="rcard-badge badge-blue">NEW · CAREER</span>
+              <span class="rcard-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3.5 12.5h17"/></svg>
+              </span>
+            </div>
+            <h3>신입 · 경력 매니저</h3>
+            <p>보험업이 처음이신 분도, 다른 환경에서 경험을 쌓으신 분도 함께합니다. 각자에게 맞는 시작점부터 차근차근 안내해 드립니다.</p>
+            <ul class="rtags">
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>신입환영</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>경력우대</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>교육지원</li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>정착안내</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="cta-single">
+          <!-- 문자 번호는 CONFIG.PHONE에서 바꿉니다 -->
+          <a class="btn btn-blue" data-cfg="sms" href="sms:01077228050">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
+            입사 문의 문자
+          </a>
+        </div>
+
+        <p class="notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <span>위촉 및 근무 조건은 상담 시 별도 안내합니다.</span>
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <!-- ══════════ 푸터 고지 ══════════ -->
+  <footer class="site-footer">
+    <p class="foot-brand">김희영 <span>· NH농협손해보험 충청GA 교육매니저</span></p>
+
+    <div class="foot-links">
+      <a data-cfg="tel" href="tel:01077228050">전화</a>
+      <a data-cfg="sms" href="sms:01077228050">문자</a>
+      <a href="#design" data-design-jump>설계<br>의뢰</a>
+      <a href="#design" data-material-jump>교안<br>요청</a>
+      <a href="#reviews">후기<br>작성</a>
+      <a href="#education">교육<br>일정</a>
+    </div>
+
+    <!-- 실무 연락처·팩스 카드 — 3:3 그리드(FAX 3/TEL 3) · 일반보험 설계지원 안내 헤더 · 1:1 설계지원 그리드 · 신전산 1줄 · 보험금 청구서 다운로드 1줄 · 담당 설계매니저 -->
+    <section class="foot-contact" aria-label="NH농협손해보험 실무 연락처">
+      <p class="fc-alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.2 1.6-1.8 2.7-1.8s2.1.6 2.7 1.8"/><path d="M14 10.2h4M14 14h3"/></svg>
+        <span>청약 시 고객 신분증 <strong>필수</strong></span>
+      </p>
+      <div class="fc-body">
+        <!-- 3:3 기본 연락처 그리드 (FAX 3 / TEL 3) -->
+        <div class="fc-grid fc-grid-base">
+          <div class="fc-col fc-col-fax">
+            <div class="fc-colhead"><span class="fc-tag">FAX</span><span class="fc-hint">누르면 복사</span></div>
+            <button type="button" class="fc-cell fc-fax" data-copy="0505-060-5019" data-fax-name="동의서 팩스" aria-label="동의서 팩스 0505-060-5019 — 누르면 번호 복사">
+              <span class="fc-line1"><span class="fc-label" aria-live="polite">동의서</span></span>
+              <span class="fc-num">0505-060-5019</span>
+            </button>
+            <button type="button" class="fc-cell fc-fax" data-copy="0505-060-7000" data-fax-name="청구서 팩스" aria-label="청구서 팩스 0505-060-7000 — 누르면 번호 복사">
+              <span class="fc-line1"><span class="fc-label" aria-live="polite">청구서</span></span>
+              <span class="fc-num">0505-060-7000</span>
+            </button>
+            <button type="button" class="fc-cell fc-fax" data-copy="0505-060-6055" data-fax-name="청약서 팩스" aria-label="청약서 팩스 0505-060-6055 — 누르면 번호 복사">
+              <span class="fc-line1"><span class="fc-label" aria-live="polite">청약서</span></span>
+              <span class="fc-num">0505-060-6055</span>
+            </button>
+          </div>
+          <div class="fc-col fc-col-tel">
+            <div class="fc-colhead"><span class="fc-tag fc-tag-tel">TEL</span><span class="fc-hint">누르면 전화</span></div>
+            <a class="fc-cell fc-tel" href="tel:16440096" aria-label="전산문의 1644-0096 — 누르면 바로 전화 연결">
+              <span class="fc-line1"><span class="fc-label">전산문의</span></span>
+              <span class="fc-num">1644-0096</span>
+            </a>
+            <a class="fc-cell fc-tel" href="tel:16449000" aria-label="고객센터 1644-9000 — 누르면 바로 전화 연결">
+              <span class="fc-line1"><span class="fc-label">고객센터</span></span>
+              <span class="fc-num">1644-9000</span>
+            </a>
+            <a class="fc-cell fc-tel" href="tel:16449600" aria-label="모니터링 1644-9600 — 누르면 바로 전화 연결">
+              <span class="fc-line1"><span class="fc-label">모니터링</span></span>
+              <span class="fc-num">1644-9600</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 일반보험 설계지원 안내 — 설계지원 1:1 행 바로 위 섹션 구분 헤더 -->
+        <p class="fc-scope" role="note" aria-label="설계지원 안내: 일반보험·장기재물 설계지원, 단체상해·여행자 보험 제외">
+          <span class="fc-scope-in">일반보험·장기재물 설계지원</span><span class="fc-scope-sep" aria-hidden="true">·</span><span class="fc-scope-ex">단체상해·여행자 보험 제외</span>
+        </p>
+
+        <!-- 설계지원 1:1 그리드 (FAX 좌 / TEL 우 · 위 그리드와 같은 열 폭) -->
+        <div class="fc-grid fc-grid-support">
+          <div class="fc-col fc-col-fax">
+            <button type="button" class="fc-cell fc-fax" data-copy="0505-060-5557" data-fax-name="설계지원 팩스" aria-label="설계지원 팩스 0505-060-5557 09~18시 — 누르면 번호 복사">
+              <span class="fc-line1"><span class="fc-label" aria-live="polite">설계지원</span><span class="fc-sub">09~18시</span></span>
+              <span class="fc-num">0505-060-5557</span>
+            </button>
+          </div>
+          <div class="fc-col fc-col-tel">
+            <a class="fc-cell fc-tel" href="tel:15223642" aria-label="설계지원 1522-3642 — 누르면 바로 전화 연결">
+              <span class="fc-line1"><span class="fc-label">설계지원</span></span>
+              <span class="fc-num">1522-3642</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="fc-ext">
+          <a class="fc-ext-link" href="https://ss.nhfire.co.kr" target="_blank" rel="noopener noreferrer" aria-label="NH 신전산 ss.nhfire.co.kr — 크롬 권장, 새 창으로 열기">
+            <span class="fc-ext-left"><span class="fc-tag">WEB</span><span class="fc-ext-name">NH 신전산</span><svg class="fc-ext-chrome" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 24 41.32 14A20 20 0 0 0 6.68 14Z"/><path fill="#FBBC05" d="M24 24 41.32 14A20 20 0 0 1 24 44Z"/><path fill="#34A853" d="M24 24 6.68 14A20 20 0 0 0 24 44Z"/><circle cx="24" cy="24" r="10.2" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#4285F4"/></svg><span class="fc-ext-sub">크롬 권장</span></span>
+            <span class="fc-ext-right"><span class="fc-ext-url">ss.nhfire.co.kr</span><span class="fc-ext-chip">열기 ↗</span></span>
+          </a>
+        </div>
+
+        <!-- 보험금 청구서 PDF 다운로드 1줄 -->
+        <div class="fc-claim">
+          <a class="fc-claim-link" href="nh-claim-form.pdf?v=1" download="NH농협손해보험_보험금청구서.pdf" target="_blank" rel="noopener" aria-label="NH농협손해보험 보험금 청구서 PDF 다운로드 — 7쪽, 누르면 파일 받기">
+            <span class="fc-claim-left"><span class="fc-claim-tag">PDF</span><span class="fc-claim-col"><span class="fc-claim-name">보험금 청구서 다운로드</span><span class="fc-claim-sub">NH농협손해보험 · PDF 7쪽</span></span></span>
+            <span class="fc-claim-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5 12 15.5 17 10.5"/><path d="M5 19.5h14"/></svg>다운로드</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot-copy">© 2026 <a href="https://retone-studio.github.io/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px">re: tone</a>. All rights reserved.</p>
+  </footer>
+
+  <!-- ══════════ 하단 고정 2버튼 바 ══════════ -->
+  <nav class="bottom-bar" aria-label="빠른 문의">
+    <!-- 전화번호는 CONFIG.PHONE에서 바꿉니다. 비어 있으면 이 버튼이 자동으로 숨겨집니다. -->
+    <a class="bb-call" data-cfg="tel" href="tel:01077228050">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
+      전화하기
+    </a>
+    <a class="bb-sms" data-cfg="sms" href="sms:01077228050">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7.5 10h9M7.5 14h5.5"/></svg>
+      문자 문의
+    </a>
+  </nav>
+</div>
+
+<!-- ══════════ 후기 작성 시트 (구글 시트에 저장 → 바로 공개) ══════════ -->
+<div class="rv-modal" id="rvModal" hidden>
+  <div class="rv-modal-dim" data-rv-close></div>
+  <div class="rv-sheet" role="dialog" aria-modal="true" aria-labelledby="rvSheetTitle">
+    <div class="rv-sheet-grab" aria-hidden="true"></div>
+    <p class="rv-sheet-eyebrow">현장 한 줄 후기</p>
+    <h3 class="rv-sheet-title" id="rvSheetTitle">한 줄만 남겨 주세요</h3>
+
+    <label class="rv-field">
+      <span>한 줄 후기<em class="rv-req">필수</em></span>
+      <textarea id="rvText" rows="3" maxlength="200" placeholder="예) 핵심만 쉽게 설명해 주셔서 이해가 잘 됐어요."></textarea>
+    </label>
+    <div class="rv-field">
+      <div class="rv-two">
+        <label class="rv-subfield">
+          <span>성함<em class="rv-req">필수</em></span>
+          <input id="rvName" type="text" maxlength="20" placeholder="성함" autocomplete="name">
+        </label>
+        <label class="rv-subfield">
+          <span>연락처 뒷 4자리<em class="rv-req">필수</em></span>
+          <input id="rvPhone4" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="0000" autocomplete="off">
+        </label>
+      </div>
+      <p class="rv-privacy">성함은 '김*인'처럼 가운데를 가려 표시되며, 연락처 뒷 4자리는 공개되지 않습니다.</p>
+    </div>
+    <div class="rv-field">
+      <span id="rvRegionLabel">지역 (선택)</span>
+      <div class="rv-regions" id="rvRegions" role="group" aria-labelledby="rvRegionLabel">
+        <button type="button" class="rv-region" data-region="천안" aria-pressed="false">천안</button>
+        <button type="button" class="rv-region" data-region="아산" aria-pressed="false">아산</button>
+        <button type="button" class="rv-region" data-region="서산" aria-pressed="false">서산</button>
+        <button type="button" class="rv-region" data-region="홍성" aria-pressed="false">홍성</button>
+        <button type="button" class="rv-region" data-region="당진" aria-pressed="false">당진</button>
+        <button type="button" class="rv-region" data-region="그 외" aria-pressed="false">그 외</button>
+      </div>
+      <input id="rvRegionOther" class="rv-region-other" type="text" maxlength="30" placeholder="지역을 입력해 주세요" autocomplete="off" aria-label="그 외 지역 직접 입력" hidden>
+    </div>
+
+    <p class="rv-error" id="rvError" role="alert" hidden></p>
+
+    <button type="button" class="btn btn-blue rv-sheet-send" id="rvSend">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <span class="rv-send-label">등록하기</span>
+    </button>
+    <button type="button" class="rv-sheet-close" data-rv-close>닫기</button>
+  </div>
+</div>
+
+<!-- ══════════ 전체 후기 세로 리스트 시트 (지역 필터) ══════════ -->
+<div class="rv-modal" id="rvAllModal" hidden>
+  <div class="rv-modal-dim" data-rva-close></div>
+  <div class="rv-sheet rv-all-sheet" id="rvAllSheet" role="dialog" aria-modal="true" aria-labelledby="rvAllTitle" tabindex="-1">
+    <div class="rv-sheet-grab" aria-hidden="true"></div>
+    <div class="rv-all-head">
+      <div class="rv-all-headtext">
+        <p class="rv-sheet-eyebrow">현장 한 줄 후기</p>
+        <h3 class="rv-sheet-title" id="rvAllTitle">전체 후기 (0건)</h3>
+      </div>
+      <button type="button" class="rv-all-x" data-rva-close aria-label="전체 후기 닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rv-all-chips" id="rvAllChips" role="group" aria-label="지역 필터">
+      <button type="button" class="rv-chip is-selected" data-filter="전체" aria-pressed="true">전체</button>
+      <button type="button" class="rv-chip" data-filter="천안" aria-pressed="false">천안</button>
+      <button type="button" class="rv-chip" data-filter="아산" aria-pressed="false">아산</button>
+      <button type="button" class="rv-chip" data-filter="서산" aria-pressed="false">서산</button>
+      <button type="button" class="rv-chip" data-filter="홍성" aria-pressed="false">홍성</button>
+      <button type="button" class="rv-chip" data-filter="당진" aria-pressed="false">당진</button>
+      <button type="button" class="rv-chip" data-filter="그 외" aria-pressed="false">그 외</button>
+    </div>
+    <div class="rv-all-list" id="rvAllList" aria-live="polite"></div>
+    <div class="rv-all-foot">
+      <button type="button" class="btn btn-outline rv-all-write" id="rvAllWrite" aria-haspopup="dialog" aria-controls="rvModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.2-1L18.5 8.7a2 2 0 0 0 0-2.8l-.4-.4a2 2 0 0 0-2.8 0L5 15.8 4 20Z"/><path d="M13.5 6.5l4 4"/></svg>
+        후기 한 줄 남기기
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 후기 등록 결과 안내 토스트 -->
+<div class="rv-toast" id="rvToast" role="status" aria-live="polite" hidden></div>
+
+<!-- ══════════ 교육추천 공유 시트 (문구 자동 복사 + 카톡·문자 바로 보내기) ══════════ -->
+<div class="rv-modal" id="eduRecModal" hidden>
+  <div class="rv-modal-dim" data-er-close></div>
+  <div class="rv-sheet" role="dialog" aria-modal="true" aria-labelledby="eduRecTitle" aria-describedby="eduRecLead">
+    <div class="rv-sheet-grab" aria-hidden="true"></div>
+    <p class="rv-sheet-eyebrow">교육추천 공유</p>
+    <h3 class="rv-sheet-title" id="eduRecTitle">✓ 문구가 복사되었습니다!</h3>
+    <p class="rv-sheet-lead" id="eduRecLead">교육담당자님이나 대표님 카톡·문자에 그대로 붙여넣기 해 주세요.</p>
+    <div class="er-preview" id="eduRecPreview">NH농협손해보험 김희영 교육매니저님의 교육을 또 듣고 싶습니다. 교육일정 잡아주시면 감사하겠습니다.
+
+교육일정문의 : https://haeintime.github.io/heeyoung/</div>
+    <button type="button" class="btn btn-blue rv-sheet-send" id="eduRecShare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>
+      <span class="er-share-label">카톡 · 문자로 바로 보내기</span>
+    </button>
+    <p class="er-note" id="eduRecNote" role="status" aria-live="polite" hidden></p>
+    <button type="button" class="btn btn-outline er-copy-again" id="eduRecCopyAgain">
+      <span class="er-copy-label" aria-live="polite">다시 복사하기</span>
+    </button>
+    <button type="button" class="rv-sheet-close" data-er-close>닫기</button>
+  </div>
+</div>
+
+<!-- 구조화 데이터 (검색용) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "김희영",
+  "jobTitle": "NH농협손해보험 충청GA 교육매니저",
+  "worksFor": { "@type": "Organization", "name": "NH농협손해보험 충청GA" },
+  "areaServed": "충청권(충남전지역)",
+  "knowsAbout": ["GA대리점 교육", "이달의 주력상품 및 영업전략", "고객별 추천 플랜 및 상담 화법"],
+  "telephone": "+82-10-7722-8050"
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var cfg = (typeof CONFIG !== 'undefined') ? CONFIG : {};
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  /* 1) CONFIG 값 적용 ─────────────────────────────────────── */
+  var phoneRaw = String(cfg.PHONE || '').trim();
+  var phoneDigits = phoneRaw.replace(/[^0-9+]/g, '');
+
+  $$('[data-cfg="phone"]').forEach(function (el) { el.textContent = phoneRaw; });
+  $$('[data-cfg="tel"]').forEach(function (el) { el.setAttribute('href', 'tel:' + phoneDigits); });
+  $$('[data-cfg="sms"]').forEach(function (el) { el.setAttribute('href', 'sms:' + phoneDigits); });
+  $$('[data-sms-body]').forEach(function (el) {
+    el.setAttribute('href', 'sms:' + phoneDigits + '?body=' + encodeURIComponent(el.getAttribute('data-sms-body') || ''));
+  });
+  $$('[data-cfg="region"]').forEach(function (el) { el.textContent = cfg.REGION || ''; });
+  $$('[data-cfg="career-before"]').forEach(function (el) { el.textContent = cfg.CAREER_BEFORE || ''; });
+  $$('[data-cfg="newsletter"]').forEach(function (el) { el.setAttribute('href', cfg.NEWSLETTER_URL || '#'); });
+  if (!cfg.NEWSLETTER_URL) {
+    $$('[data-cfg="newsletter"]').forEach(function (el) { el.hidden = true; });
+  }
+
+  /* 전화번호를 비워 두면 전화·문자 버튼은 자동으로 숨깁니다 */
+  if (!phoneDigits) {
+    document.documentElement.classList.add('no-phone');
+    $$('[data-cfg="tel"], [data-cfg="sms"], [data-sms-body]').forEach(function (el) { el.hidden = true; });
+  }
+
+  ['meta[property="og:image"]', 'meta[name="twitter:image"]'].forEach(function (sel) {
+    var m = $(sel);
+    if (m && cfg.OG_IMAGE) m.setAttribute('content', cfg.OG_IMAGE);
+  });
+
+  /* 바로가기·푸터의 '설계의뢰' → 첫 화면 맨 위로 이동 + 노란 설계의뢰 버튼(#designSms) 강조
+     바로가기·푸터의 '교안요청' → 첫 화면 맨 위로 이동 + 파란 교안요청 버튼(#materialSms) 강조 */
+  var ctaTimers = {};
+  function scrollTopAndHighlightCta(btn, key) {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    if (!btn) return;
+    if (ctaTimers[key]) clearTimeout(ctaTimers[key]);
+    btn.classList.remove('is-highlight');
+    void btn.offsetWidth; /* 같은 애니메이션 재시작 */
+    btn.classList.add('is-highlight');
+    ctaTimers[key] = setTimeout(function () {
+      btn.classList.remove('is-highlight');
+      ctaTimers[key] = null;
+    }, 1300);
+  }
+  var designSmsBtn = $('#designSms');
+  var materialSmsBtn = $('#materialSms');
+  $$('[data-design-jump]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      scrollTopAndHighlightCta(designSmsBtn, 'design');
+    });
+  });
+  $$('[data-material-jump]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      scrollTopAndHighlightCta(materialSmsBtn, 'material');
+    });
+  });
+
+  /* 2) 교육 타임블럭 — 교육 가능 시간 안내 (예약 기능 없음) ─────────
+     · 표시는 오직 '가능'(파랑) / '마감'(회색) 두 상태뿐.
+       개인 일정 제목·대리점 이름은 어떤 경우에도 표시하지 않습니다.
+     · 이동 버퍼 규칙 (TRAVEL_BUFFER_MIN = 90분):
+       대리점 일정이 T 시각에 잡히면(일정 시작 시각 기준),
+       같은 날의 슬롯 중 |슬롯 시각 - T| < 90분 인 슬롯을 자동 '마감' 처리.
+         예) T = 09:00 → 09:00 / 09:30 / 10:00 마감, 10:30 부터 가능
+         예) T = 09:30 → 09:00 / 09:30 / 10:00 / 10:30 마감, 11:00 부터 가능
+       일정 시간대 [start, end) 안에 걸리는 슬롯도 '마감'.
+     · 일정은 CONFIG.BUSY_EVENTS 에 제목 없이 날짜·시각만 넣습니다:
+         [{ date: "2027-01-04", start: "09:00", end: "10:00" }]
+     · '가능' 칸을 누르면 예약 확정이 아니라 문자 앱에 문의 문구가 채워집니다. */
+  var TRAVEL_BUFFER_MIN = 90;
+  var SLOT_TIMES = ["09:00", "09:30", "10:00", "10:30", "11:00"];
+  /* 2027년 평일 법정공휴일·대체공휴일 — Google 캘린더 '대한민국 공휴일'
+     (ko.south_korea#holiday@group.v.calendar.google.com) 2027-01-01~2027-12-31 조회 결과를
+     2027년 월력요항(관공서의 공휴일에 관한 규정)과 대조해 평일만 추출.
+     ※ 표시용 이름만 저장하며, 그 밖의 일정 데이터·제목은 넣지 않습니다.
+     ※ 식목일(4/5)·국군의날(10/1)·국민주권의 날(12/3)·크리스마스 이브(12/24)·섣달 그믐날(12/31) 같은 비법정 기념일은 제외.
+     ※ 값 = [달력 칸 이름, 접근성 안내용 정식 이름] */
+  var HOLIDAYS = {
+    "2027-01-01": ["신정", "신정"],
+    "2027-02-08": ["설연휴", "설날 연휴"],
+    "2027-02-09": ["대체휴일", "설날 대체공휴일"],
+    "2027-03-01": ["삼일절", "삼일절"],
+    "2027-05-03": ["노동절", "노동절 대체공휴일"],
+    "2027-05-05": ["어린이날", "어린이날"],
+    "2027-05-13": ["부처님", "부처님오신날"],
+    "2027-07-19": ["제헌절", "제헌절 대체공휴일"],
+    "2027-08-16": ["광복절", "광복절 대체공휴일"],
+    "2027-09-14": ["추석연휴", "추석 연휴"],
+    "2027-09-15": ["추석", "추석"],
+    "2027-09-16": ["추석연휴", "추석 연휴"],
+    "2027-10-04": ["개천절", "개천절 대체공휴일"],
+    "2027-10-11": ["한글날", "한글날 대체공휴일"],
+    "2027-12-27": ["성탄절", "성탄절 대체공휴일"]
+  };
+  var EDU_YEAR = 2027;
+  var EDU_MONTH_FIRST = 1;
+  var EDU_MONTH_LAST = 12;
+  var DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+
+  function hhmmToMin(hhmm) {
+    var p = String(hhmm || "").split(":");
+    var h = parseInt(p[0], 10);
+    var m = parseInt(p[1], 10);
+    if (isNaN(h) || isNaN(m)) return NaN;
+    return h * 60 + m;
+  }
+
+  /* 90분 이동 버퍼 판정 — 일정 시작 시각 T와 |슬롯 - T| < 90분 이면 마감 (공휴일은 전 시간 마감) */
+  function isSlotBlocked(date, slotTime, busyEvents) {
+    if (HOLIDAYS[date]) return true;
+    var slotMin = hhmmToMin(slotTime);
+    return busyEvents.some(function (ev) {
+      if (!ev || ev.date !== date) return false;
+      var startMin = hhmmToMin(ev.start);
+      if (isNaN(startMin)) return false;
+      var endMin = ev.end ? hhmmToMin(ev.end) : NaN;
+      var inEvent = !isNaN(endMin) && endMin > startMin && slotMin >= startMin && slotMin < endMin;
+      var inBuffer = Math.abs(slotMin - startMin) < TRAVEL_BUFFER_MIN;
+      return inEvent || inBuffer;
+    });
+  }
+
+  var busyEvents = (cfg.BUSY_EVENTS && Array.isArray(cfg.BUSY_EVENTS)) ? cfg.BUSY_EVENTS : [];
+  var eduCal = $('#eduCal');
+  var eduSlots = $('#eduSlots');
+  var eduDayTitle = $('#eduDayTitle');
+  var eduCalTitle = $('#eduCalTitle');
+  var eduPrevMonth = $('#eduPrevMonth');
+  var eduNextMonth = $('#eduNextMonth');
+  var currentMonth = EDU_MONTH_FIRST;
+  var monthDays = [];
+  var monthLead = 0;
+  var monthTrail = 0;
+  var selectedDate = null;
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(year, month, dom) { return year + '-' + pad2(month) + '-' + pad2(dom); }
+  function utcDow(year, month, dom) { return new Date(Date.UTC(year, month - 1, dom)).getUTCDay(); }
+
+  /* 한 달(평일 월~금) 자동 생성 — 앞뒤 빈칸으로 주(4주/5주)를 월~금 칸에 맞춥니다 */
+  function buildMonth(year, month) {
+    var days = [];
+    var daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    for (var dom = 1; dom <= daysInMonth; dom++) {
+      var dow = utcDow(year, month, dom);
+      if (dow === 0 || dow === 6) continue; /* 평일(월~금)만 */
+      var date = ymd(year, month, dom);
+      days.push({
+        date: date,
+        year: year,
+        month: month,
+        dom: dom,
+        dow: DOW_KO[dow],
+        md: month + '/' + dom,
+        holiday: !!HOLIDAYS[date]
+      });
+    }
+    var firstDow = utcDow(year, month, 1); /* 0=일 … 6=토 */
+    var lead = (firstDow >= 1 && firstDow <= 5) ? firstDow - 1 : 0; /* 토·일로 시작하면 첫 평일이 월요일 칸 */
+    var trail = (5 - ((lead + days.length) % 5)) % 5;
+    return { days: days, lead: lead, trail: trail };
+  }
+
+  function slotSmsBody(day, time) {
+    return day.md + "(" + day.dow + ") " + time + " 교육일정 문의드립니다.";
+  }
+
+  /* 날짜 하나의 상태 — 가능 칸 수 기준: full(5칸 모두 가능) / part(일부 마감) / closed(전체 마감) / holiday(공휴일) */
+  function dayStatus(day) {
+    if (day.holiday) return { open: 0, total: SLOT_TIMES.length, key: 'holiday' };
+    var open = 0;
+    SLOT_TIMES.forEach(function (time) {
+      if (!isSlotBlocked(day.date, time, busyEvents)) open += 1;
+    });
+    var total = SLOT_TIMES.length;
+    return { open: open, total: total, key: open === 0 ? 'closed' : (open === total ? 'full' : 'part') };
+  }
+
+  function findDay(date) {
+    for (var i = 0; i < monthDays.length; i++) {
+      if (monthDays[i].date === date) return monthDays[i];
+    }
+    return monthDays[0] || null;
+  }
+
+  /* 그 달의 첫 가능한 평일 (공휴일·전체 마감일은 건너뜀) */
+  function pickFirstOpenDay(days) {
+    var i;
+    for (i = 0; i < days.length; i++) {
+      if (days[i].holiday) continue;
+      if (dayStatus(days[i]).open > 0) return days[i].date;
+    }
+    for (i = 0; i < days.length; i++) {
+      if (!days[i].holiday) return days[i].date;
+    }
+    return days[0] ? days[0].date : null;
+  }
+
+  function updateMonthUI() {
+    var title = EDU_YEAR + '년 ' + currentMonth + '월';
+    if (eduCalTitle) eduCalTitle.textContent = title;
+    if (eduCal) eduCal.setAttribute('aria-label', title + ' 교육 가능 날짜 선택 (평일)');
+    if (eduPrevMonth) eduPrevMonth.disabled = (currentMonth <= EDU_MONTH_FIRST);
+    if (eduNextMonth) eduNextMonth.disabled = (currentMonth >= EDU_MONTH_LAST);
+  }
+
+  function renderCalendar() {
+    if (!eduCal) return;
+    var html = '';
+    for (var i = 0; i < monthLead; i++) html += '<span class="cal-empty" aria-hidden="true"></span>';
+    monthDays.forEach(function (d) {
+      var st = dayStatus(d);
+      var on = (d.date === selectedDate);
+      if (st.key === 'holiday') {
+        var hol = HOLIDAYS[d.date] || ['공휴일', '공휴일'];
+        html += '<button type="button" class="cal-day is-holiday" data-date="' + d.date + '" disabled aria-disabled="true" aria-label="' + d.md + '(' + d.dow + ') ' + hol[1] + ' — 마감">' +
+          '<span class="c-n">' + d.dom + '</span><span class="c-st">' + hol[0] + '</span></button>';
+        return;
+      }
+      var badge = st.key === 'full' ? '가능' : (st.key === 'part' ? '일부' : '마감');
+      var stateText = st.key === 'closed' ? '마감' : (st.key === 'full' ? '5칸 모두 가능' : '일부 마감, ' + st.open + '칸 가능');
+      html += '<button type="button" class="cal-day is-' + st.key + (on ? ' is-selected' : '') + '" data-date="' + d.date + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + d.md + '(' + d.dow + ') ' + stateText + '">' +
+        '<span class="c-n">' + d.dom + '</span><span class="c-st">' + badge + '</span></button>';
+    });
+    for (var j = 0; j < monthTrail; j++) html += '<span class="cal-empty" aria-hidden="true"></span>';
+    eduCal.innerHTML = html;
+  }
+
+  function syncCalendarSelection() {
+    if (!eduCal) return;
+    $$('.cal-day', eduCal).forEach(function (btn) {
+      var on = (btn.getAttribute('data-date') === selectedDate);
+      btn.classList.toggle('is-selected', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function renderSlots() {
+    if (!eduSlots) return;
+    var day = findDay(selectedDate);
+    if (!day) { eduSlots.innerHTML = ''; return; }
+    var title = day.month + '월 ' + day.dom + '일(' + day.dow + ') 교육 가능 시간';
+    if (eduDayTitle) eduDayTitle.textContent = title;
+    eduSlots.setAttribute('aria-label', title);
+    eduSlots.innerHTML = SLOT_TIMES.map(function (time) {
+      var label = day.md + ' ' + day.dow + '요일 ' + time;
+      if (day.holiday || isSlotBlocked(day.date, time, busyEvents)) {
+        return '<button type="button" class="tb-slot is-closed" disabled aria-label="' + label + ' 마감"><span class="s-t">' + time + '</span><span class="s-s">마감</span></button>';
+      }
+      var body = slotSmsBody(day, time);
+      var href = phoneDigits ? 'sms:' + phoneDigits + '?body=' + encodeURIComponent(body) : '#';
+      return '<a class="tb-slot is-open" href="' + href + '" data-date="' + day.date + '" data-time="' + time + '" aria-label="' + label + ' 가능 — 문자로 문의하기"><span class="s-t">' + time + '</span><span class="s-s">가능</span></a>';
+    }).join('');
+  }
+
+  function selectDay(date) {
+    if (!date || date === selectedDate) return;
+    var d = findDay(date);
+    if (!d || d.holiday) return;
+    selectedDate = date;
+    syncCalendarSelection();
+    renderSlots();
+  }
+
+  function loadMonth(month) {
+    if (month < EDU_MONTH_FIRST || month > EDU_MONTH_LAST) return;
+    currentMonth = month;
+    var built = buildMonth(EDU_YEAR, month);
+    monthDays = built.days;
+    monthLead = built.lead;
+    monthTrail = built.trail;
+    selectedDate = pickFirstOpenDay(monthDays);
+    updateMonthUI();
+    renderCalendar();
+    renderSlots();
+  }
+
+  if (eduCal && eduSlots) {
+    eduCal.addEventListener('click', function (e) {
+      var t = e.target;
+      var btn = (t && t.closest) ? t.closest('.cal-day') : null;
+      if (!btn || btn.disabled) return;
+      selectDay(btn.getAttribute('data-date'));
+    });
+    eduCal.addEventListener('keydown', function (e) {
+      var t = e.target;
+      var btn = (t && t.closest) ? t.closest('.cal-day') : null;
+      if (!btn) return;
+      var delta = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' ? -5 : e.key === 'ArrowDown' ? 5 : 0;
+      if (!delta) return;
+      var idx = -1;
+      for (var i = 0; i < monthDays.length; i++) {
+        if (monthDays[i].date === selectedDate) { idx = i; break; }
+      }
+      if (idx < 0) return;
+      var next = idx + delta;
+      while (next >= 0 && next < monthDays.length && monthDays[next].holiday) {
+        next += (delta > 0 ? 1 : -1);
+      }
+      if (next < 0 || next >= monthDays.length) return;
+      e.preventDefault();
+      selectDay(monthDays[next].date);
+      var nb = eduCal.querySelector('.cal-day[data-date="' + monthDays[next].date + '"]');
+      if (nb) nb.focus();
+    });
+    if (eduPrevMonth) eduPrevMonth.addEventListener('click', function () { loadMonth(currentMonth - 1); });
+    if (eduNextMonth) eduNextMonth.addEventListener('click', function () { loadMonth(currentMonth + 1); });
+    /* 교육 달력 '가능' 시간 칸 클릭 추적 — 개인정보/전화번호 없이 클릭 수만 기록 */
+    eduSlots.addEventListener('click', function (e) {
+      var t = e.target;
+      var slot = (t && t.closest) ? t.closest('a.tb-slot.is-open') : null;
+      if (!slot) return;
+    });
+    loadMonth(EDU_MONTH_FIRST);
+  }
+
+  /* 3) 스크롤 등장 효과 (JS 가능 + 모션 허용 시에만) ─────────── */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var targets = $$('.sec-head, .panel, .edu-board, .cta-main, .cta-single, .guide, .recruit-cards, .btn-row, .notice');
+    targets.forEach(function (el) { el.classList.add('reveal'); });
+    document.documentElement.classList.add('js-reveal');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+    targets.forEach(function (el) { io.observe(el); });
+  }
+
+})();
+</script>
+
+<!-- 현장 한 줄 후기 렌더러 + 후기 작성 시트 (구글 시트 저장 → 바로 공개) -->
+<script>
+(function () {
+  'use strict';
+
+  var cfg = (typeof CONFIG !== 'undefined') ? CONFIG : {};
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function pad2(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
+
+  /* 작성일 표기: ts("2026-12-23T20:45:00+09:00") → "2026.12.23" */
+  function fmtDate(ts) {
+    var s = String(ts == null ? '' : ts).trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+    if (m) return m[1] + '.' + pad2(m[2]) + '.' + pad2(m[3]);
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+    return '';
+  }
+
+  /* 공개 후기 항목 정리 — 공개 필드(ts, region, text, author)만 다룹니다.
+     author는 서버가 가운데를 가린 값(예: "김*인")이며 원본 성함이 아닙니다. */
+  function publicItem(r) {
+    if (!r) return null;
+    var text = String(r.text == null ? '' : r.text).trim();
+    if (!text) return null;
+    return {
+      ts: String(r.ts == null ? '' : r.ts).trim(),
+      region: String(r.region == null ? '' : r.region).trim(),
+      text: text,
+      author: String(r.author == null ? '' : r.author).trim()
+    };
+  }
+
+  /* 카드 하단 메타: 지역 · 성함(가운데 가림) · 작성일 — 값이 있는 항목만 '·'로 연결
+     withEdit=true 이면 우측 끝에 '수정' 버튼(본인 확인 후 수정, 삭제 없음)을 붙인다
+     cloneBtn=true 이면 마퀴 되풀이용 복제 카드이므로 탭 순서에서 뺀다(tabindex="-1") */
+  function reviewMetaHtml(r, dateTxt, withEdit, cloneBtn) {
+    var parts = [];
+    if (r.region) parts.push('<span class="rv-city">' + escHtml(r.region) + '</span>');
+    if (r.author) parts.push('<span class="rv-author">' + escHtml(r.author) + '</span>');
+    if (dateTxt) parts.push('<span class="rv-date">' + escHtml(dateTxt) + '</span>');
+    var html = parts.join('<span class="rv-all-dot" aria-hidden="true">·</span>');
+    if (withEdit) {
+      html += '<button type="button" class="rv-edit-btn" data-rv-edit="' + escHtml(r.ts) + '" aria-label="내 후기 수정"' + (cloneBtn ? ' tabindex="-1"' : '') + '>수정</button>';
+    }
+    return html;
+  }
+
+  /* 1) 후기 카드 렌더 — reviews 가 비어 있으면 빈 상태 카드,
+        항목이 있으면 사진 없는 한 줄 텍스트 카드(지역 배지 + 후기 + 작성일)로 자동 전환. */
+  var rvArea = document.getElementById('rvArea');
+  var STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z"/></svg>';
+
+  /* ── 전체 후기 보기 (세로 리스트 + 지역 필터 시트) ─────────── */
+  var ALL_NAMED_REGIONS = ['천안', '아산', '서산', '홍성', '당진'];
+  var ALL_FILTER_DEFAULT = '전체';
+  var rvAllWrap = document.getElementById('rvAllWrap');
+  var rvAllOpen = document.getElementById('rvAllOpen');
+  var rvAllLabel = document.getElementById('rvAllLabel');
+  var rvAllModal = document.getElementById('rvAllModal');
+  var rvAllSheet = document.getElementById('rvAllSheet');
+  var rvAllTitle = document.getElementById('rvAllTitle');
+  var rvAllChips = document.getElementById('rvAllChips');
+  var rvAllList = document.getElementById('rvAllList');
+  var rvAllWrite = document.getElementById('rvAllWrite');
+  var rvAllFilter = ALL_FILTER_DEFAULT;
+  var rvAllLastFocus = null;
+
+  /* 앞 5개 지역은 지역명이 포함된 경우 매칭, '그 외'는 앞 5개에 속하지 않는 모든 지역 */
+  function allRegionGroup(region) {
+    var g = String(region == null ? '' : region).trim();
+    if (!g) return '';
+    for (var i = 0; i < ALL_NAMED_REGIONS.length; i++) {
+      if (g.indexOf(ALL_NAMED_REGIONS[i]) !== -1) return ALL_NAMED_REGIONS[i];
+    }
+    return '그 외';
+  }
+  function allFilterMatch(r, filter) {
+    if (filter === ALL_FILTER_DEFAULT) return true;
+    var g = allRegionGroup(r.region);
+    if (filter === '그 외') return g === '그 외';
+    return g === filter;
+  }
+
+  function renderAllList() {
+    if (!rvAllList) return;
+    var shown = reviews.filter(function (r) { return allFilterMatch(r, rvAllFilter); });
+    if (!shown.length) {
+      rvAllList.removeAttribute('role');
+      rvAllList.innerHTML = '<p class="rv-all-empty" role="status">아직 해당 지역의 후기가 없습니다.</p>';
+      return;
+    }
+    rvAllList.setAttribute('role', 'list');
+    rvAllList.innerHTML = shown.map(function (r) {
+      var dateTxt = fmtDate(r.ts);
+      var meta = reviewMetaHtml(r, dateTxt, true);
+      return '<article class="rv-all-item" role="listitem">' +
+        '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
+        '<blockquote class="rv-all-quote">' + escHtml(r.text) + '</blockquote>' +
+        (meta ? '<p class="rv-all-meta">' + meta + '</p>' : '') +
+      '</article>';
+    }).join('');
+  }
+
+  function syncAllFilterUI() {
+    if (!rvAllChips) return;
+    Array.prototype.slice.call(rvAllChips.querySelectorAll('.rv-chip')).forEach(function (b) {
+      var on = b.getAttribute('data-filter') === rvAllFilter;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* 메인 '후기 전체 보기 (N건)' 버튼 · 시트 제목 · 리스트를 후기 목록과 맞춘다 */
+  function syncAllEntry() {
+    var count = reviews.length;
+    if (rvAllLabel) rvAllLabel.textContent = '후기 전체 보기 (' + count + '건)';
+    if (rvAllWrap) rvAllWrap.hidden = count === 0;
+    if (rvAllTitle) rvAllTitle.textContent = '전체 후기 (' + count + '건)';
+    renderAllList();
+  }
+
+  var reviews = [];
+  (Array.isArray(cfg.REVIEWS) ? cfg.REVIEWS : []).forEach(function (r) {
+    var it = publicItem(r);
+    if (it) reviews.push(it);
+  });
+
+  /* 후기 카드 1장 — clone 이면 마퀴 되풀이용 복제본(수정 버튼 tabindex="-1") */
+  function reviewCardHtml(r, clone) {
+    var dateTxt = fmtDate(r.ts);
+    var meta = reviewMetaHtml(r, dateTxt, true, clone);
+    return '<article class="rv-card" role="listitem">' +
+      '<div class="rv-body">' +
+        '<p class="rv-stars"><span class="sr-only">별점 5점 만점에 5점</span>' + STAR + STAR + STAR + STAR + STAR + '</p>' +
+        '<blockquote class="rv-quote">' + escHtml(r.text) + '</blockquote>' +
+        (meta ? '<p class="rv-who">' + meta + '</p>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  /* ── 후기 세로 마퀴 컨트롤러 ─────────────────────────────────
+     requestAnimationFrame으로 트랙을 translate3d 이동한다(기본 28px/s 위로).
+     · 페이지 스크롤 · 휠 · 세로 스와이프에 속도가 붙었다가(±480px/s 한도) 약 1초에 걸쳐 기본 속도로 식는다.
+     · 터치는 passive로만 듣는다 — 페이지 스크롤도 '수정' 버튼 탭도 가로막지 않는다. 6px 넘게 세로로 움직여야 드래그로 인정.
+     · 데스크톱 hover · focus-within · 손가락을 얹고 있는 동안은 기본 자동 흐름을 멈춘다.
+     · renderReviews()가 다시 불리면 이전 루프·리스너를 모두 정리한다. */
+  var rvMqStop = null;
+  function initReviewMarquee(mq) {
+    var track = mq.querySelector('.rv-mq-track');
+    var g0 = mq.querySelector('.rv-mq-group');
+    if (!track || !g0) return null;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+
+    var BASE = 28;        /* 기본 자동 흐름 속도(px/s, 위로) */
+    var MAX = 480;        /* 가속 한도(px/s) */
+    var TAU = 0.32;       /* 기본 속도로 돌아오는 지수 감쇠 시상수(약 1초면 95% 복귀) */
+    var DRAG_MIN = 6;     /* 이만큼(px) 넘게 세로로 움직여야 드래그 */
+
+    var halfH = 0;
+    function measure() { halfH = g0.offsetHeight || 0; }
+    measure();
+
+    var offset = 0;       /* 0..halfH (px) — 커질수록 위로 */
+    var vel = 0;          /* 현재 속도(px/s, + = 위로) */
+    var touching = false;
+    var dragging = false;
+    var startX = 0, startY = 0, lastY = 0, lastTouchT = 0;
+    var flickVel = 0, lastMoveT = 0;
+    var hovered = false;
+    var visible = true;
+    var raf = 0;
+    var lastT = 0;
+    var lastScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var lastWheelT = -1e9;
+    var hoverCapable = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+
+    function clampVel(v) { return v > MAX ? MAX : (v < -MAX ? -MAX : v); }
+    function wrap(v) { if (!halfH) return 0; return ((v % halfH) + halfH) % halfH; }
+    function apply() { track.style.transform = 'translate3d(0,' + (-offset).toFixed(2) + 'px,0)'; }
+
+    function step(now) {
+      raf = window.requestAnimationFrame(step);
+      if (!lastT) lastT = now;
+      var dt = (now - lastT) / 1000;
+      lastT = now;
+      if (dt <= 0) return;
+      if (dt > 0.1) dt = 0.1;   /* 탭 전환 등으로 멈췄다 돌아온 점프 방지 */
+      if (!visible || document.hidden) return;
+
+      var focusWithin = mq.contains(document.activeElement);
+      var held = touching || (hoverCapable && hovered) || focusWithin;
+      if (touching) {
+        vel = 0;               /* 손가락이 닿아 있는 동안 자동 흐름 정지, 이동은 touchmove가 직접 */
+      } else {
+        var target = held ? 0 : BASE;
+        vel = target + (vel - target) * Math.exp(-dt / TAU);
+        offset += vel * dt;
+      }
+      offset = wrap(offset);
+      apply();
+    }
+
+    function addBoost(px) {
+      /* px: 양수 = 위로 밀기. 즉시 offset에 반영 + 관성이 붙는 속도 가산 */
+      offset = wrap(offset + px * 0.4);
+      vel = clampVel(vel + px * 5);
+      apply();
+    }
+
+    function onWheel(e) {
+      var dy = e.deltaY || 0;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= (window.innerHeight || 800);
+      if (!dy) return;
+      lastWheelT = performance.now();
+      addBoost(dy);
+    }
+
+    function onScroll() {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var dy = y - lastScrollY;
+      lastScrollY = y;
+      if (!dy) return;
+      if (touching) return;                              /* 터치 드래그 중에는 touchmove가 직접 처리 */
+      if (performance.now() - lastWheelT < 120) return;  /* 마퀴 위 휠과 이중 가산 방지 */
+      var r = mq.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (r.bottom < -120 || r.top > vh + 120) return;   /* 화면 밖이면 무시 */
+      addBoost(dy);
+    }
+
+    function onTouchStart(e) {
+      if (e.touches && e.touches.length > 1) { touching = false; return; }
+      var t = e.touches ? e.touches[0] : null;
+      if (!t) return;
+      touching = true;
+      dragging = false;
+      startX = t.clientX; startY = t.clientY; lastY = t.clientY;
+      lastTouchT = performance.now();
+      lastMoveT = 0; flickVel = 0;
+    }
+    function onTouchMove(e) {
+      if (!touching) return;
+      var t = e.touches ? e.touches[0] : null;
+      if (!t) return;
+      var now = performance.now();
+      var y = t.clientY;
+      var dx = t.clientX - startX, dy = y - startY;
+      if (!dragging) {
+        if (Math.abs(dy) > DRAG_MIN && Math.abs(dy) > Math.abs(dx)) dragging = true;
+        else { lastY = y; lastTouchT = now; return; }
+      }
+      var d = lastY - y;            /* 위로 밀면 + */
+      if (d) {
+        offset = wrap(offset + d);  /* 손가락을 그대로 따라옴 */
+        apply();
+        var dtm = (now - lastTouchT) / 1000;
+        if (dtm > 0.001) {
+          var inst = d / dtm;
+          flickVel = flickVel * 0.6 + inst * 0.4;
+        }
+        lastMoveT = now;
+      }
+      lastY = y;
+      lastTouchT = now;
+    }
+    function endTouch() {
+      if (!touching) return;
+      var wasDragging = dragging;
+      touching = false;
+      dragging = false;
+      if (wasDragging) {
+        var recent = performance.now() - lastMoveT < 120;
+        vel = clampVel(recent ? flickVel * 0.85 : 0);
+      }
+      flickVel = 0;
+    }
+    function onTouchCancel() { touching = false; dragging = false; flickVel = 0; }
+    function onEnter() { hovered = true; }
+    function onLeave() { hovered = false; }
+
+    mq.addEventListener('wheel', onWheel, { passive: true });
+    mq.addEventListener('touchstart', onTouchStart, { passive: true });
+    mq.addEventListener('touchmove', onTouchMove, { passive: true });
+    mq.addEventListener('touchend', endTouch, { passive: true });
+    mq.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    if (hoverCapable) {
+      mq.addEventListener('mouseenter', onEnter);
+      mq.addEventListener('mouseleave', onLeave);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+
+    var io = null;
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { visible = en.isIntersecting; });
+      }, { rootMargin: '80px 0px' });
+      io.observe(mq);
+    }
+
+    raf = window.requestAnimationFrame(step);
+
+    return function stop() {
+      if (raf) window.cancelAnimationFrame(raf);
+      if (io) io.disconnect();
+      mq.removeEventListener('wheel', onWheel);
+      mq.removeEventListener('touchstart', onTouchStart);
+      mq.removeEventListener('touchmove', onTouchMove);
+      mq.removeEventListener('touchend', endTouch);
+      mq.removeEventListener('touchcancel', onTouchCancel);
+      mq.removeEventListener('mouseenter', onEnter);
+      mq.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+    };
+  }
+
+  /* 후기 카드 렌더 — 0건: 빈 상태 / 1~2건: 세로 스택 / 3건 이상: 세로 자동 롤링(마퀴).
+     3건 이상은 원본 묶음 + aria-hidden 복제 묶음을 이어 붙여 offset이 halfH에 닿으면 0으로 감아 끊김 없이 반복한다. */
+  function renderReviews() {
+    if (!rvArea) return;
+    if (rvMqStop) { rvMqStop(); rvMqStop = null; }
+    if (!reviews.length) {
+      rvArea.innerHTML =
+        '<div class="rv-empty">' +
+          '<span class="rv-empty-star" aria-hidden="true">' + STAR + '</span>' +
+          '<p class="rv-empty-title">첫 번째 현장 후기를 기다리고 있습니다.</p>' +
+          '<p class="rv-empty-sub">오늘 교육이 유익하셨다면 후기 한 줄 부탁드립니다.</p>' +
+        '</div>';
+      syncAllEntry();
+      return;
+    }
+    var cards = reviews.map(function (r) { return reviewCardHtml(r, false); }).join('');
+    if (reviews.length < 3) {
+      rvArea.innerHTML = '<div class="rv-stack" id="rvStack" role="list" aria-label="현장 한 줄 후기 카드">' + cards + '</div>';
+      syncAllEntry();
+      return;
+    }
+    var cloneCards = reviews.map(function (r) { return reviewCardHtml(r, true); }).join('');
+    rvArea.innerHTML =
+      '<div class="rv-mq" id="rvMq" role="list" aria-label="현장 한 줄 후기 카드 — 자동으로 위로 흐르고, 스크롤하면 더 빠르게 흐릅니다">' +
+        '<div class="rv-mq-track">' +
+          '<div class="rv-mq-group">' + cards + '</div>' +
+          '<div class="rv-mq-group" aria-hidden="true" tabindex="-1">' + cloneCards + '</div>' +
+        '</div>' +
+      '</div>';
+    var mq = document.getElementById('rvMq');
+    if (mq) rvMqStop = initReviewMarquee(mq);
+    syncAllEntry();
+  }
+  renderReviews();
+
+  /* 실시간 후기 불러오기 — REVIEWS_API_URL 이 있으면 페이지 로드 시 GET */
+  var apiUrl = String(cfg.REVIEWS_API_URL || '').trim();
+  if (apiUrl) {
+    var sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
+    fetch(apiUrl + sep + 't=' + Date.now(), { method: 'GET', cache: 'no-store' })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        var list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+        var next = [];
+        list.forEach(function (r) { var it = publicItem(r); if (it) next.push(it); });
+        reviews = next;
+        renderReviews();
+      })
+      .catch(function () { /* 불러오기 실패 시 화면은 기존 상태 유지 */ });
+  }
+
+  /* 2) 후기 한 줄 남기기 → 작성 시트 → 등록하기(POST) → 바로 공개 카드 맨 앞에 추가 */
+  var modal = document.getElementById('rvModal');
+  var openBtn = document.getElementById('rvOpen');
+  var textEl = document.getElementById('rvText');
+  var nameEl = document.getElementById('rvName');
+  var phoneEl = document.getElementById('rvPhone4');
+  var sendEl = document.getElementById('rvSend');
+  var sendLabel = sendEl ? sendEl.querySelector('.rv-send-label') : null;
+  var errEl = document.getElementById('rvError');
+  var toastEl = document.getElementById('rvToast');
+  if (!modal || !openBtn) return;
+
+  var REGION_OTHER = '그 외';
+  var regionBtns = Array.prototype.slice.call(modal.querySelectorAll('.rv-region'));
+  var regionOtherEl = document.getElementById('rvRegionOther');
+  var selectedRegion = '';
+  var sending = false;
+  var toastTimer = null;
+
+  /* 작성 모드('write') · 수정 모드('edit') — 수정 모드는 본인 확인 후 지역·후기만 바꿉니다. (삭제 없음) */
+  var sheetTitleEl = document.getElementById('rvSheetTitle');
+  var privacyEl = modal.querySelector('.rv-privacy');
+  var TITLE_WRITE = '한 줄만 남겨 주세요';
+  var TITLE_EDIT = '내 후기 수정';
+  var PRIVACY_WRITE = privacyEl ? privacyEl.textContent : '';
+  var PRIVACY_EDIT = '작성 시 입력한 성함·연락처 뒷 4자리를 입력하면 수정할 수 있습니다. (삭제는 불가)';
+  var LABEL_WRITE = '등록하기';
+  var LABEL_EDIT = '수정 완료';
+  var mode = 'write';
+  var editTs = '';
+
+  function applyMode() {
+    var isEdit = mode === 'edit';
+    if (sheetTitleEl) sheetTitleEl.textContent = isEdit ? TITLE_EDIT : TITLE_WRITE;
+    if (privacyEl) privacyEl.textContent = isEdit ? PRIVACY_EDIT : PRIVACY_WRITE;
+    if (sendLabel) sendLabel.textContent = isEdit ? LABEL_EDIT : LABEL_WRITE;
+  }
+
+  /* 지역 알약 버튼: 단일 선택, 다시 누르면 해제. '그 외' 일 때만 직접 입력칸 표시 */
+  function regionValue() {
+    if (!selectedRegion) return '';
+    if (selectedRegion === REGION_OTHER) {
+      var custom = regionOtherEl ? regionOtherEl.value.trim() : '';
+      return custom || REGION_OTHER;
+    }
+    return selectedRegion;
+  }
+  function syncRegionUI() {
+    regionBtns.forEach(function (b) {
+      var on = b.getAttribute('data-region') === selectedRegion;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (regionOtherEl) {
+      var show = selectedRegion === REGION_OTHER;
+      regionOtherEl.hidden = !show;
+      if (!show) regionOtherEl.value = '';
+    }
+  }
+  function clearError() {
+    if (!errEl) return;
+    errEl.hidden = true;
+    errEl.textContent = '';
+  }
+  function showError(msg) {
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.hidden = false;
+  }
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    window.setTimeout(function () { toastEl.classList.add('is-show'); }, 20);
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.classList.remove('is-show');
+      window.setTimeout(function () { toastEl.hidden = true; }, 240);
+    }, 2600);
+  }
+  regionBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-region');
+      selectedRegion = (selectedRegion === v) ? '' : v;
+      syncRegionUI();
+      clearError();
+      if (selectedRegion === REGION_OTHER && regionOtherEl) {
+        window.setTimeout(function () { regionOtherEl.focus(); }, 30);
+      }
+    });
+  });
+  if (regionOtherEl) regionOtherEl.addEventListener('input', clearError);
+  if (textEl) textEl.addEventListener('input', clearError);
+  if (nameEl) nameEl.addEventListener('input', clearError);
+  if (phoneEl) {
+    phoneEl.addEventListener('input', function () {
+      var v = phoneEl.value.replace(/[^0-9]/g, '').slice(0, 4);
+      if (v !== phoneEl.value) phoneEl.value = v;
+      clearError();
+    });
+    phoneEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitReview(); }
+    });
+  }
+
+  function openSheet() {
+    /* '+ 후기 한 줄 남기기' 는 항상 새 작성 모드로 깨끗하게 초기화해서 연다 */
+    mode = 'write';
+    editTs = '';
+    resetForm();
+    applyMode();
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    clearError();
+    window.setTimeout(function () { if (textEl) textEl.focus(); }, 60);
+  }
+  /* '수정' 버튼 → 수정 모드로 열기: 기존 후기·지역은 미리 채우고, 성함·연락처 뒷 4자리는 빈 칸(본인 확인용) */
+  function openEditSheet(r) {
+    if (!r || !r.ts) return;
+    if (rvAllModal && !rvAllModal.hidden) closeAllSheet(false);
+    resetForm();
+    mode = 'edit';
+    editTs = r.ts;
+    applyMode();
+    if (textEl) textEl.value = r.text || '';
+    var reg = String(r.region || '').trim();
+    if (reg) {
+      if (ALL_NAMED_REGIONS.indexOf(reg) !== -1) {
+        selectedRegion = reg;
+      } else {
+        selectedRegion = REGION_OTHER;
+        if (regionOtherEl && reg !== REGION_OTHER) regionOtherEl.value = reg;
+      }
+    }
+    syncRegionUI();
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    clearError();
+    window.setTimeout(function () { if (textEl) textEl.focus(); }, 60);
+  }
+  function closeSheet() {
+    modal.hidden = true;
+    document.documentElement.style.overflow = '';
+    mode = 'write';
+    editTs = '';
+    resetForm();
+    applyMode();
+    openBtn.focus();
+  }
+  function resetForm() {
+    if (textEl) textEl.value = '';
+    if (nameEl) nameEl.value = '';
+    if (phoneEl) phoneEl.value = '';
+    if (regionOtherEl) regionOtherEl.value = '';
+    selectedRegion = '';
+    syncRegionUI();
+    clearError();
+  }
+  function setSending(on) {
+    sending = on;
+    if (!sendEl) return;
+    sendEl.disabled = on;
+    if (sendLabel) {
+      if (on) sendLabel.textContent = (mode === 'edit') ? '수정 중…' : '등록 중…';
+      else sendLabel.textContent = (mode === 'edit') ? LABEL_EDIT : LABEL_WRITE;
+    }
+  }
+
+  function submitReview() {
+    if (sending) return;
+    var text = textEl ? textEl.value.trim() : '';
+    var name = nameEl ? nameEl.value.trim() : '';
+    var phone4 = phoneEl ? phoneEl.value.trim() : '';
+    var region = regionValue();
+    var isEdit = (mode === 'edit');
+
+    /* 입력 검증 — 실패하면 해당 칸으로 안내 */
+    if (!text) { showError('한 줄 후기를 입력해 주세요.'); if (textEl) textEl.focus(); return; }
+    if (text.length > 200) { showError('후기는 200자까지 입력할 수 있어요.'); if (textEl) textEl.focus(); return; }
+    if (!name) { showError('성함을 입력해 주세요.'); if (nameEl) nameEl.focus(); return; }
+    if (name.length > 20) { showError('성함은 20자까지 입력할 수 있어요.'); if (nameEl) nameEl.focus(); return; }
+    if (!/^\d{4}$/.test(phone4)) { showError('연락처 뒷 4자리를 숫자 4자리로 입력해 주세요.'); if (phoneEl) phoneEl.focus(); return; }
+    if (region.length > 30) { showError('지역은 30자까지 입력할 수 있어요.'); if (regionOtherEl) regionOtherEl.focus(); return; }
+    if (!apiUrl) { showError('후기 등록 서버에 연결되어 있지 않아요. 잠시 후 다시 시도해 주세요.'); return; }
+    if (isEdit && !editTs) { showError('해당 후기를 찾을 수 없습니다.'); return; }
+
+    clearError();
+    setSending(true);
+
+    /* 전송 본문에는 공개 후기 + (시트에만 비공개로 저장되는) 성함·연락처 뒷 4자리가 들어갑니다.
+       수정 모드는 action:'edit' + 등록일시(ts) — 서버가 성함·뒷4자리를 대조해 본인 확인 후 지역·후기만 바꿉니다. (삭제 없음)
+       Content-Type 을 text/plain 으로 보내 CORS preflight 없이 Apps Script 로 바로 전달됩니다. */
+    var editingTs = editTs;
+    var payload = isEdit
+      ? JSON.stringify({ action: 'edit', ts: editingTs, name: name, phone4: phone4, region: region, text: text })
+      : JSON.stringify({ region: region, text: text, name: name, phone4: phone4 });
+
+    fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: payload,
+      redirect: 'follow'
+    })
+      .then(function (res) { return res.text(); })
+      .then(function (raw) {
+        var data = null;
+        try { data = JSON.parse(raw); } catch (e) { data = null; }
+        if (!data || !data.ok) {
+          if (isEdit) {
+            showError((data && (data.error || data.message)) ? String(data.error || data.message) : '수정에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          } else {
+            showError((data && data.message) ? String(data.message) : '등록에 실패했어요. 잠시 후 다시 시도해 주세요.');
+          }
+          return;
+        }
+        if (isEdit) {
+          /* 수정 성공: 해당 ts 항목의 region/text/author 만 즉시 바꾸고 후기 카드·세로 리스트를 둘 다 다시 그립니다.
+             author는 서버가 가운데를 가린 값(예: "김*인")이며 사용자가 입력한 원본 성함은 DOM에 넣지 않습니다. */
+          var it = data.item || {};
+          var updated = publicItem({
+            ts: it.ts || editingTs,
+            region: (it.region != null) ? it.region : region,
+            text: (it.text != null) ? it.text : text,
+            author: (it.author != null) ? it.author : ''
+          });
+          if (updated) {
+            for (var k = 0; k < reviews.length; k++) {
+              if (reviews[k].ts === editingTs) { reviews[k] = updated; break; }
+            }
+          }
+          closeSheet();          /* 모달 닫기 + 입력값 초기화 + 작성 모드로 복귀 */
+          renderReviews();       /* 후기 카드 재렌더 + syncAllEntry() → 세로 리스트 재렌더 */
+          showToast('✓ 후기가 수정되었습니다!');
+          return;
+        }
+        /* 응답·화면에는 공개 필드(ts, region, text, author)만 사용합니다.
+           author는 서버가 가운데를 가린 값(예: "김*인")이며, 사용자가 입력한 원본 성함은 DOM에 넣지 않습니다. */
+        var added = publicItem({
+          ts: (data.item && data.item.ts) || '',
+          region: (data.item && data.item.region != null) ? data.item.region : region,
+          text: (data.item && data.item.text != null) ? data.item.text : text,
+          author: (data.item && data.item.author != null) ? data.item.author : ''
+        });
+        if (added) {
+          reviews.unshift(added);
+          renderReviews();
+        }
+        resetForm();
+        closeSheet();
+        showToast('후기가 등록되었어요. 감사합니다!');
+      })
+      .catch(function () {
+        showError(isEdit ? '수정에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.' : '등록에 실패했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      })
+      .then(function () { setSending(false); });
+  }
+
+  openBtn.addEventListener('click', openSheet);
+  modal.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-rv-close]')) closeSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeSheet();
+  });
+  if (sendEl) sendEl.addEventListener('click', submitReview);
+  applyMode();
+  syncRegionUI();
+
+  /* 후기 카드(.rv-who) · 전체 목록(.rv-all-meta)의 '수정' 버튼 → 수정 모드로 시트 열기 (이벤트 위임) */
+  function findReviewByTs(ts) {
+    for (var i = 0; i < reviews.length; i++) if (reviews[i].ts === ts) return reviews[i];
+    return null;
+  }
+  function onReviewEditClick(e) {
+    var t = e.target;
+    var btn = (t && t.closest) ? t.closest('.rv-edit-btn') : null;
+    if (!btn) return;
+    var r = findReviewByTs(btn.getAttribute('data-rv-edit') || '');
+    if (r) openEditSheet(r);
+  }
+  if (rvArea) rvArea.addEventListener('click', onReviewEditClick);
+  if (rvAllList) rvAllList.addEventListener('click', onReviewEditClick);
+
+  /* 3) 전체 후기 보기 시트 열기/닫기(포커스 복귀) · 지역 필터 · 작성 시트 연결 */
+  function openAllSheet() {
+    if (!rvAllModal) return;
+    rvAllLastFocus = document.activeElement;
+    rvAllFilter = ALL_FILTER_DEFAULT;
+    syncAllFilterUI();
+    syncAllEntry();
+    rvAllModal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    if (rvAllList) rvAllList.scrollTop = 0;
+    window.setTimeout(function () { if (rvAllSheet) rvAllSheet.focus(); }, 40);
+  }
+  function closeAllSheet(restoreFocus) {
+    if (!rvAllModal || rvAllModal.hidden) return;
+    rvAllModal.hidden = true;
+    document.documentElement.style.overflow = '';
+    if (restoreFocus !== false) {
+      var target = (rvAllLastFocus && document.contains(rvAllLastFocus) && rvAllLastFocus !== document.body) ? rvAllLastFocus : rvAllOpen;
+      if (target && typeof target.focus === 'function') target.focus();
+    }
+  }
+  if (rvAllOpen && rvAllModal) {
+    rvAllOpen.addEventListener('click', openAllSheet);
+    rvAllModal.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('[data-rva-close]')) closeAllSheet();
+    });
+    if (rvAllChips) {
+      rvAllChips.addEventListener('click', function (e) {
+        var t = e.target;
+        var chip = (t && t.closest) ? t.closest('.rv-chip') : null;
+        if (!chip) return;
+        rvAllFilter = chip.getAttribute('data-filter') || ALL_FILTER_DEFAULT;
+        syncAllFilterUI();
+        renderAllList();
+        if (rvAllList) rvAllList.scrollTop = 0;
+      });
+    }
+    if (rvAllWrite) {
+      rvAllWrite.addEventListener('click', function () {
+        closeAllSheet(false);
+        openSheet();
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !rvAllModal.hidden) closeAllSheet();
+    });
+  }
+})();
+</script>
+
+<!-- 02 EDUCATION '교육담당자에게 교육추천하기' — 문구 자동 복사 + 공유 안내 시트 (카톡·문자 바로 보내기) -->
+<script>
+(function () {
+  'use strict';
+
+  var btn = document.getElementById('eduRecommendCopy');
+  var modal = document.getElementById('eduRecModal');
+  if (!btn || !modal) return;
+
+  var COPY_TEXT = btn.getAttribute('data-copy-text') || '';
+  var TITLE_OK = '✓ 문구가 복사되었습니다!';
+  var LEAD_OK = '교육담당자님이나 대표님 카톡·문자에 그대로 붙여넣기 해 주세요.';
+  var TITLE_FAIL = '문구를 복사하지 못했습니다';
+  var LEAD_FAIL = '아래 문구를 길게 눌러 직접 복사해 주세요.';
+
+  var titleEl = document.getElementById('eduRecTitle');
+  var leadEl = document.getElementById('eduRecLead');
+  var previewEl = document.getElementById('eduRecPreview');
+  var shareBtn = document.getElementById('eduRecShare');
+  var copyAgainBtn = document.getElementById('eduRecCopyAgain');
+  var copyAgainLabel = copyAgainBtn ? copyAgainBtn.querySelector('.er-copy-label') : null;
+  var noteEl = document.getElementById('eduRecNote');
+  var copyAgainOrig = copyAgainLabel ? copyAgainLabel.textContent : '';
+  var noteTimer = null;
+  var copyTimer = null;
+
+  /* 미리보기 박스는 실제 복사되는 원문과 100% 동일하게 채운다 */
+  if (previewEl) previewEl.textContent = COPY_TEXT;
+
+  /* 구형 브라우저·카톡 인앱 브라우저 폴백: 보이지 않는 textarea + execCommand('copy') */
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        var p;
+        try { p = navigator.clipboard.writeText(text); } catch (e) { resolve(legacyCopy(text)); return; }
+        Promise.resolve(p).then(function () { resolve(true); }, function () { resolve(legacyCopy(text)); });
+      } else {
+        resolve(legacyCopy(text));
+      }
+    });
+  }
+
+  function syncStatus(ok) {
+    if (titleEl) titleEl.textContent = ok ? TITLE_OK : TITLE_FAIL;
+    if (leadEl) leadEl.textContent = ok ? LEAD_OK : LEAD_FAIL;
+  }
+
+  function hideNote() {
+    if (!noteEl) return;
+    if (noteTimer) { clearTimeout(noteTimer); noteTimer = null; }
+    noteEl.hidden = true;
+    noteEl.classList.remove('is-fail');
+    noteEl.textContent = '';
+  }
+
+  function showNote(msg, fail) {
+    if (!noteEl) return;
+    if (noteTimer) clearTimeout(noteTimer);
+    noteEl.hidden = false;
+    noteEl.classList.toggle('is-fail', !!fail);
+    noteEl.textContent = msg;
+    noteTimer = setTimeout(function () { noteTimer = null; noteEl.hidden = true; noteEl.textContent = ''; }, 3000);
+  }
+
+  function resetCopyAgain() {
+    if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+    if (copyAgainBtn) copyAgainBtn.classList.remove('is-copied');
+    if (copyAgainLabel) copyAgainLabel.textContent = copyAgainOrig;
+  }
+
+  function openSheet(ok) {
+    syncStatus(ok);
+    hideNote();
+    resetCopyAgain();
+    modal.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    window.setTimeout(function () { if (shareBtn) shareBtn.focus(); }, 60);
+  }
+
+  function closeSheet() {
+    modal.hidden = true;
+    document.documentElement.style.overflow = '';
+    hideNote();
+    resetCopyAgain();
+    btn.focus();
+  }
+
+  btn.addEventListener('click', function () {
+    /* 클릭(사용자 제스처) 안에서 clipboard API 를 바로 호출하고, 동시에 시트를 연다 */
+    var copying = copyText(COPY_TEXT);
+    openSheet(true);
+    copying.then(function (ok) { syncStatus(ok); });
+  });
+
+  function shareFallback() {
+    copyText(COPY_TEXT).then(function (ok) {
+      if (ok) showNote('✓ 복사 완료! 카톡·문자에 붙여넣기 해 주세요', false);
+      else showNote('복사에 실패했습니다. 위 문구를 길게 눌러 복사해 주세요', true);
+    });
+  }
+
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function () {
+      if (navigator.share && typeof navigator.share === 'function') {
+        var sharePromise;
+        try { sharePromise = navigator.share({ text: COPY_TEXT }); } catch (e) { sharePromise = Promise.reject(e); }
+        Promise.resolve(sharePromise).then(function () {
+          closeSheet();
+        }, function (err) {
+          if (err && err.name === 'AbortError') return; /* 사용자가 공유 창을 닫은 경우 */
+          shareFallback();
+        });
+      } else {
+        /* PC 등 navigator.share 미지원: 클립보드 재복사 + 안내 문구 */
+        shareFallback();
+      }
+    });
+  }
+
+  if (copyAgainBtn) {
+    copyAgainBtn.addEventListener('click', function () {
+      copyText(COPY_TEXT).then(function (ok) {
+        copyAgainBtn.classList.toggle('is-copied', ok);
+        if (copyAgainLabel) copyAgainLabel.textContent = ok ? '✓ 복사 완료!' : '복사 실패 — 다시 눌러 주세요';
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          copyTimer = null;
+          copyAgainBtn.classList.remove('is-copied');
+          if (copyAgainLabel) copyAgainLabel.textContent = copyAgainOrig;
+        }, 1500);
+      });
+    });
+  }
+
+  modal.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('[data-er-close]')) closeSheet();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.hidden) closeSheet();
+  });
+})();
+</script>
+
+<!-- 푸터 팩스번호 복사 — 누르면 클립보드에 복사 + 1.5초 '복사됨' 피드백 -->
+<script>
+(function () {
+  'use strict';
+  var faxBtns = Array.prototype.slice.call(document.querySelectorAll('.fc-fax[data-copy]'));
+  if (!faxBtns.length) return;
+
+  /* 구형 브라우저·인앱 브라우저 폴백: 보이지 않는 textarea + execCommand('copy') */
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text) {
+    return new Promise(function (resolve) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        var p;
+        try { p = navigator.clipboard.writeText(text); } catch (e) { resolve(legacyCopy(text)); return; }
+        Promise.resolve(p).then(function () { resolve(true); }, function () { resolve(legacyCopy(text)); });
+      } else {
+        resolve(legacyCopy(text));
+      }
+    });
+  }
+
+  var timers = {};
+  function setLabel(btn, lbl, origLabel, state) {
+    var name = btn.getAttribute('data-fax-name') || '팩스';
+    var num = btn.getAttribute('data-copy') || '';
+    if (state === 'copied') {
+      if (lbl) lbl.textContent = '✓ 복사됨';
+      btn.setAttribute('aria-label', name + ' ' + num + ' — 복사됨');
+    } else if (state === 'fail') {
+      if (lbl) lbl.textContent = '복사 실패';
+      btn.setAttribute('aria-label', name + ' 팩스 복사 실패 — 다시 눌러 주세요');
+    } else {
+      if (lbl) lbl.textContent = origLabel;
+      btn.setAttribute('aria-label', name + ' ' + num + ' — 누르면 번호 복사');
+    }
+  }
+
+  faxBtns.forEach(function (btn) {
+    var lbl = btn.querySelector('.fc-label');
+    var origLabel = lbl ? lbl.textContent : '';
+    btn.addEventListener('click', function () {
+      var num = btn.getAttribute('data-copy') || '';
+      copyText(num).then(function (ok) {
+        if (timers[num]) clearTimeout(timers[num]);
+        btn.classList.toggle('is-copied', ok);
+        btn.classList.toggle('is-fail', !ok);
+        setLabel(btn, lbl, origLabel, ok ? 'copied' : 'fail');
+        timers[num] = setTimeout(function () {
+          btn.classList.remove('is-copied', 'is-fail');
+          setLabel(btn, lbl, origLabel, 'idle');
+        }, 1500);
+      });
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

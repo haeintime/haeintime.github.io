@@ -1,0 +1,26 @@
+{
+  "name": "김희영 · NH농협손해보험 충청GA 교육매니저",
+  "short_name": "김희영",
+  "description": "GA대리점 교육 및 영업지원 · 충청권(충남전지역)",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#005EB8",
+  "background_color": "#F0F6FC",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
