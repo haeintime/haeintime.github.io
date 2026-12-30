@@ -1,0 +1,1660 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="googlebot" content="noindex, nofollow" />
+<meta name="theme-color" content="#6E4BFF" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="AI 사무실" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./boss-tiger.png" />
+<link rel="icon" type="image/png" href="./boss-tiger.png" />
+<title>해인 AI 사무실</title>
+<style>
+/*
+  디자인 콘셉트 탐색 (own-look.md):
+  1) 다크 레트로 픽셀 콘솔 (네이비·형광)
+  2) 종이 칸반 보드 (크림·포스트잇)
+  3) 밝은 라일락-화이트 2층 미니어처 AI 스튜디오 앱 UI (부드러운 웜우드 + NH 블루 + 라일락) -> 선택!
+  이유: 해인이 밝고 깔끔한 4탭 복층 사무실 UI를 좋아하면서,
+  본인 클로드 버전의 4개 팀(교안·리플렛·대리점·실적)과 팀별 직급·승진제를 합치길 원함.
+  바탕색은 부드러운 라벤더 아이보리(#F6F4FF), 포인트는 변우석 라일락(#6E4BFF)과 NH 블루(#005EB8).
+*/
+:root {
+  --bg: #F6F4FF;
+  --surface: #FFFFFF;
+  --surface-2: #F1EEFA;
+  --ink: #1D1B2E;
+  --ink-2: #55526B;
+  --ink-3: #86829B;
+  --line: #E6E2F2;
+  --accent: #6E4BFF;
+  --accent-soft: #EFEAFF;
+  --nh: #005EB8;
+  --nh-soft: #E8F2FC;
+  --green: #18864B;
+  --green-soft: #E7F7EE;
+  --amber: #B46A00;
+  --amber-soft: #FFF4E0;
+  --rose: #C83A5E;
+  --rose-soft: #FDECEF;
+  --shadow: 0 6px 20px rgba(42, 32, 92, 0.07);
+  --radius: 18px;
+  --nav-h: 68px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+body {
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+.app {
+  max-width: 960px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(246, 244, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+  border-bottom: 1px solid rgba(230, 226, 242, 0.85);
+}
+.topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.brand-title {
+  margin: 0;
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.brand-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(42,32,92,0.05);
+}
+.pill-btn:active { transform: scale(0.96); }
+.pill-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.count-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Panels */
+.panel { display: none; padding: 14px 16px 8px; }
+.panel.active { display: block; }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 2px 10px;
+}
+.section-head:first-child { margin-top: 2px; }
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.section-meta {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+/* 3D Office Diorama */
+.diorama-card {
+  position: relative;
+  background: var(--surface);
+  border-radius: 22px;
+  padding: 8px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.diorama-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+}
+.diorama-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #F6F4FF;
+  transition: width 0.25s ease;
+}
+.diorama-stage.zoomed {
+  width: 760px;
+}
+.diorama-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+.diorama-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 48px;
+  justify-content: center;
+}
+.pin:active { transform: translate(-50%, -50%) scale(0.92); }
+.pin-bubble {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  background: #23203A;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+  animation: bob 2.6s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.pin-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  background: #fff;
+  border: 2px solid var(--accent);
+  box-shadow: 0 3px 10px rgba(29,27,46,0.18);
+}
+.pin-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.agent-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+}
+.pin-avatar.boss {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #E5A000;
+  padding: 0;
+  overflow: hidden;
+  background: #FFF4E0;
+  box-shadow: 0 5px 14px rgba(180,106,0,0.28);
+}
+.pin-avatar.boss img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pin-name.boss {
+  background: linear-gradient(90deg, #FFE8A3, #FFF7DF);
+  color: #6B3E00;
+  border: 1px solid #E5A000;
+}
+.pin-name {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.96);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(29,27,46,0.14);
+}
+.pin-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+}
+
+.floor-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 10px;
+  min-width: 0;
+}
+.floor-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.floor-btn.active {
+  background: var(--nh);
+  border-color: var(--nh);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(0,94,184,0.22);
+}
+.floor-banner {
+  margin: 0 2px 10px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.floor-banner strong { font-size: 13.5px; display: block; }
+.floor-banner span { font-size: 12px; color: var(--ink-2); }
+.pin.dim { opacity: 0.2; filter: grayscale(0.6); }
+
+/* Segmented Tabs */
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--surface-2);
+  padding: 4px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.seg button {
+  min-height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.seg button.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(110,75,255,0.25);
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.stack { display: flex; flex-direction: column; gap: 10px; }
+
+/* Check item */
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 13px;
+  box-shadow: 0 3px 12px rgba(42,32,92,0.04);
+}
+.check-box {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 9px;
+  border: 2px solid #C8C2DC;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  color: #fff;
+  margin-top: 2px;
+}
+.check-box.done {
+  background: var(--green);
+  border-color: var(--green);
+}
+.check-body { flex: 1; min-width: 0; }
+.check-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.check-detail {
+  margin: 3px 0 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.check-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.check-tag.done { background: var(--green-soft); color: var(--green); }
+.mini-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Agent Grid */
+.agent-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+@media (min-width: 680px) {
+  .agent-grid { grid-template-columns: repeat(2, 1fr); }
+  .proj-grid { grid-template-columns: repeat(2, 1fr); }
+  .team-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.agent-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 13px;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(42,32,92,0.04);
+}
+.agent-card:active { transform: scale(0.985); }
+.agent-icon {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+}
+.agent-info { flex: 1; min-width: 0; }
+.agent-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.agent-name { font-size: 15px; font-weight: 800; }
+.status-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.st-green { background: var(--green-soft); color: var(--green); }
+.st-blue { background: var(--nh-soft); color: var(--nh); }
+.st-violet { background: var(--accent-soft); color: var(--accent); }
+.st-amber { background: var(--amber-soft); color: var(--amber); }
+.st-rose { background: var(--rose-soft); color: var(--rose); }
+.st-gray { background: var(--surface-2); color: var(--ink-2); }
+.agent-role {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Teams & Ranks */
+.team-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.team-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.team-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.team-title { font-size: 15.5px; font-weight: 800; }
+.team-desc { margin: 0 0 10px; font-size: 12px; color: var(--ink-2); }
+.team-log-list { display: flex; flex-direction: column; gap: 6px; }
+.team-log-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 12.5px;
+}
+.rank-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.rk-신입 { background: #ECEFF4; color: #4B5563; }
+.rk-대리 { background: var(--nh-soft); color: var(--nh); }
+.rk-과장 { background: var(--accent-soft); color: var(--accent); }
+.rk-팀장 { background: #FFF2CC; color: #9A5B00; }
+
+.rank-table { display: flex; flex-direction: column; gap: 7px; }
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 12.5px;
+}
+
+/* Form controls */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.field input, .field select, .field textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13.5px;
+  outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--accent);
+  background: #fff;
+}
+.field textarea { min-height: 82px; resize: vertical; }
+.btn-full {
+  width: 100%;
+  min-height: 46px;
+  border: none;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 8px;
+  box-shadow: 0 4px 14px rgba(110,75,255,0.28);
+}
+.btn-full:active { transform: scale(0.985); }
+.btn-ghost {
+  width: 100%;
+  min-height: 40px;
+  border: 1px dashed #C7BFE3;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+/* Projects */
+.proj-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.proj-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.proj-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.proj-name { margin: 0; font-size: 15px; font-weight: 800; }
+.proj-sub { margin: 4px 0 10px; font-size: 12.5px; color: var(--ink-2); }
+.bar-bg {
+  height: 9px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--nh));
+}
+.proj-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+/* Stats */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 10px;
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(42,32,92,0.04);
+}
+.kpi-val {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 24px;
+  color: var(--accent);
+}
+.kpi-lbl { font-size: 11.5px; color: var(--ink-2); font-weight: 700; margin-top: 2px; }
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.stat-row:last-child { margin-bottom: 0; }
+.stat-name { width: 70px; font-size: 13px; font-weight: 800; flex-shrink: 0; }
+.stat-bar-wrap { flex: 1; height: 12px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.stat-bar { height: 100%; border-radius: 999px; }
+.stat-num { width: 38px; text-align: right; font-size: 12.5px; font-weight: 800; color: var(--ink-2); flex-shrink: 0; }
+
+.insight-box {
+  background: var(--amber-soft);
+  border: 1px solid #F3DCAA;
+  border-radius: 16px;
+  padding: 13px 14px;
+  font-size: 13px;
+  color: #5A3B00;
+  margin-top: 12px;
+}
+.insight-box strong { color: #3D2600; }
+
+/* Bottom nav */
+.bnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+  padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px);
+}
+.bnav-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.bnav button {
+  border: none;
+  background: transparent;
+  border-radius: 14px;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.bnav button .nav-ico { font-size: 19px; line-height: 1.1; }
+.bnav button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Modal sheet */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(20, 17, 38, 0.45);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-bg.open { display: flex; }
+.modal-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  padding: 18px 18px calc(env(safe-area-inset-bottom) + 22px);
+  box-shadow: 0 -8px 30px rgba(20,17,38,0.18);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-2);
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+  transform: translateX(-50%);
+  background: #1D1B2E;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 70;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+.empty {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  padding: 8px 0;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span style="font-size:24px" aria-hidden="true">🏢</span>
+        <div>
+          <h1 class="brand-title">해인 AI 사무실</h1>
+          <p class="brand-sub" id="topMeta">2026.12.30 (수) · AI 8인 · 업무 12건</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="pill-btn" id="refreshBtn" type="button" aria-label="현황 새로고침">🔄</button>
+        <button class="pill-btn" id="jumpCheckBtn" type="button">
+          <span>내 체크</span>
+          <span class="count-dot" id="todoBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TAB 1: 사무실 -->
+  <section class="panel active" id="tab-office">
+    <div class="floor-bar" id="floorBar"></div>
+    <div class="floor-banner" id="floorBanner"></div>
+    <div class="diorama-card">
+      <div class="diorama-scroll" id="dioramaScroll">
+        <div class="diorama-stage" id="dioramaStage">
+          <img src="office-5f.png" alt="해인 HQ 5층 단면 타워" />
+        </div>
+      </div>
+      <div class="diorama-toolbar">
+        <span>임원실 · 전략회의실 · 디자인윙 · 분석윙 · 라운지 · 테라스</span>
+        <button class="mini-btn" type="button" id="zoomBtn">🔍 크게 보기</button>
+      </div>
+    </div>
+
+    <div class="section-head" id="checkAnchor">
+      <h2 class="section-title">대표님 직접 체크</h2>
+      <span class="section-meta" id="checkSummary">남은 할 일 0건</span>
+    </div>
+    <div class="seg" id="checkTabs">
+      <button type="button" data-status="todo" class="active">할 일 0</button>
+      <button type="button" data-status="hold">보류 0</button>
+      <button type="button" data-status="done">완료 0</button>
+    </div>
+    <div class="stack" id="checkList"></div>
+
+    <div class="section-head">
+      <h2 class="section-title" id="agentHeadTitle">AI 11인</h2>
+      <span class="section-meta">누르면 상세·직급</span>
+    </div>
+    <div class="agent-grid" id="agentList"></div>
+  </section>
+
+  <!-- TAB 2: 팀·직급 -->
+  <section class="panel" id="tab-teams">
+    <div class="section-head">
+      <h2 class="section-title">팀별 업무</h2>
+      <span class="section-meta" id="teamTotalMeta">전체 0건</span>
+    </div>
+    <div class="seg" id="rangeTabs">
+      <button type="button" data-range="week">이번 주</button>
+      <button type="button" data-range="month">이번 달</button>
+      <button type="button" data-range="all" class="active">전체</button>
+    </div>
+    <div class="team-grid" id="teamGrid"></div>
+
+    <div class="section-head">
+      <h2 class="section-title">직급과 승진 기준</h2>
+      <span class="section-meta">팀별 개별 직급</span>
+    </div>
+    <div class="card">
+      <div class="rank-table" id="rankCriteria"></div>
+      <hr style="border:none;border-top:1px solid var(--line);margin:14px 0" />
+      <div class="field" style="margin-bottom:8px">
+        <label for="rankAgentSel">누구의 직급을 바꿀까요?</label>
+        <select id="rankAgentSel"></select>
+      </div>
+      <div class="form-grid" id="rankSelectors"></div>
+    </div>
+
+    <div class="section-head">
+      <h2 class="section-title">업무 기록하기</h2>
+      <span class="section-meta">책상에 바로 앉히기</span>
+    </div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field">
+          <label for="logDate">날짜</label>
+          <input type="date" id="logDate" />
+        </div>
+        <div class="field">
+          <label for="logAgent">담당 AI</label>
+          <select id="logAgent"></select>
+        </div>
+        <div class="field">
+          <label for="logTeam">팀</label>
+          <select id="logTeam"></select>
+        </div>
+        <div class="field">
+          <label for="logMins">걸린 시간(분)</label>
+          <input type="number" id="logMins" min="0" placeholder="몰라도 돼요" />
+        </div>
+        <div class="field full">
+          <label for="logTitle">업무 내용</label>
+          <input type="text" id="logTitle" placeholder="예: 1/4 전략회의 10장 구성표 확정" />
+        </div>
+      </div>
+      <button class="btn-full" type="button" id="addLogBtn">책상에 앉히기</button>
+      <button class="btn-ghost" type="button" id="toggleBulkBtn">챗GPT·제미나이 업무 여러 줄 붙여넣기</button>
+      <div id="bulkWrap" style="display:none;margin-top:10px">
+        <div class="field">
+          <label for="bulkText">한 줄에 하나씩 입력 (선택한 날짜·AI·팀으로 일괄 추가)</label>
+          <textarea id="bulkText" placeholder="예:&#10;비급여암통합치료비 사례 3건 정리&#10;신담보 비교표 초안 작성"></textarea>
+        </div>
+        <button class="btn-full" type="button" id="addBulkBtn" style="background:var(--nh)">여러 줄 한 번에 추가</button>
+      </div>
+      <p style="font-size:11.5px;color:var(--ink-3);margin:10px 2px 0">
+        기록은 이 기기의 브라우저에 저장돼요. 고객 이름이나 계약 정보는 적지 마세요.
+      </p>
+    </div>
+
+    <div class="section-head">
+      <h2 class="section-title">최근 업무 기록</h2>
+      <span class="section-meta" id="recentCount">0건</span>
+    </div>
+    <div class="stack" id="recentLogs"></div>
+  </section>
+
+  <!-- TAB 3: 프로젝트 -->
+  <section class="panel" id="tab-projects">
+    <div class="section-head">
+      <h2 class="section-title">진행 프로젝트</h2>
+      <span class="section-meta" id="projMeta">6건</span>
+    </div>
+    <div class="proj-grid" id="projectList"></div>
+    <div class="insight-box">
+      <strong>최신 현황 파일 연동</strong><br />
+      이 사무실은 열 때마다 <code>status.json</code>을 다시 읽어 최신 현황을 보여 줘요. 상단 <strong>🔄</strong> 버튼으로 언제든 새로고침할 수 있어요.<br />
+      직급·체크 상태·새 업무 기록은 이 기기 브라우저에 저장돼요.
+    </div>
+  </section>
+
+  <!-- TAB 4: 성과 -->
+  <section class="panel" id="tab-stats">
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-lbl">누적 업무(건)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kpiHours">0</div>
+        <div class="kpi-lbl">기록 시간(시간)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kpiDone">0</div>
+        <div class="kpi-lbl">체크 완료</div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2 class="section-title">AI별 업무 기여</h2>
+      <span class="section-meta">전체 누적 기준</span>
+    </div>
+    <div class="card" id="agentStatsCard"></div>
+
+    <div class="section-head">
+      <h2 class="section-title">팀별 업무 비중</h2>
+      <span class="section-meta">4개 팀</span>
+    </div>
+    <div class="card" id="teamStatsCard"></div>
+
+    <div class="insight-box" id="statsInsight"></div>
+  </section>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bnav" aria-label="하단 메뉴">
+  <div class="bnav-inner">
+    <button type="button" data-tab="office" class="active"><span class="nav-ico">🏢</span><span>사무실</span></button>
+    <button type="button" data-tab="teams"><span class="nav-ico">🧑‍💼</span><span>팀·직급</span></button>
+    <button type="button" data-tab="projects"><span class="nav-ico">🚀</span><span>프로젝트</span></button>
+    <button type="button" data-tab="stats"><span class="nav-ico">📊</span><span>성과</span></button>
+  </div>
+</nav>
+
+<!-- Agent Detail Sheet -->
+<div class="modal-bg" id="agentModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="agent-icon" id="mIcon"></div>
+        <div>
+          <h3 style="margin:0;font-size:17px" id="mName"></h3>
+          <div style="font-size:12px;color:var(--ink-2)" id="mChannel"></div>
+        </div>
+      </div>
+      <button class="close-btn" type="button" id="mClose">✕</button>
+    </div>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-2)" id="mRole"></p>
+    <div style="font-size:12.5px;font-weight:800;margin-bottom:6px">팀별 현재 직급</div>
+    <div class="form-grid" id="mRanks" style="margin-bottom:14px"></div>
+    <div style="font-size:12.5px;font-weight:800;margin-bottom:6px" id="mLogHead">수행 업무</div>
+    <div id="mLinkWrap" style="margin-bottom:10px"></div>
+    <div class="stack" id="mLogs"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="status.js"></script>
+<script>
+(function () {
+  let DATA = window.OFFICE_STATUS;
+  let LIVE_OK = false;
+  function isRank(v) { return (DATA.ranks || []).some(r => r.id === v); }
+  const DEFAULT_CHECK_FILTER = "todo";
+  const STATE = {
+    tab: sessionStorage.getItem("office_tab") || "office",
+    checkTab: DEFAULT_CHECK_FILTER,
+    range: "all",
+    floor: sessionStorage.getItem("office_floor") || "all"
+  };
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function todayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  // Per-item localStorage helpers (never overwrite a single monolithic key)
+  function getRank(agentId, teamId) {
+    const k = `rank_${agentId}_${teamId}`;
+    const saved = localStorage.getItem(k);
+    if (saved && isRank(saved)) return saved;
+    const ag = DATA.agents.find(a => a.id === agentId);
+    return (ag && ag.defaultRanks[teamId]) || "신입";
+  }
+  function setRank(agentId, teamId, rank) {
+    localStorage.setItem(`rank_${agentId}_${teamId}`, rank);
+  }
+
+  function getCheckStatus(checkId, fallback) {
+    const v = localStorage.getItem(`chk_${checkId}`);
+    return (v === "todo" || v === "hold" || v === "done") ? v : fallback;
+  }
+  function setCheckStatus(checkId, status) {
+    localStorage.setItem(`chk_${checkId}`, status);
+  }
+
+  function getAllLogs() {
+    const list = [];
+    const baseLogs = Array.isArray(DATA.seedLogs) ? DATA.seedLogs : [];
+    for (const s of baseLogs) {
+      if (localStorage.getItem(`del_${s.id}`) === "1") continue;
+      list.push(s);
+    }
+    // User-added logs stored one key per log: log_<id>
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("log_")) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.id && obj.title) list.push(obj);
+        } catch (e) {}
+      }
+    }
+    return list.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.id || "").localeCompare(a.id || ""));
+  }
+
+  async function refreshFromSheet(silent) {
+    try {
+      const res = await fetch("./status.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("http");
+      const j = await res.json();
+      if (j && Array.isArray(j.agents) && Array.isArray(j.checks) && Array.isArray(j.projects)) {
+        DATA = j;
+        LIVE_OK = true;
+        renderAll();
+        if (!silent) toast(`최신 현황으로 새로고침 완료 (${j.updatedAt || ""})`);
+      } else {
+        throw new Error("shape");
+      }
+    } catch (e) {
+      if (!LIVE_OK && window.OFFICE_STATUS) { DATA = window.OFFICE_STATUS; renderAll(); }
+      if (!silent) toast("지금은 최신 현황을 불러오지 못했어요");
+    }
+  }
+
+  function filterLogsByRange(logs) {
+    if (STATE.range === "all") return logs;
+    const now = new Date();
+    const cut = new Date(now);
+    cut.setDate(now.getDate() - (STATE.range === "week" ? 7 : 30));
+    const cutStr = cut.toISOString().slice(0, 10);
+    return logs.filter(l => (l.date || "") >= cutStr);
+  }
+
+  function findAgent(id) { return DATA.agents.find(a => a.id === id) || DATA.agents[0]; }
+  function findTeam(id) { return DATA.teams.find(t => t.id === id) || DATA.teams[0]; }
+
+  function statusChipClass(status) {
+    if (status === "가동 중" || status === "운영 중" || status === "완료") return "st-green";
+    if (status === "점검 필요") return "st-rose";
+    if (status === "확인 대기") return "st-amber";
+    return "st-gray";
+  }
+
+  function renderTopAndDiorama(logs) {
+    const srcLabel = LIVE_OK ? "최신 현황" : "저장된 현황";
+    document.getElementById("topMeta").textContent =
+      `${DATA.dateLabel} · AI ${DATA.agents.length}인 · 업무 ${logs.length}건 · ${srcLabel}`;
+
+    const todoCount = DATA.checks.filter(c => getCheckStatus(c.id, c.defaultStatus) === "todo").length;
+    document.getElementById("todoBadge").textContent = String(todoCount);
+
+    // Floor elevator bar
+    const fBar = document.getElementById("floorBar");
+    fBar.innerHTML = "";
+    (DATA.floors || []).forEach(fl => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "floor-btn" + (STATE.floor === fl.id ? " active" : "");
+      b.textContent = fl.label;
+      b.addEventListener("click", () => {
+        STATE.floor = fl.id;
+        sessionStorage.setItem("office_floor", fl.id);
+        renderAll();
+      });
+      fBar.appendChild(b);
+    });
+    const curFloor = (DATA.floors || []).find(f => f.id === STATE.floor) || (DATA.floors || [])[0];
+    if (curFloor) {
+      const extraLink = (curFloor.id === "4F" || curFloor.id === "all")
+        ? `<a class="pill-btn" href="https://notebooklm.google.com/" style="font-size:11.5px;min-height:32px;padding:0 10px">📚 노트북LM ↗</a>`
+        : "";
+      document.getElementById("floorBanner").innerHTML =
+        `<div><strong>${esc(curFloor.name)}</strong><span>${esc(curFloor.desc)}</span></div>${extraLink}`;
+    }
+
+    const stage = document.getElementById("dioramaStage");
+    stage.querySelectorAll(".pin").forEach(el => el.remove());
+
+    // 호랑이 대표님 핀 (임원실 상석)
+    if (DATA.boss) {
+      const b = DATA.boss;
+      const bossBtn = document.createElement("button");
+      bossBtn.type = "button";
+      const bossOn = STATE.floor === "all" || (b.floors || []).includes(STATE.floor);
+      bossBtn.className = "pin" + (bossOn ? "" : " dim");
+      bossBtn.style.left = `${b.pos.x}%`;
+      bossBtn.style.top = `${b.pos.y}%`;
+      bossBtn.style.zIndex = bossOn ? "5" : "1";
+      bossBtn.setAttribute("aria-label", `${b.name} 요약 보기`);
+      bossBtn.innerHTML =
+        `<span class="pin-bubble" style="background:#B46A00">${esc(b.bubble)}</span>` +
+        `<span class="pin-avatar boss"><img src="${esc(b.avatar)}" alt="호랑이 대표님" /></span>` +
+        `<span class="pin-name boss">🐯 ${esc(b.name)}</span>`;
+      bossBtn.addEventListener("click", () => openBossModal(logs));
+      stage.appendChild(bossBtn);
+    }
+
+    DATA.agents.forEach(ag => {
+      const cnt = logs.filter(l => l.agentId === ag.id).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const onFloor = STATE.floor === "all" || (ag.floors || []).includes(STATE.floor);
+      btn.className = "pin" + (onFloor ? "" : " dim");
+      btn.style.left = `${ag.pos.x}%`;
+      btn.style.top = `${ag.pos.y}%`;
+      btn.style.zIndex = onFloor ? "3" : "1";
+      btn.setAttribute("aria-label", `${ag.name} 상세 보기`);
+      const dotColor = ag.status === "가동 중" ? "#18B26B" : (ag.status === "점검 필요" ? "#E0486E" : "#9CA3AF");
+      btn.innerHTML =
+        (ag.bubble ? `<span class="pin-bubble" style="background:${ag.color}">${esc(ag.bubble)}</span>` : "") +
+        `<span class="pin-avatar" style="border-color:${ag.color};background:${ag.bg};position:relative;overflow:visible">` +
+        (ag.avatar ? `<img src="${esc(ag.avatar)}" alt="${esc(ag.name)}" />` : ag.emoji) +
+        `<span class="pin-dot" style="background:${dotColor}"></span></span>` +
+        `<span class="pin-name">${esc(ag.name)} · ${cnt}</span>`;
+      btn.addEventListener("click", () => openAgentModal(ag.id));
+      stage.appendChild(btn);
+    });
+  }
+
+  function renderChecks() {
+    const counts = { todo: 0, hold: 0, done: 0 };
+    DATA.checks.forEach(c => { counts[getCheckStatus(c.id, c.defaultStatus)]++; });
+    document.getElementById("checkSummary").textContent = `남은 할 일 ${counts.todo}건 · 체크/보류`;
+    document.getElementById("todoBadge").textContent = String(counts.todo);
+
+    document.querySelectorAll("#checkTabs button").forEach(btn => {
+      const st = btn.dataset.status;
+      const lbl = st === "todo" ? "할 일" : st === "hold" ? "보류" : "완료";
+      btn.textContent = `${lbl} ${counts[st]}`;
+      btn.classList.toggle("active", STATE.checkTab === st);
+    });
+
+    const wrap = document.getElementById("checkList");
+    const items = DATA.checks.filter(c => getCheckStatus(c.id, c.defaultStatus) === STATE.checkTab);
+    if (!items.length) {
+      wrap.innerHTML = `<div class="card empty">이 칸은 비어 있어요.</div>`;
+      return;
+    }
+    wrap.innerHTML = "";
+    items.forEach(c => {
+      const st = getCheckStatus(c.id, c.defaultStatus);
+      const row = document.createElement("div");
+      row.className = "check-item";
+      const nextBtnText = st === "todo" ? "보류로" : st === "hold" ? "할 일로" : "되돌리기";
+      const nextBtnTarget = st === "todo" ? "hold" : "todo";
+      row.innerHTML = `
+        <button class="check-box ${st === "done" ? "done" : ""}" type="button" aria-label="완료 토글">
+          ${st === "done" ? "✓" : ""}
+        </button>
+        <div class="check-body">
+          <p class="check-title" style="${st === "done" ? "text-decoration:line-through;color:var(--ink-3)" : ""}">${esc(c.title)}</p>
+          <p class="check-detail">${esc(c.detail)}</p>
+          <span class="check-tag ${st === "done" ? "done" : ""}">${esc(c.tag)}</span>
+        </div>
+        <button class="mini-btn" type="button">${nextBtnText}</button>
+      `;
+      row.querySelector(".check-box").addEventListener("click", () => {
+        setCheckStatus(c.id, st === "done" ? "todo" : "done");
+        renderAll();
+        toast(st === "done" ? "할 일로 되돌렸어요" : "완료 체크!");
+      });
+      row.querySelector(".mini-btn").addEventListener("click", () => {
+        setCheckStatus(c.id, nextBtnTarget);
+        renderAll();
+        toast(nextBtnTarget === "hold" ? "보류로 옮겼어요" : "할 일로 옮겼어요");
+      });
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderAgentList(logs) {
+    const wrap = document.getElementById("agentList");
+    wrap.innerHTML = "";
+    const shown = STATE.floor === "all"
+      ? DATA.agents
+      : DATA.agents.filter(a => (a.floors || []).includes(STATE.floor));
+    const headEl = document.getElementById("agentHeadTitle");
+    if (headEl) headEl.textContent = STATE.floor === "all" ? `AI ${DATA.agents.length}인` : `${STATE.floor} 소속 AI ${shown.length}인`;
+    shown.forEach(ag => {
+      const cnt = logs.filter(l => l.agentId === ag.id).length;
+      const topRank = getRank(ag.id, "lecture");
+      const flTag = (ag.floors || []).join("·");
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "agent-card";
+      el.innerHTML = `
+        <div class="agent-icon" style="background:${ag.bg};border:1.5px solid ${ag.color}33;overflow:hidden;padding:0">${ag.avatar ? `<img src="${esc(ag.avatar)}" alt="${esc(ag.name)}" />` : ag.emoji}</div>
+        <div class="agent-info">
+          <div class="agent-name-row">
+            <span class="agent-name">${esc(ag.name)}</span>
+            <span class="rank-badge rk-${topRank}">${esc(flTag || ag.badge)}</span>
+            <span class="status-chip ${statusChipClass(ag.status)}">${esc(ag.status)}</span>
+          </div>
+          <p class="agent-role">${esc(ag.role)} · 누적 ${cnt}건</p>
+        </div>
+      `;
+      el.addEventListener("click", () => openAgentModal(ag.id));
+      wrap.appendChild(el);
+    });
+  }
+
+  function renderTeams(logs) {
+    const filtered = filterLogsByRange(logs);
+    document.getElementById("teamTotalMeta").textContent =
+      `${STATE.range === "all" ? "전체" : STATE.range === "month" ? "이번 달" : "이번 주"} ${filtered.length}건`;
+
+    document.querySelectorAll("#rangeTabs button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.range === STATE.range);
+    });
+
+    const grid = document.getElementById("teamGrid");
+    grid.innerHTML = "";
+    DATA.teams.forEach(team => {
+      const tLogs = filtered.filter(l => l.teamId === team.id);
+      const card = document.createElement("div");
+      card.className = "team-card";
+      card.innerHTML = `
+        <div class="team-top">
+          <span class="team-title">${team.icon} ${esc(team.name)}</span>
+          <span class="status-chip st-violet">${tLogs.length}건</span>
+        </div>
+        <p class="team-desc">${esc(team.desc)}</p>
+        <div class="team-log-list">
+          ${tLogs.length ? tLogs.slice(0, 6).map(l => {
+            const ag = findAgent(l.agentId);
+            const rk = getRank(ag.id, team.id);
+            return `<div class="team-log-row">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ag.emoji} ${esc(l.title)}</span>
+              <span class="rank-badge rk-${rk}">${esc(ag.name)} ${rk}</span>
+            </div>`;
+          }).join("") : `<div class="empty">아직 앉은 직원이 없어요.</div>`}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // Rank criteria
+    document.getElementById("rankCriteria").innerHTML = DATA.ranks.map(r => `
+      <div class="rank-row">
+        <span class="rank-badge rk-${r.id}">${r.label}</span>
+        <div><strong>${esc(r.rule)}</strong> · <span style="color:var(--ink-2)">${esc(r.promo)}</span></div>
+      </div>
+    `).join("");
+
+    // Rank selectors
+    const sel = document.getElementById("rankAgentSel");
+    if (!sel.options.length) {
+      DATA.agents.forEach(ag => {
+        const opt = document.createElement("option");
+        opt.value = ag.id;
+        opt.textContent = `${ag.emoji} ${ag.name} (${ag.badge})`;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", () => renderRankSelectors(sel.value));
+    }
+    renderRankSelectors(sel.value || DATA.agents[0].id);
+
+    // Recent logs
+    document.getElementById("recentCount").textContent = `${logs.length}건`;
+    const rWrap = document.getElementById("recentLogs");
+    rWrap.innerHTML = "";
+    logs.forEach(l => {
+      const ag = findAgent(l.agentId);
+      const tm = findTeam(l.teamId);
+      const row = document.createElement("div");
+      row.className = "check-item";
+      row.style.alignItems = "center";
+      row.innerHTML = `
+        <div style="font-size:11.5px;font-weight:800;color:var(--ink-3);min-width:40px">${esc((l.date || "").slice(5).replace("-", "/"))}</div>
+        <div class="check-body">
+          <p class="check-title" style="font-size:13.5px">${esc(l.title)}</p>
+          <p class="check-detail" style="margin:2px 0 0">${ag.emoji} ${esc(ag.name)} · ${esc(tm.name)}${l.mins ? ` · ${l.mins}분` : ""}</p>
+        </div>
+        <button class="mini-btn" type="button" style="color:var(--rose)">삭제</button>
+      `;
+      row.querySelector("button").addEventListener("click", () => {
+        if (l.id.startsWith("u_")) localStorage.removeItem(`log_${l.id}`);
+        else localStorage.setItem(`del_${l.id}`, "1");
+        renderAll();
+        toast("기록을 지웠어요");
+      });
+      rWrap.appendChild(row);
+    });
+  }
+
+  function renderRankSelectors(agentId) {
+    const wrap = document.getElementById("rankSelectors");
+    wrap.innerHTML = "";
+    DATA.teams.forEach(team => {
+      const f = document.createElement("div");
+      f.className = "field";
+      const cur = getRank(agentId, team.id);
+      f.innerHTML = `<label>${esc(team.name)}</label><select>${
+        DATA.ranks.map(r => `<option value="${r.id}" ${r.id === cur ? "selected" : ""}>${r.label}</option>`).join("")
+      }</select>`;
+      f.querySelector("select").addEventListener("change", e => {
+        setRank(agentId, team.id, e.target.value);
+        renderAll();
+        toast(`${findAgent(agentId).name} · ${team.name} → ${e.target.value}`);
+      });
+      wrap.appendChild(f);
+    });
+  }
+
+  function renderProjects() {
+    document.getElementById("projMeta").textContent = `${DATA.projects.length}건`;
+    const wrap = document.getElementById("projectList");
+    wrap.innerHTML = DATA.projects.map(p => {
+      const chip = p.tone === "green" ? "st-green" : p.tone === "amber" ? "st-amber" : p.tone === "violet" ? "st-violet" : "st-blue";
+      const owners = p.owners.map(id => {
+        const a = findAgent(id);
+        return `${a.emoji} ${a.name}`;
+      }).join(" · ");
+      return `
+        <div class="proj-card">
+          <div class="proj-head">
+            <h3 class="proj-name">${p.icon} ${esc(p.name)}</h3>
+            <span class="status-chip ${chip}">${esc(p.status)}</span>
+          </div>
+          <p class="proj-sub">${esc(p.sub)}</p>
+          <div class="bar-bg"><div class="bar-fill" style="width:${p.progress}%"></div></div>
+          <div class="proj-foot">
+            <span>${esc(owners)}</span>
+            <span style="color:var(--accent)">${p.progress}%</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderStats(logs) {
+    const mins = logs.reduce((s, l) => s + (Number(l.mins) || 0), 0);
+    const hrs = Math.round((mins / 60) * 10) / 10;
+    const doneCnt = DATA.checks.filter(c => getCheckStatus(c.id, c.defaultStatus) === "done").length;
+
+    document.getElementById("kpiTotal").textContent = String(logs.length);
+    document.getElementById("kpiHours").textContent = hrs ? String(hrs) : "0";
+    document.getElementById("kpiDone").textContent = String(doneCnt);
+
+    const maxAg = Math.max(1, ...DATA.agents.map(a => logs.filter(l => l.agentId === a.id).length));
+    document.getElementById("agentStatsCard").innerHTML = DATA.agents.map(ag => {
+      const cnt = logs.filter(l => l.agentId === ag.id).length;
+      const pct = Math.round((cnt / maxAg) * 100);
+      return `<div class="stat-row">
+        <div class="stat-name">${ag.emoji} ${esc(ag.name)}</div>
+        <div class="stat-bar-wrap"><div class="stat-bar" style="width:${pct}%;background:${ag.color}"></div></div>
+        <div class="stat-num">${cnt}건</div>
+      </div>`;
+    }).join("");
+
+    const maxTm = Math.max(1, ...DATA.teams.map(t => logs.filter(l => l.teamId === t.id).length));
+    document.getElementById("teamStatsCard").innerHTML = DATA.teams.map(t => {
+      const cnt = logs.filter(l => l.teamId === t.id).length;
+      const pct = Math.round((cnt / maxTm) * 100);
+      return `<div class="stat-row">
+        <div class="stat-name" style="width:94px">${t.icon} ${esc(t.name)}</div>
+        <div class="stat-bar-wrap"><div class="stat-bar" style="width:${pct}%;background:var(--nh)"></div></div>
+        <div class="stat-num">${cnt}건</div>
+      </div>`;
+    }).join("");
+
+    const topAg = [...DATA.agents].sort((a, b) =>
+      logs.filter(l => l.agentId === b.id).length - logs.filter(l => l.agentId === a.id).length
+    )[0];
+    const emptyTeams = DATA.teams.filter(t => !logs.some(l => l.teamId === t.id)).map(t => t.name);
+    document.getElementById("statsInsight").innerHTML =
+      `<strong>읽는 법</strong> — 현재 가장 많은 일을 처리한 직원은 <strong>${esc(topAg.name)}</strong>(${logs.filter(l => l.agentId === topAg.id).length}건)이에요.` +
+      (emptyTeams.length
+        ? ` 아직 비어 있는 팀은 <strong>${esc(emptyTeams.join(", "))}</strong>이에요.`
+        : ` 4개 팀 모두 실제 업무 기록이 채워졌어요!`) +
+      ` 챗GPT·제미나이 개인 창에서 한 일도 [팀·직급 → 여러 줄 붙여넣기]로 넣으면 여기에 같이 쌓여요.`;
+  }
+
+  function openBossModal(logs) {
+    const b = DATA.boss;
+    const todoCnt = DATA.checks.filter(c => getCheckStatus(c.id, c.defaultStatus) === "todo").length;
+    const holdCnt = DATA.checks.filter(c => getCheckStatus(c.id, c.defaultStatus) === "hold").length;
+    const doneCnt = DATA.checks.filter(c => getCheckStatus(c.id, c.defaultStatus) === "done").length;
+    const mIcon = document.getElementById("mIcon");
+    mIcon.innerHTML = `<img src="${esc(b.avatar)}" alt="호랑이 대표님" style="width:100%;height:100%;object-fit:cover;border-radius:14px;display:block" />`;
+    mIcon.style.background = "#FFF4E0";
+    document.getElementById("mName").textContent = `🐯 ${b.name}`;
+    document.getElementById("mChannel").textContent = b.title;
+    document.getElementById("mRole").textContent = b.note;
+    document.getElementById("mRanks").innerHTML = `
+      <div class="kpi"><div class="kpi-val" style="color:var(--rose)">${todoCnt}</div><div class="kpi-lbl">할 일</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:var(--amber)">${holdCnt}</div><div class="kpi-lbl">보류</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:var(--green)">${doneCnt}</div><div class="kpi-lbl">완료</div></div>
+      <div class="kpi"><div class="kpi-val">${logs.length}</div><div class="kpi-lbl">AI 누적(건)</div></div>
+    `;
+    document.getElementById("mLogHead").textContent = "진행 중 핵심 프로젝트";
+    document.getElementById("mLinkWrap").innerHTML = "";
+    document.getElementById("mLogs").innerHTML = DATA.projects.slice(0, 4).map(p =>
+      `<div class="team-log-row"><span>${p.icon} ${esc(p.name)}</span><span class="status-chip st-blue">${p.progress}%</span></div>`
+    ).join("");
+    document.getElementById("agentModal").classList.add("open");
+  }
+
+  function openAgentModal(agentId) {
+    const ag = findAgent(agentId);
+    const logs = getAllLogs().filter(l => l.agentId === agentId);
+    const mIconEl = document.getElementById("mIcon");
+    mIconEl.innerHTML = ag.avatar ? `<img src="${esc(ag.avatar)}" alt="${esc(ag.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:12px" />` : ag.emoji;
+    mIconEl.style.padding = ag.avatar ? "0" : "";
+    mIconEl.style.overflow = "hidden";
+    mIconEl.style.background = ag.bg;
+    document.getElementById("mName").textContent = `${ag.name} (${ag.badge})`;
+    document.getElementById("mChannel").textContent = `${ag.status} · ${ag.channel}`;
+    document.getElementById("mRole").textContent = ag.role;
+
+    const rWrap = document.getElementById("mRanks");
+    rWrap.innerHTML = "";
+    DATA.teams.forEach(team => {
+      const f = document.createElement("div");
+      f.className = "field";
+      const cur = getRank(agentId, team.id);
+      f.innerHTML = `<label>${team.icon} ${esc(team.name)}</label><select>${
+        DATA.ranks.map(r => `<option value="${r.id}" ${r.id === cur ? "selected" : ""}>${r.label}</option>`).join("")
+      }</select>`;
+      f.querySelector("select").addEventListener("change", e => {
+        setRank(agentId, team.id, e.target.value);
+        renderAll();
+        toast(`${ag.name} · ${team.name} → ${e.target.value}`);
+      });
+      rWrap.appendChild(f);
+    });
+
+    document.getElementById("mLogHead").textContent = `수행 업무 (${logs.length}건)`;
+    document.getElementById("mLinkWrap").innerHTML = ag.link
+      ? `<a class="btn-full" href="${esc(ag.link)}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:var(--nh)">${esc(ag.name)} 바로 열기 ↗</a>`
+      : "";
+    document.getElementById("mLogs").innerHTML = logs.length
+      ? logs.map(l => `<div class="team-log-row"><span>${esc(l.title)}</span><span style="color:var(--ink-3);font-size:11px;flex-shrink:0">${esc(findTeam(l.teamId).name)}</span></div>`).join("")
+      : `<div class="empty">아직 기록된 업무가 없어요.</div>`;
+
+    document.getElementById("agentModal").classList.add("open");
+  }
+
+  function switchTab(tab) {
+    STATE.tab = tab;
+    sessionStorage.setItem("office_tab", tab);
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.getElementById(`tab-${tab}`).classList.add("active");
+    document.querySelectorAll(".bnav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function renderAll() {
+    const logs = getAllLogs();
+    renderTopAndDiorama(logs);
+    renderChecks();
+    renderAgentList(logs);
+    renderTeams(logs);
+    renderProjects();
+    renderStats(logs);
+  }
+
+  // Init form dropdowns
+  document.getElementById("logDate").value = todayISO();
+  const logAg = document.getElementById("logAgent");
+  DATA.agents.forEach(ag => {
+    const o = document.createElement("option");
+    o.value = ag.id;
+    o.textContent = `${ag.emoji} ${ag.name}`;
+    logAg.appendChild(o);
+  });
+  const logTm = document.getElementById("logTeam");
+  DATA.teams.forEach(t => {
+    const o = document.createElement("option");
+    o.value = t.id;
+    o.textContent = `${t.icon} ${t.name}`;
+    logTm.appendChild(o);
+  });
+
+  // Event bindings
+  document.querySelectorAll(".bnav button").forEach(b => {
+    b.addEventListener("click", () => switchTab(b.dataset.tab));
+  });
+  document.getElementById("refreshBtn").addEventListener("click", () => refreshFromSheet(false));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshFromSheet(true);
+  });
+  document.getElementById("jumpCheckBtn").addEventListener("click", () => {
+    switchTab("office");
+    setTimeout(() => document.getElementById("checkAnchor").scrollIntoView({ behavior: "smooth", block: "start" }), 40);
+  });
+  document.querySelectorAll("#checkTabs button").forEach(b => {
+    b.addEventListener("click", () => { STATE.checkTab = b.dataset.status; renderChecks(); });
+  });
+  document.querySelectorAll("#rangeTabs button").forEach(b => {
+    b.addEventListener("click", () => { STATE.range = b.dataset.range; renderTeams(getAllLogs()); });
+  });
+  document.getElementById("mClose").addEventListener("click", () => document.getElementById("agentModal").classList.remove("open"));
+  document.getElementById("agentModal").addEventListener("click", e => {
+    if (e.target.id === "agentModal") document.getElementById("agentModal").classList.remove("open");
+  });
+
+  document.getElementById("zoomBtn").addEventListener("click", () => {
+    const st = document.getElementById("dioramaStage");
+    const sc = document.getElementById("dioramaScroll");
+    const on = st.classList.toggle("zoomed");
+    document.getElementById("zoomBtn").textContent = on ? "한눈에 보기" : "🔍 크게 보기";
+    if (on) sc.scrollLeft = Math.max(0, (st.scrollWidth - sc.clientWidth) / 2);
+  });
+
+  document.getElementById("addLogBtn").addEventListener("click", () => {
+    const title = document.getElementById("logTitle").value.trim();
+    if (!title) { toast("업무 내용을 적어 주세요!"); return; }
+    const id = `u_${Date.now()}`;
+    const obj = {
+      id,
+      date: document.getElementById("logDate").value || todayISO(),
+      agentId: document.getElementById("logAgent").value,
+      teamId: document.getElementById("logTeam").value,
+      mins: Number(document.getElementById("logMins").value) || 0,
+      title
+    };
+    localStorage.setItem(`log_${id}`, JSON.stringify(obj));
+    document.getElementById("logTitle").value = "";
+    document.getElementById("logMins").value = "";
+    renderAll();
+    toast("책상에 앉혔어요!");
+  });
+
+  document.getElementById("toggleBulkBtn").addEventListener("click", () => {
+    const w = document.getElementById("bulkWrap");
+    w.style.display = w.style.display === "none" ? "block" : "none";
+  });
+
+  document.getElementById("addBulkBtn").addEventListener("click", () => {
+    const lines = document.getElementById("bulkText").value
+      .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length) { toast("붙여넣을 업무를 입력해 주세요!"); return; }
+    const base = Date.now();
+    lines.forEach((title, idx) => {
+      const id = `u_${base}_${idx}`;
+      localStorage.setItem(`log_${id}`, JSON.stringify({
+        id,
+        date: document.getElementById("logDate").value || todayISO(),
+        agentId: document.getElementById("logAgent").value,
+        teamId: document.getElementById("logTeam").value,
+        mins: 0,
+        title
+      }));
+    });
+    document.getElementById("bulkText").value = "";
+    document.getElementById("bulkWrap").style.display = "none";
+    renderAll();
+    toast(`${lines.length}건을 책상에 앉혔어요!`);
+  });
+
+  switchTab(STATE.tab);
+  renderAll();
+  refreshFromSheet(true);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
