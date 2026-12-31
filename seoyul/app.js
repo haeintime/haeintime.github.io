@@ -35,15 +35,27 @@
     return (arr || []).map(function (l) { return '<span>' + l + '</span>'; }).join('');
   }
 
-  function heroBadge(name) {
-    return '<div class="hero-badge" aria-hidden="true">' +
-      '<svg viewBox="0 0 200 200">' +
-        '<circle cx="100" cy="100" r="94" fill="#FFFFFF" opacity=".7"/>' +
-        '<circle cx="100" cy="100" r="72" fill="#DCEBFF"/>' +
-        '<path d="M30 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#C85A53" opacity=".5"/>' +
-        '<path d="M166 128l1.8 4.5 4.5 1.8-4.5 1.8-1.8 4.5-1.8-4.5-4.5-1.8 4.5-1.8z" fill="#7FA08A" opacity=".6"/>' +
-        '<circle cx="160" cy="52" r="5" fill="#8EC5F0" opacity=".8"/>' +
-        '<g class="badge-glyph" transform="translate(58 58) scale(3.5)">' + (ICON[name] || ICON.sparkle) + '</g>' +
+  /* 페이지별 챕터 번호 (홈 = Chapter 00) */
+  var CHAPTER = {
+    about: '01', dream: '02', gallery: '03', journal: '04', reading: '05',
+    bakery: '06', schools: '07', challenge: '08', growth: '09'
+  };
+
+  /* 홈 3컬럼 매거진 인덱스 라벨 */
+  var INDEX_META = [
+    { no: '01', en: 'Make &amp; Learn' },
+    { no: '02', en: 'Discover' },
+    { no: '03', en: 'Grow' }
+  ];
+
+  function pageStamp(name) {
+    return '<div class="page-stamp" aria-hidden="true">' +
+      '<svg viewBox="0 0 120 120">' +
+        '<circle cx="60" cy="60" r="58" fill="none" stroke="#CFDCE7" stroke-width="1"/>' +
+        '<circle cx="60" cy="60" r="49" fill="none" stroke="#C9DEEE" stroke-width=".8"/>' +
+        '<g class="stamp-glyph" transform="translate(36 36) scale(2)">' + (ICON[name] || ICON.sparkle) + '</g>' +
+        '<circle cx="93" cy="31" r="3.2" fill="#B4534D"/>' +
+        '<circle cx="22" cy="82" r="1.6" fill="#C9DEEE"/>' +
       '</svg>' +
     '</div>';
   }
@@ -51,10 +63,11 @@
   function emptyArt(name) {
     return '<div class="empty-art" aria-hidden="true">' +
       '<svg viewBox="0 0 120 120">' +
-        '<circle cx="60" cy="60" r="56" fill="#E8F3FF"/>' +
-        '<circle cx="60" cy="60" r="45" fill="#FFFFFF" stroke="#C9DFF3" stroke-width="1.6" stroke-dasharray="3 6" stroke-linecap="round"/>' +
-        '<path d="M98 30l2.6 6.4 6.4 2.6-6.4 2.6-2.6 6.4-2.6-6.4-6.4-2.6 6.4-2.6z" fill="#C85A53" opacity=".45"/>' +
-        '<g class="art-glyph" transform="translate(40 40) scale(1.68)">' + (ICON[name] || ICON.sparkle) + '</g>' +
+        '<circle cx="60" cy="60" r="58" fill="#F2F6FA"/>' +
+        '<circle cx="60" cy="60" r="50" fill="#FAFBFD" stroke="#C9DEEE" stroke-width="1"/>' +
+        '<circle cx="60" cy="60" r="44" fill="none" stroke="#CFDCE7" stroke-width=".8" stroke-dasharray="1 5" stroke-linecap="round"/>' +
+        '<circle cx="98" cy="30" r="2.6" fill="#B4534D"/>' +
+        '<g class="art-glyph" transform="translate(40 40) scale(1.667)">' + (ICON[name] || ICON.sparkle) + '</g>' +
       '</svg>' +
     '</div>';
   }
@@ -67,18 +80,18 @@
     '</div>';
   }
 
-  function pageHero(page, badgeIcon) {
+  function pageHero(page, badgeIcon, chapterNo) {
     var lead = Array.isArray(page.lead) ? page.lead.join('<br>') : (page.lead || '');
     var desc = (page.desc && page.desc.length) ? '<p class="desc">' + page.desc.join('<br>') + '</p>' : '';
     return '<section class="page-hero">' +
       '<div class="wrap page-hero-inner">' +
-        '<div class="hero-copy">' +
-          '<p class="eyebrow">' + page.eyebrow + '</p>' +
+        '<div class="page-hero-copy">' +
+          '<p class="chapter-line"><span class="chapter">Chapter ' + chapterNo + '</span><span class="chapter-rule" aria-hidden="true"></span><span class="eyebrow-en">' + page.eyebrow + '</span></p>' +
           '<h1 class="display page-title">' + lines(page.title) + '</h1>' +
-          '<p class="lead">' + lead + '</p>' +
+          (lead ? '<p class="lead">' + lead + '</p>' : '') +
           desc +
         '</div>' +
-        (badgeIcon ? heroBadge(badgeIcon) : '') +
+        (badgeIcon ? pageStamp(badgeIcon) : '') +
       '</div>' +
     '</section>';
   }
@@ -90,7 +103,7 @@
         '<div><h3>' + f.label + '</h3><p>' + f.desc + '</p></div>' +
       '</div>';
     }).join('');
-    return '<section class="block">' +
+    return '<section class="block form-block">' +
       '<div class="wrap">' +
         '<div class="section-head"><h2 class="section-title">' + title + '</h2></div>' +
         '<div class="form-grid">' + cards + '</div>' +
@@ -98,14 +111,16 @@
     '</section>';
   }
 
-  /* ───────────── 1. 홈 ───────────── */
+  /* ───────────── 1. 홈 (매거진 커버) ───────────── */
   function renderHome() {
     var h = D.home;
-    var cards = h.explore.cards.map(function (c) {
+    var cards = h.explore.cards.map(function (c, i) {
+      var meta = INDEX_META[i] || { no: '0' + (i + 1), en: '' };
       var links = c.links.map(function (l) {
         return '<a class="card-link" href="#' + l.route + '">' + l.label + '</a>';
       }).join('<span class="card-sep" aria-hidden="true">·</span>');
       return '<article class="explore-card">' +
+        '<div class="index-top"><span class="index-no">' + meta.no + '</span><span class="index-en">' + meta.en + '</span></div>' +
         '<span class="icon-tile">' + icon(c.icon) + '</span>' +
         '<p class="card-tag">' + c.tag + '</p>' +
         '<h3 class="card-title">' + links + '</h3>' +
@@ -113,15 +128,16 @@
       '</article>';
     }).join('');
 
-    var flow = h.waiting.flow.map(function (s, i) {
-      return (i ? '<li class="flow-arrow" aria-hidden="true">→</li>' : '') + '<li>' + s + '</li>';
+    var flow = h.waiting.flow.map(function (s) {
+      return '<li>' + s + '</li>';
     }).join('');
 
     return '<div class="page">' +
-      '<section class="home-hero">' +
-        '<div class="wrap home-hero-inner">' +
+      '<section class="home-cover">' +
+        '<div class="wrap home-cover-inner">' +
           '<div class="home-copy">' +
-            '<p class="eyebrow">' + h.eyebrow + '</p>' +
+            '<p class="chapter-line"><span class="chapter">Chapter 00</span><span class="chapter-rule" aria-hidden="true"></span><span class="chapter-note">Editorial Note</span></p>' +
+            '<p class="cover-eyebrow">' + h.eyebrow + '</p>' +
             '<h1 class="display home-title">' + lines(h.title) + '</h1>' +
             '<p class="home-lead">' + h.lead + '</p>' +
             '<p class="home-desc">' + h.desc.join('<br>') + '</p>' +
@@ -132,20 +148,19 @@
           '</div>' +
           '<div class="home-art" id="heroArtSlot"></div>' +
         '</div>' +
-        '<svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 38C240 78 480 6 720 28s480 52 720 12v40H0z" fill="#F6FAFF"/></svg>' +
       '</section>' +
 
       '<section class="statement">' +
-        '<div class="wrap">' +
-          '<span class="ornament" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span>' +
-          '<h2>' + h.statement.title.join('<br>') + '</h2>' +
-          '<p>' + h.statement.desc.join('<br>') + '</p>' +
+        '<div class="wrap statement-inner">' +
+          '<span class="quote-mark" aria-hidden="true">“</span>' +
+          '<h2 class="display statement-title">' + h.statement.title.join('<br>') + '</h2>' +
+          '<p class="statement-desc">' + h.statement.desc.join('<br>') + '</p>' +
         '</div>' +
       '</section>' +
 
       '<section class="explore">' +
         '<div class="wrap">' +
-          '<div class="section-head">' +
+          '<div class="section-head section-head-center">' +
             '<p class="eyebrow">' + h.explore.eyebrow + '</p>' +
             '<h2 class="display section-title">' + h.explore.title + '</h2>' +
           '</div>' +
@@ -156,10 +171,10 @@
       '<section class="waiting">' +
         '<div class="wrap">' +
           '<div class="waiting-card">' +
-            '<span class="waiting-icon">' + icon('sparkle') + '</span>' +
-            '<h2>' + h.waiting.title + '</h2>' +
-            '<p>' + h.waiting.desc.join('<br>') + '</p>' +
-            '<ul class="flow">' + flow + '</ul>' +
+            '<span class="waiting-icon" aria-hidden="true">' + icon('sparkle') + '</span>' +
+            '<h2 class="display waiting-title">' + h.waiting.title + '</h2>' +
+            '<p class="waiting-desc">' + h.waiting.desc.join('<br>') + '</p>' +
+            '<ol class="flow">' + flow + '</ol>' +
           '</div>' +
         '</div>' +
       '</section>' +
@@ -179,7 +194,7 @@
       '</article>';
     }).join('');
     return '<div class="page">' +
-      pageHero(p, 'drop') +
+      pageHero(p, 'drop', CHAPTER.about) +
       '<section class="block"><div class="wrap"><div class="about-grid">' + cards + '</div></div></section>' +
     '</div>';
   }
@@ -195,11 +210,11 @@
       '</article>';
     }).join('');
     var note = '<div class="note-card">' +
-      '<div><h3>' + icon('pen') + p.note.title + '</h3></div>' +
+      '<h3>' + icon('pen') + '<span>' + p.note.title + '</span></h3>' +
       '<ul class="item-chips rose">' + p.note.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>' +
     '</div>';
     return '<div class="page">' +
-      pageHero(p, 'sparkle') +
+      pageHero(p, 'sparkle', CHAPTER.dream) +
       '<section class="block"><div class="wrap"><div class="dream-steps">' + steps + '</div>' + note + '</div></section>' +
     '</div>';
   }
@@ -241,7 +256,7 @@
       return '<button type="button" class="filter-chip' + (i === 0 ? ' is-active' : '') + '" data-filter="' + f + '" aria-pressed="' + (i === 0) + '">' + f + '</button>';
     }).join('');
     return '<div class="page">' +
-      pageHero(p, 'cake') +
+      pageHero(p, 'cake', CHAPTER.gallery) +
       '<section class="block">' +
         '<div class="wrap">' +
           '<div class="filter-bar" id="galleryFilters" role="group" aria-label="작품 카테고리">' + chips + '</div>' +
@@ -300,7 +315,7 @@
     });
     return '<ol class="timeline-list">' + groups.map(function (g) {
       return '<li class="timeline-month">' +
-        '<div class="month-label"><span class="month-dot"></span><span>' + monthLabel(g.m) + '</span></div>' +
+        '<div class="month-label"><span class="month-dot" aria-hidden="true"></span><span>' + monthLabel(g.m) + '</span></div>' +
         '<div class="month-entries">' + g.list.map(journalCard).join('') + '</div>' +
       '</li>';
     }).join('') + '</ol>';
@@ -313,7 +328,7 @@
       ? journalTimeline(entries)
       : emptyState(p.emptyTitle, p.emptyDesc, 'whisk');
     return '<div class="page">' +
-      pageHero(p, 'whisk') +
+      pageHero(p, 'whisk', CHAPTER.journal) +
       '<section class="block"><div class="wrap">' + body + '</div></section>' +
       formSection(p.formTitle, p.form) +
     '</div>';
@@ -347,7 +362,7 @@
   function renderRecordPage(id, badgeIcon) {
     var p = D[id];
     return '<div class="page">' +
-      pageHero(p, badgeIcon) +
+      pageHero(p, badgeIcon, CHAPTER[id]) +
       '<section class="block"><div class="wrap">' + recordSection(id) + '</div></section>' +
       formSection(p.formTitle, p.form) +
     '</div>';
@@ -356,9 +371,9 @@
   /* ───────────── 10. 성장 기록 ───────────── */
   function renderGrowth() {
     var p = D.growth;
-    var tl = p.timeline.map(function (t) {
+    var tl = p.timeline.map(function (t, i) {
       return '<li class="tl-item">' +
-        '<div class="tl-rail"><span class="tl-dot"></span></div>' +
+        '<div class="tl-rail"><span class="tl-no" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span><span class="tl-dot" aria-hidden="true"></span></div>' +
         '<div class="tl-content">' +
           '<span class="tl-year">' + t.year + '</span>' +
           '<h3>' + t.title + '</h3>' +
@@ -383,7 +398,7 @@
     }).join('');
 
     return '<div class="page">' +
-      pageHero(p, 'sprout') +
+      pageHero(p, 'sprout', CHAPTER.growth) +
       '<section class="block">' +
         '<div class="wrap">' +
           '<div class="section-head"><h2 class="section-title">' + p.timelineTitle + '</h2></div>' +
@@ -433,6 +448,7 @@
 
   function closeMenu() {
     header.classList.remove('nav-open');
+    document.body.classList.remove('nav-open');
     navToggle.setAttribute('aria-expanded', 'false');
     navToggle.setAttribute('aria-label', '메뉴 열기');
   }
@@ -465,6 +481,7 @@
 
   navToggle.addEventListener('click', function () {
     var open = header.classList.toggle('nav-open');
+    document.body.classList.toggle('nav-open', open);
     navToggle.setAttribute('aria-expanded', String(open));
     navToggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
   });
