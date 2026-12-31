@@ -10,6 +10,7 @@
   var REAL = window.GA_REAL;
   var ROLE_KEY = 'nh_ga_hub_role_v1';
   var VISIT_KEY = 'nh_ga_hub_visits_v1';
+  var EMP_KEY = 'nh_ga_hub_saved_emp_id';
 
   /* ---------- DB 역할 ↔ 샘플 역할 키 ---------- */
   var DB_ROLE_KEY = { branch_manager: 'branch', vice_branch_manager: 'deputy', edu_manager: 'edu', sales_manager: 'sales' };
@@ -226,6 +227,25 @@
   }
   function saveVisits() {
     try { localStorage.setItem(VISIT_KEY, JSON.stringify(state.visits)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+
+  /* =====================================================================
+     로그인 사번 기억하기 (localStorage · 비밀번호는 절대 저장하지 않음)
+     ===================================================================== */
+  function loadSavedEmpId() {
+    try { return String(localStorage.getItem(EMP_KEY) || '').trim(); } catch (e) { return ''; }
+  }
+  function saveEmpId(id) {
+    try {
+      var v = String(id || '').trim();
+      if (v) localStorage.setItem(EMP_KEY, v);
+      else localStorage.removeItem(EMP_KEY);
+    } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+  function focusLoginPasswordIfRemembered() {
+    if (!loadSavedEmpId()) return;
+    var pwEl = document.getElementById('login-password');
+    if (pwEl) { try { pwEl.focus(); } catch (e) { /* 무시 */ } }
   }
 
   /* =====================================================================
@@ -1175,6 +1195,8 @@
 
   function viewLogin() {
     var err = state.authError ? '<div class="login-error" id="login-error" role="alert">' + esc(state.authError) + '</div>' : '<div class="login-error" id="login-error" role="alert"></div>';
+    var savedEmp = loadSavedEmpId();
+    var empVal = savedEmp || state.email || '';
     return '<div class="login-wrap">' +
       '<div class="login-hero">' +
         '<img class="login-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
@@ -1184,7 +1206,11 @@
       '</div>' +
       '<form class="login-card" id="login-form" novalidate>' +
         '<label class="field-label" for="login-email">사번</label>' +
-        '<input class="field-input" id="login-email" name="username" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="예: A0000000" value="' + esc(state.email || '') + '">' +
+        '<input class="field-input" id="login-email" name="username" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="예: A0000000" value="' + esc(empVal) + '">' +
+        '<label class="remember-row" for="login-remember">' +
+          '<input type="checkbox" class="remember-chk" id="login-remember" name="remember" checked>' +
+          '<span>사번 기억하기</span>' +
+        '</label>' +
         '<p class="login-hint">사번(또는 등록 이메일)과 비밀번호로 로그인해 주세요.</p>' +
         '<label class="field-label" for="login-password" style="margin-top:9px;">비밀번호</label>' +
         '<input class="field-input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호">' +
@@ -1231,10 +1257,14 @@
     var loginId = (idEl && idEl.value || '').trim();
     var pw = pwEl ? pwEl.value : '';
     if (!loginId || !pw) { showLoginError('사번과 비밀번호를 입력해 주세요.'); return; }
+    var remEl = document.getElementById('login-remember');
+    var remember = !remEl || remEl.checked;
     state.email = loginId;
     showLoginError('');
     setLoginBusy(true);
     REAL.signIn(loginId, pw).then(function () {
+      /* 로그인 성공 시에만 사번을 기억(또는 삭제) — 비밀번호는 저장하지 않음 */
+      if (remember) saveEmpId(loginId); else saveEmpId('');
       return REAL.getSession();
     }).then(function (session) {
       if (!session || !session.user) throw new Error('세션을 만들지 못했습니다.');
@@ -1295,6 +1325,7 @@
 
   function resetSessionState() {
     state.mode = 'login';
+    state.email = '';
     state.profile = null;
     state.profileMap = {};
     state.summary = [];
@@ -1651,6 +1682,7 @@
     }
     if (state.mode === 'login') {
       main.innerHTML = viewLogin() + loginFooterHtml();
+      focusLoginPasswordIfRemembered();
       return;
     }
     if (state.mode === 'noprofile') {

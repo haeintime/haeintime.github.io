@@ -569,6 +569,8 @@ ul, ol { padding: 0; list-style: none; }
 .login-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 15px 15px; box-shadow: 0 8px 26px rgba(0, 40, 90, .06); }
 .login-card .field-input { padding: 11px 12px; font-size: 14px; }
 .login-hint { margin: 7px 1px 0; font-size: 11px; color: var(--muted); line-height: 1.45; }
+.remember-row { display: inline-flex; align-items: center; gap: 7px; margin-top: 9px; font-size: 12.5px; font-weight: 700; color: var(--blue-deep); letter-spacing: -.01em; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.remember-chk { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
 .login-error { min-height: 18px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--down); line-height: 1.4; }
 .login-error:empty { display: none; }
 .login-btn { width: 100%; margin-top: 6px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; padding: 14px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 6px 16px rgba(0, 94, 184, .24); }
