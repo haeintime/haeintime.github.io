@@ -37,6 +37,19 @@ window.SEOYUL = {
     { id: "growth", label: "성장 기록", en: "Growth" }
   ],
 
+  /* 원페이지 상단 한 줄 메뉴 (누르면 같은 페이지 안에서 스크롤 이동) */
+  onepageNav: [
+    { id: "sec-about", label: "소개" },
+    { id: "sec-growth", label: "성장" },
+    { id: "sec-certs", label: "자격증" },
+    { id: "sec-works", label: "작품" },
+    { id: "sec-journal", label: "실습" },
+    { id: "sec-reading", label: "독서" },
+    { id: "sec-bakery", label: "탐방" },
+    { id: "sec-cheers", label: "응원" },
+    { id: "sec-schools", label: "대학" }
+  ],
+
   /* ───────────── 1. 홈 ───────────── */
   home: {
     eyebrow: "SEOYUL'S PÂTISSERIE JOURNEY",
