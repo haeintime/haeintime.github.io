@@ -1195,3 +1195,139 @@ a:focus-visible, button:focus-visible {
   .cert-name, .cert-board--home .cert-name { font-size: 1.16rem; }
   .lb-certs-foot .more-link { margin-top: 22px; }
 }
+
+/* =========================================================
+   Chapter 07 — Schools directory (공식 정보 12곳)
+   ========================================================= */
+.school-tally {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 6px 16px; margin: 0 0 20px; padding-bottom: 14px; border-bottom: 1px solid var(--ink);
+}
+.school-tally-main {
+  font-family: var(--serif-ko); font-weight: 500; font-size: 1rem;
+  letter-spacing: -.01em; color: var(--ink); line-height: 1.5;
+}
+.school-tally-main strong {
+  font-family: var(--serif-en); font-style: italic; font-weight: 500;
+  font-size: 1.3em; color: var(--cherry); margin: 0 2px;
+}
+.school-tally-note {
+  font-family: var(--serif-en); font-style: italic; font-size: .92rem;
+  color: var(--ink-3); letter-spacing: .02em;
+}
+
+/* 홈 미리보기 4곳 */
+.school-mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.school-mini {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 18px 18px 16px; border: 1px solid var(--rule); background: #FFFFFF;
+  text-decoration: none; transition: border-color .25s ease, background .25s ease;
+}
+.school-mini:hover, .school-mini:focus-visible { border-color: var(--ink); background: var(--bg-alt); }
+.school-mini-badge {
+  font-family: var(--sans); font-size: .64rem; font-weight: 500; letter-spacing: .14em;
+  color: var(--cherry); text-transform: uppercase; line-height: 1.4;
+}
+.school-mini-name {
+  font-family: var(--serif-ko); font-weight: 500; font-size: 1.04rem;
+  letter-spacing: -.02em; line-height: 1.45; color: var(--ink);
+}
+.school-mini-dept {
+  font-size: .8rem; line-height: 1.55; color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* 대학·유학 탐색 페이지 */
+.school-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px 24px; margin-bottom: 30px;
+}
+.school-filters { margin-bottom: 0; }
+.school-updated {
+  margin: 0; font-family: var(--serif-en); font-style: italic; font-size: .98rem;
+  color: var(--ink-3); letter-spacing: .02em;
+}
+.school-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 26px); }
+.school-card {
+  display: flex; flex-direction: column; padding: 26px 28px 22px;
+  border: 1px solid var(--rule); border-top: 2px solid var(--ink); background: #FFFFFF;
+}
+.school-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.school-badge {
+  font-family: var(--sans); font-size: .68rem; font-weight: 500; letter-spacing: .14em;
+  color: var(--cherry); border: 1px solid var(--rule); border-radius: 999px;
+  padding: 3px 12px; line-height: 1.6; white-space: nowrap;
+}
+.school-no {
+  font-family: var(--serif-en); font-style: italic; font-size: 1.34rem;
+  line-height: 1; color: var(--ink-3);
+}
+.school-name {
+  margin: 0; font-family: var(--serif-ko); font-weight: 600;
+  font-size: clamp(1.16rem, 1.55vw, 1.36rem); line-height: 1.42;
+  letter-spacing: -.02em; color: var(--ink);
+}
+.school-en {
+  margin: 4px 0 0; font-family: var(--serif-en); font-style: italic;
+  font-size: 1.04rem; line-height: 1.35; color: var(--ink-3); letter-spacing: .01em;
+}
+.school-dept-block { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+.school-dept {
+  margin: 0; font-family: var(--serif-ko); font-weight: 500; font-size: .98rem;
+  line-height: 1.55; letter-spacing: -.01em; color: var(--ink);
+}
+.school-dept-en { margin: 3px 0 0; font-size: .8rem; line-height: 1.55; color: var(--ink-3); }
+.school-highlight { margin: 10px 0 0; font-size: .9rem; line-height: 1.72; color: var(--ink-2); }
+.school-note {
+  margin: 10px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--cherry);
+  font-size: .82rem; line-height: 1.62; color: var(--ink-2);
+}
+.school-rows {
+  margin: 16px 0 18px; padding-top: 12px; border-top: 1px solid var(--rule);
+  display: grid; gap: 7px;
+}
+.school-row { display: flex; align-items: baseline; gap: 12px; }
+.school-row dt {
+  flex: 0 0 30px; font-family: var(--sans); font-size: .7rem; font-weight: 500;
+  letter-spacing: .1em; color: var(--ink-3); line-height: 1.7;
+}
+.school-row dd { margin: 0; min-width: 0; font-size: .87rem; line-height: 1.62; color: var(--ink-2); }
+.school-phones { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.school-phone { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.school-tel {
+  font-family: var(--sans); font-size: .88rem; font-weight: 500; letter-spacing: .01em;
+  color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--sky);
+  transition: color .25s ease, border-color .25s ease;
+}
+a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-color: var(--cherry); }
+.school-phone-label { font-size: .74rem; color: var(--ink-3); letter-spacing: .02em; }
+.school-dot { color: var(--ink-3); opacity: .6; }
+.school-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.school-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border: 1px solid var(--rule); background: transparent;
+  font-family: var(--sans); font-size: .78rem; font-weight: 500; letter-spacing: .02em;
+  line-height: 1.2; color: var(--ink); text-decoration: none;
+  transition: border-color .25s ease, background .25s ease, color .25s ease;
+}
+.school-link:hover, .school-link:focus-visible { border-color: var(--ink); background: var(--bg-alt); }
+.school-link .ext { font-family: var(--serif-en); font-size: .98rem; line-height: 1; color: var(--cherry); }
+.school-footnote {
+  margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--rule);
+  font-size: .82rem; line-height: 1.7; color: var(--ink-3);
+}
+
+@media (max-width: 860px) {
+  .school-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .school-bar { margin-bottom: 22px; }
+  .school-updated { font-size: .9rem; }
+  .school-card { padding: 22px 20px 18px; }
+  .school-mini { padding: 16px 14px 14px; }
+  .school-mini-name { font-size: 1rem; }
+  .school-mini-dept { font-size: .78rem; }
+  .school-phone { white-space: normal; }
+  .school-dot { display: none; }
+  .school-phones { gap: 4px 12px; }
+}

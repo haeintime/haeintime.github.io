@@ -469,34 +469,123 @@
     '</section>';
   }
 
-  /* ───────────── Chapter 07 · 대학·유학 탐색 (비교 자리) ───────────── */
+  /* ───────────── Chapter 07 · 대학·유학 탐색 (공식 정보 12곳) ───────────── */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function schoolList() {
+    return (D.schools.official && D.schools.official.items) || [];
+  }
+
+  function schoolCounts() {
+    var c = { total: 0, domestic: 0, overseas: 0 };
+    schoolList().forEach(function (s) {
+      c.total++;
+      if (s.region === 'overseas') c.overseas++; else c.domestic++;
+    });
+    return c;
+  }
+
+  function schoolPhones(s) {
+    return (s.phones || []).map(function (p) {
+      var num = p.href
+        ? '<a class="school-tel" href="' + esc(p.href) + '">' + esc(p.display) + '</a>'
+        : '<span class="school-tel">' + esc(p.display) + '</span>';
+      return '<span class="school-phone">' + num + (p.label ? '<span class="school-phone-label">' + esc(p.label) + '</span>' : '') + '</span>';
+    }).join('<span class="school-dot" aria-hidden="true">·</span>');
+  }
+
+  function schoolCard(s, i) {
+    var ext = '<span class="ext" aria-hidden="true">&nearr;</span>';
+    return '<article class="school-card" data-region="' + esc(s.region) + '">' +
+      '<div class="school-top">' +
+        '<span class="school-badge">' + esc(s.badge) + '</span>' +
+        '<span class="school-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+      '</div>' +
+      '<h3 class="school-name">' + esc(s.name) + '</h3>' +
+      (s.nameEn ? '<p class="school-en">' + esc(s.nameEn) + '</p>' : '') +
+      '<div class="school-dept-block">' +
+        '<p class="school-dept">' + esc(s.department) + '</p>' +
+        (s.departmentEn ? '<p class="school-dept-en">' + esc(s.departmentEn) + '</p>' : '') +
+      '</div>' +
+      (s.highlight ? '<p class="school-highlight">' + esc(s.highlight) + '</p>' : '') +
+      (s.note ? '<p class="school-note">' + esc(s.note) + '</p>' : '') +
+      '<dl class="school-rows">' +
+        '<div class="school-row"><dt>주소</dt><dd>' + esc(s.address) + '</dd></div>' +
+        '<div class="school-row"><dt>전화</dt><dd class="school-phones">' + schoolPhones(s) + '</dd></div>' +
+      '</dl>' +
+      '<div class="school-links">' +
+        '<a class="school-link" href="' + esc(s.website) + '" target="_blank" rel="noopener noreferrer">공식 홈페이지 ' + ext + '</a>' +
+        '<a class="school-link" href="' + esc(s.mapUrl) + '" target="_blank" rel="noopener noreferrer">구글 지도 ' + ext + '</a>' +
+        (s.naverMapUrl ? '<a class="school-link" href="' + esc(s.naverMapUrl) + '" target="_blank" rel="noopener noreferrer">네이버 지도 ' + ext + '</a>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function schoolCardsHtml(filter) {
+    var list = schoolList().filter(function (s) {
+      return !filter || filter === 'all' || s.region === filter;
+    });
+    return list.map(schoolCard).join('');
+  }
+
+  function schoolTally() {
+    var c = schoolCounts();
+    return '<div class="school-tally">' +
+      '<span class="school-tally-main">국내 <strong>' + c.domestic + '</strong> · 해외 <strong>' + c.overseas + '</strong> — 총 <strong>' + c.total + '</strong>곳</span>' +
+      '<span class="school-tally-note">공식 홈페이지 확인 · ' + esc((D.schools.official && D.schools.official.updated) || '') + '</span>' +
+    '</div>';
+  }
+
+  function schoolMini(s) {
+    return '<a class="school-mini" href="#schools">' +
+      '<span class="school-mini-badge">' + esc(s.badge) + '</span>' +
+      '<span class="school-mini-name">' + esc(s.name) + '</span>' +
+      '<span class="school-mini-dept">' + esc(s.short || s.department) + '</span>' +
+    '</a>';
+  }
+
   function homeSchools() {
     var p = D.schools;
-    var items = latestByKey(p.items, 2, 'checked');
-    var criteria = (p.form || []).map(function (f) { return f.label; });
+    var list = schoolList();
+    var counts = schoolCounts();
+    var label = list.length ? counts.total + '곳 전체 보기' : '대학·유학 탐색 전체 보기';
     var body;
-    if (items.length) {
-      body = '<div class="compare-grid">' + items.map(function (it, i) {
-        var rows = [
-          ['국내/해외', it.country], ['과정', it.program], ['알아본 내용', it.notes],
-          ['나의 판단', it.judgment], ['확인일', it.checked]
-        ].filter(function (r) { return r[1]; });
-        return '<article class="compare-slot is-filled">' +
-          '<div class="compare-slot-head"><span class="compare-no" aria-hidden="true">' + pad2(i + 1) + '</span><h3 class="compare-title">' + (it.name || '탐색 기록') + '</h3></div>' +
-          '<dl class="compare-rows">' + rows.map(function (r) {
-            return '<div class="compare-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
-          }).join('') + '</dl>' +
-        '</article>';
-      }).join('') + '</div>';
+    if (list.length) {
+      var feat = list.filter(function (s) { return s.featured; });
+      if (!feat.length) feat = list.slice(0, 4);
+      body = schoolTally() +
+        '<div class="school-mini-grid">' + feat.slice(0, 4).map(schoolMini).join('') + '</div>';
     } else {
-      body = '<div class="compare-grid">' + (p.emptySlots || []).map(function (s, i) {
-        return '<article class="compare-slot">' +
-          '<div class="compare-slot-head"><span class="compare-no" aria-hidden="true">' + pad2(i + 1) + '</span><span class="compare-title">' + s + '</span></div>' +
-          '<ul class="compare-rows">' + criteria.map(function (c) {
-            return '<li class="compare-row"><span class="compare-key">' + c + '</span><span class="compare-blank" aria-hidden="true"></span></li>';
-          }).join('') + '</ul>' +
-        '</article>';
-      }).join('') + '</div>';
+      var items = latestByKey(p.items, 2, 'checked');
+      var criteria = (p.form || []).map(function (f) { return f.label; });
+      if (items.length) {
+        body = '<div class="compare-grid">' + items.map(function (it, i) {
+          var rows = [
+            ['국내/해외', it.country], ['과정', it.program], ['알아본 내용', it.notes],
+            ['나의 판단', it.judgment], ['확인일', it.checked]
+          ].filter(function (r) { return r[1]; });
+          return '<article class="compare-slot is-filled">' +
+            '<div class="compare-slot-head"><span class="compare-no" aria-hidden="true">' + pad2(i + 1) + '</span><h3 class="compare-title">' + (it.name || '탐색 기록') + '</h3></div>' +
+            '<dl class="compare-rows">' + rows.map(function (r) {
+              return '<div class="compare-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
+            }).join('') + '</dl>' +
+          '</article>';
+        }).join('') + '</div>';
+      } else {
+        body = '<div class="compare-grid">' + (p.emptySlots || []).map(function (s, i) {
+          return '<article class="compare-slot">' +
+            '<div class="compare-slot-head"><span class="compare-no" aria-hidden="true">' + pad2(i + 1) + '</span><span class="compare-title">' + s + '</span></div>' +
+            '<ul class="compare-rows">' + criteria.map(function (c) {
+              return '<li class="compare-row"><span class="compare-key">' + c + '</span><span class="compare-blank" aria-hidden="true"></span></li>';
+            }).join('') + '</ul>' +
+          '</article>';
+        }).join('') + '</div>';
+      }
+      body = '<p class="lb-mini-label">' + p.homeLabel + '</p>' + body;
     }
     return '<section class="lb lb-schools" aria-labelledby="homeSchoolsTitle">' +
       '<div class="wrap">' +
@@ -505,15 +594,66 @@
             chapterLine('Chapter 07', 'Career &amp; Schools') +
             '<h2 class="display lb-title" id="homeSchoolsTitle">' + lines(p.title) + '</h2>' +
             '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
-            moreLink('#schools', '대학·유학 탐색 전체 보기') +
+            moreLink('#schools', label) +
           '</div>' +
           '<div class="lb-split-body">' +
-            '<p class="lb-mini-label">' + p.homeLabel + '</p>' +
             body +
           '</div>' +
         '</div>' +
       '</div>' +
     '</section>';
+  }
+
+  /* ───────────── 대학·유학 탐색 페이지 (공식 정보 12곳 + 비교 양식) ───────────── */
+  function schoolsDirectory() {
+    var p = D.schools;
+    var list = schoolList();
+    if (!list.length) return emptyState(p.emptyTitle, p.emptyDesc, 'cap');
+    var c = schoolCounts();
+    var chips = [
+      { key: 'all', label: '전체 ' + c.total },
+      { key: 'domestic', label: '국내 ' + c.domestic },
+      { key: 'overseas', label: '해외 ' + c.overseas }
+    ].map(function (f, i) {
+      return '<button type="button" class="filter-chip' + (i === 0 ? ' is-active' : '') + '" data-region="' + f.key + '" aria-pressed="' + (i === 0) + '">' + f.label + '</button>';
+    }).join('');
+    return '<div class="school-bar">' +
+        '<div class="filter-bar school-filters" id="schoolFilters" role="group" aria-label="국내·해외 학교 필터">' + chips + '</div>' +
+        '<p class="school-updated">공식 홈페이지 확인 · ' + esc(p.official.updated || '') + '</p>' +
+      '</div>' +
+      '<div class="school-grid" id="schoolGrid">' + schoolCardsHtml('all') + '</div>' +
+      (p.official.note ? '<p class="school-footnote">' + esc(p.official.note) + '</p>' : '');
+  }
+
+  function bindSchools() {
+    var bar = document.getElementById('schoolFilters');
+    var grid = document.getElementById('schoolGrid');
+    if (!bar || !grid) return;
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-region]');
+      if (!btn) return;
+      bar.querySelectorAll('.filter-chip').forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      grid.innerHTML = schoolCardsHtml(btn.dataset.region);
+    });
+  }
+
+  function renderSchools() {
+    var p = D.schools;
+    var list = schoolList();
+    var directory = list.length ? schoolsDirectory() : emptyState(p.emptyTitle, p.emptyDesc, 'cap');
+    var records = (list.length && (p.items || []).length)
+      ? '<section class="block"><div class="wrap">' + recordSection('schools') + '</div></section>'
+      : '';
+    return '<div class="page">' +
+      pageHero(p, 'cap', CHAPTER.schools) +
+      '<section class="block"><div class="wrap">' + directory + '</div></section>' +
+      records +
+      formSection(p.formTitle, p.form) +
+    '</div>';
   }
 
   function renderHome() {
@@ -839,7 +979,7 @@
     journal: renderJournal,
     reading: function () { return renderRecordPage('reading', 'book'); },
     bakery: function () { return renderRecordPage('bakery', 'pin'); },
-    schools: function () { return renderRecordPage('schools', 'cap'); },
+    schools: renderSchools,
     challenge: renderChallenge,
     growth: renderGrowth
   };
@@ -884,6 +1024,7 @@
       if (slot && heroTpl) slot.appendChild(heroTpl.content.cloneNode(true));
     }
     if (route === 'gallery') bindGallery();
+    if (route === 'schools') bindSchools();
     closeMenu();
     window.scrollTo(0, 0);
   }
