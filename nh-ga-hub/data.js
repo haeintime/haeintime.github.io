@@ -41,28 +41,28 @@ window.GA_SUPABASE = {
     {
       id: 'branch',
       label: '지점장',
-      account: '지점장 계정',
+      account: '지점장',
       scope: '전체 지점 총괄',
       desc: '천안 전체 일정과 가동 대리점 순위를 한눈에 봅니다.'
     },
     {
       id: 'deputy',
       label: '부지점장',
-      account: '부지점장 계정',
+      account: '부지점장',
       scope: '전체 지점 총괄',
       desc: '전체 일정 공유와 권역별 대리점 현황을 함께 관리합니다.'
     },
     {
       id: 'edu',
       label: '교육매니저',
-      account: '교육매니저 계정',
+      account: '교육매니저',
       scope: '교육 기획 · 요청 관리',
       desc: '오늘·이번 주 교육 일정과 대리점 교육 요청을 확인합니다.'
     },
     {
       id: 'sales',
       label: '설계매니저',
-      account: '설계매니저 1',
+      account: '설계매니저',
       scope: '내 담당 대리점 전용',
       desc: '내 담당 대리점 6곳의 실적과 전월 대비 증감을 봅니다.'
     }
@@ -702,7 +702,14 @@ window.GA_SUPABASE = {
       return r.data ? r.data.session : null;
     });
   }
-  function signIn(email, password) {
+  // 사번 로그인: '@'가 없으면 소문자로 바꿔 '<사번>@nhga.internal' 로 변환, '@'가 있으면 이메일로 그대로 사용
+  function toAuthEmail(identifier) {
+    var v = String(identifier == null ? '' : identifier).trim();
+    if (!v) return '';
+    return v.indexOf('@') > -1 ? v : v.toLowerCase() + '@nhga.internal';
+  }
+  function signIn(identifier, password) {
+    var email = toAuthEmail(identifier);
     return sb().auth.signInWithPassword({ email: email, password: password }).then(function (r) {
       if (r.error) throw r.error;
       return r.data;
@@ -856,6 +863,7 @@ window.GA_SUPABASE = {
   }
 
   window.GA_REAL = {
+    toAuthEmail: toAuthEmail,
     getSession: getSession,
     signIn: signIn,
     signOut: signOut,

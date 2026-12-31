@@ -21,6 +21,30 @@
     sales_manager: '내 담당 대리점의 실적과 일정·자료를 확인합니다.'
   };
 
+  /* ---------- 프로필 표시명: '{이름} {직급}' (직급 중복·'계정' 접미 제거) ---------- */
+  function personName(p) {
+    p = p || {};
+    var roleLabel = DB_ROLE_LABEL[p.role] || '';
+    var raw = String(p.manager_name || p.display_name || '').trim();
+    if (!raw) raw = String(p.display_name || '').trim();
+    raw = raw.replace(/\s*계정$/, '').replace(/님$/, '').trim();
+    if (roleLabel && raw.length > roleLabel.length && raw.slice(-roleLabel.length) === roleLabel) {
+      raw = raw.slice(0, -roleLabel.length).trim();
+    }
+    return raw;
+  }
+  function personLabel(p) {
+    p = p || {};
+    var roleLabel = DB_ROLE_LABEL[p.role] || '';
+    var name = personName(p);
+    if (!name) return roleLabel;
+    return roleLabel ? name + ' ' + roleLabel : name;
+  }
+  function personGreeting(p) {
+    var who = personLabel(p);
+    return who ? who + '님, 안녕하세요' : '안녕하세요';
+  }
+
   /* ---------- 역할 메타 ---------- */
   var ROLE_META = {};
   (DATA.roles || []).forEach(function (r) { ROLE_META[r.id] = r; });
@@ -1142,7 +1166,7 @@
 
   function authErrMsg(err) {
     var m = (err && err.message) || String(err || '');
-    if (/invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 올바르지 않습니다.';
+    if (/invalid login credentials/i.test(m)) return '사번(또는 이메일)과 비밀번호가 올바르지 않습니다.';
     if (/email not confirmed/i.test(m)) return '이메일 인증이 완료되지 않았습니다. 지점장에게 문의해 주세요.';
     if (/rate limit|too many/i.test(m)) return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
     if (/failed to fetch|network|load failed/i.test(m)) return '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
@@ -1159,8 +1183,9 @@
         '<p class="login-sub">로그인하면 권한에 맞는 실데이터(대리점 · 지사 실적 · 일정 · 자료실)가 표시됩니다.</p>' +
       '</div>' +
       '<form class="login-card" id="login-form" novalidate>' +
-        '<label class="field-label" for="login-email">이메일</label>' +
-        '<input class="field-input" id="login-email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" value="' + esc(state.email || '') + '">' +
+        '<label class="field-label" for="login-email">사번</label>' +
+        '<input class="field-input" id="login-email" name="username" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="예: A0000000" value="' + esc(state.email || '') + '">' +
+        '<p class="login-hint">사번(또는 등록 이메일)과 비밀번호로 로그인해 주세요.</p>' +
         '<label class="field-label" for="login-password" style="margin-top:9px;">비밀번호</label>' +
         '<input class="field-input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호">' +
         err +
@@ -1201,15 +1226,15 @@
 
   function doLogin() {
     if (state.authBusy) return;
-    var emailEl = document.getElementById('login-email');
+    var idEl = document.getElementById('login-email');
     var pwEl = document.getElementById('login-password');
-    var email = (emailEl && emailEl.value || '').trim();
+    var loginId = (idEl && idEl.value || '').trim();
     var pw = pwEl ? pwEl.value : '';
-    if (!email || !pw) { showLoginError('이메일과 비밀번호를 입력해 주세요.'); return; }
-    state.email = email;
+    if (!loginId || !pw) { showLoginError('사번과 비밀번호를 입력해 주세요.'); return; }
+    state.email = loginId;
     showLoginError('');
     setLoginBusy(true);
-    REAL.signIn(email, pw).then(function () {
+    REAL.signIn(loginId, pw).then(function () {
       return REAL.getSession();
     }).then(function (session) {
       if (!session || !session.user) throw new Error('세션을 만들지 못했습니다.');
@@ -1440,9 +1465,8 @@
   function viewRealHome() {
     var p = state.profile || {};
     var roleLabel = DB_ROLE_LABEL[p.role] || '';
-    var name = p.display_name || p.manager_name || '';
     var meta = (ROLE_META[state.role] || ROLE_META.branch);
-    var h = scopeCardHtml({ scope: roleLabel + (p.regionName ? ' · ' + p.regionName : ''), desc: REAL_ROLE_DESC[p.role] || meta.desc }, name + '님, 안녕하세요');
+    var h = scopeCardHtml({ scope: roleLabel + (p.regionName ? ' · ' + p.regionName : ''), desc: REAL_ROLE_DESC[p.role] || meta.desc }, personGreeting(p));
     h += calcCtaHtml();
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
     if (latest) {
@@ -1569,7 +1593,7 @@
     if (state.mode === 'real') {
       var p = state.profile || {};
       var roleLabel = DB_ROLE_LABEL[p.role] || '';
-      var name = p.display_name || p.manager_name || '';
+      var who = personLabel(p);
       header.innerHTML =
         '<div class="header-top">' +
           '<div class="brand">' +
@@ -1580,7 +1604,7 @@
           '<button type="button" class="logout-btn" data-action="logout" aria-label="로그아웃">' + ICONS.logout + '<span>로그아웃</span></button>' +
         '</div>' +
         '<div class="badge-row">' +
-          '<span class="role-badge"><span class="role-dot"></span>' + esc(roleLabel) + (name ? ' · ' + esc(name) : '') + '</span>' +
+          '<span class="role-badge"><span class="role-dot"></span>' + (who ? esc(who) + '님' : esc(roleLabel)) + '</span>' +
           (p.regionName ? '<span class="region-pill">' + esc(p.regionName) + '</span>' : '') +
           '<span class="live-badge"><i></i>실데이터 · Supabase</span>' +
           (p.role === 'vice_branch_manager' ? '<button type="button" class="viewall-btn' + (state.viewAll ? ' on' : '') + '" data-action="toggle-view-all" aria-pressed="' + (state.viewAll ? 'true' : 'false') + '">' + ICONS.refresh + '<span>' + (state.viewAll ? '전체 보기' : '내 권역' + (p.regionName ? '(' + esc(p.regionName) + ')' : '')) + '</span></button>' : '') +
