@@ -1,0 +1,481 @@
+/* =====================================================================
+   NH 충청GA 통합 현장 허브 — 데이터 어댑터 계층 (1차 프로토타입)
+   ---------------------------------------------------------------------
+   // TODO: Supabase client & RLS swap point
+   지금은 100% 가짜 샘플 데이터만 반환한다.
+   (실제 대리점명·실명·연락처·실적·고객정보·회사 내부 정보 없음)
+
+   나중에 Supabase 연동 시 이 파일의 각 반환부만
+   `await supabase.from('...').select()` + RLS 로 교체하면
+   app.js / index.html 은 그대로 동작하도록 모든 함수를 async 로 둔다.
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  /* ---------- 날짜 헬퍼 (샘플 일정을 오늘 기준 상대 날짜로 생성) ---------- */
+  function dateFromOffset(offset) {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + offset);
+    return d;
+  }
+  function dateKey(d) {
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+  function clone(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
+  function delay(value) {
+    // 실제 네트워크 호출처럼 비동기 인터페이스 유지
+    return new Promise(function (resolve) {
+      setTimeout(function () { resolve(value); }, 40);
+    });
+  }
+
+  /* ---------- 역할 (로그인 시뮬레이션용 샘플 계정) ---------- */
+  var ROLES = [
+    {
+      id: 'branch',
+      label: '지점장',
+      account: '지점장 계정',
+      scope: '전체 지점 총괄',
+      desc: '천안 전체 일정과 가동 대리점 순위를 한눈에 봅니다.'
+    },
+    {
+      id: 'deputy',
+      label: '부지점장',
+      account: '부지점장 계정',
+      scope: '전체 지점 총괄',
+      desc: '전체 일정 공유와 권역별 대리점 현황을 함께 관리합니다.'
+    },
+    {
+      id: 'edu',
+      label: '교육매니저',
+      account: '교육매니저 계정',
+      scope: '교육 기획 · 요청 관리',
+      desc: '오늘·이번 주 교육 일정과 대리점 교육 요청을 확인합니다.'
+    },
+    {
+      id: 'sales',
+      label: '설계매니저',
+      account: '설계매니저 1',
+      scope: '내 담당 대리점 전용',
+      desc: '내 담당 대리점 6곳의 실적과 전월 대비 증감을 봅니다.'
+    }
+  ];
+
+  /* ---------- 대리점 샘플 데이터 (모두 가짜) ----------
+     금액 단위: 원. prev(전월 실적), amount(이번 달 실적)는
+     사용인 실적 합계로 자동 계산된다. managerId 'm1' = 설계매니저 1 담당. */
+  var AGENCIES = [
+    {
+      id: 'ag01', name: '가나다에셋', region: '천안', manager: '매니저 1', managerId: 'm1',
+      eduRequest: { status: '확정', topic: '신규 담보 집중교육', offset: 2 },
+      performers: [
+        { name: '사용인 A', amount: 820000, prev: 740000 },
+        { name: '사용인 B', amount: 610000, prev: 560000 },
+        { name: '사용인 C', amount: 410000, prev: 360000 }
+      ]
+    },
+    {
+      id: 'ag02', name: '샘플GA 천안', region: '천안', manager: '매니저 1', managerId: 'm1',
+      eduRequest: { status: '완료', topic: '12월 교안 피드백', offset: -2 },
+      performers: [
+        { name: '사용인 A', amount: 700000, prev: 780000 },
+        { name: '사용인 B', amount: 480000, prev: 520000 },
+        { name: '사용인 C', amount: 340000, prev: 340000 }
+      ]
+    },
+    {
+      id: 'ag03', name: '라온에셋', region: '아산', manager: '매니저 2', managerId: 'm2',
+      eduRequest: { status: '요청', topic: '실전 상담화법', offset: 1 },
+      performers: [
+        { name: '사용인 A', amount: 560000, prev: 450000 },
+        { name: '사용인 B', amount: 420000, prev: 350000 },
+        { name: '사용인 C', amount: 300000, prev: 250000 }
+      ]
+    },
+    {
+      id: 'ag04', name: '한빛GA', region: '천안', manager: '매니저 1', managerId: 'm1',
+      eduRequest: null,
+      performers: [
+        { name: '사용인 A', amount: 420000, prev: 460000 },
+        { name: '사용인 B', amount: 300000, prev: 320000 },
+        { name: '사용인 C', amount: 240000, prev: 230000 }
+      ]
+    },
+    {
+      id: 'ag05', name: '다온파트너스', region: '천안', manager: '매니저 1', managerId: 'm1',
+      eduRequest: { status: '요청', topic: '질병코드·약관 연계', offset: 4 },
+      performers: [
+        { name: '사용인 A', amount: 380000, prev: 260000 },
+        { name: '사용인 B', amount: 200000, prev: 160000 },
+        { name: '사용인 C', amount: 160000, prev: 100000 }
+      ]
+    },
+    {
+      id: 'ag06', name: '온새에셋', region: '공주', manager: '매니저 2', managerId: 'm2',
+      eduRequest: null,
+      performers: [
+        { name: '사용인 A', amount: 300000, prev: 330000 },
+        { name: '사용인 B', amount: 210000, prev: 230000 }
+      ]
+    },
+    {
+      id: 'ag07', name: '모닛GA', region: '천안', manager: '매니저 2', managerId: 'm2',
+      eduRequest: { status: '확정', topic: '신담보 핵심 요약', offset: 3 },
+      performers: [
+        { name: '사용인 A', amount: 260000, prev: 180000 },
+        { name: '사용인 B', amount: 160000, prev: 120000 }
+      ]
+    },
+    {
+      id: 'ag08', name: '마루에셋', region: '아산', manager: '매니저 1', managerId: 'm1',
+      eduRequest: null,
+      performers: [
+        { name: '사용인 A', amount: 160000, prev: 190000 },
+        { name: '사용인 B', amount: 120000, prev: 120000 }
+      ]
+    },
+    {
+      id: 'ag09', name: '별하GA', region: '천안', manager: '매니저 3', managerId: 'm3',
+      eduRequest: { status: '요청', topic: '신입 사용인 기초교육', offset: 5 },
+      performers: [
+        { name: '사용인 A', amount: 210000, prev: 140000 }
+      ]
+    },
+    {
+      id: 'ag10', name: '소담에셋', region: '천안', manager: '매니저 3', managerId: 'm3',
+      eduRequest: null,
+      performers: [
+        { name: '사용인 A', amount: 150000, prev: 150000 }
+      ]
+    },
+    {
+      id: 'ag11', name: '나무GA', region: '아산', manager: '매니저 1', managerId: 'm1',
+      eduRequest: null,
+      performers: [
+        { name: '사용인 A', amount: 0, prev: 90000 },
+        { name: '사용인 B', amount: 0, prev: 0 }
+      ]
+    },
+    {
+      id: 'ag12', name: '풀잎에셋', region: '천안', manager: '매니저 2', managerId: 'm2',
+      eduRequest: null,
+      performers: [
+        { name: '사용인 A', amount: 0, prev: 0 }
+      ]
+    }
+  ];
+
+  /* ---------- 주간 일정 샘플 (오늘 기준 상대 날짜) ----------
+     tag: '지점' | '교육' | '방문'  /  offset: 오늘 기준 일수 */
+  var CALENDAR = [
+    { id: 'sc01', offset: 0, time: '09:30', title: '천안 전체 주간 미팅', place: '지점 회의실 (샘플)', tag: '지점' },
+    { id: 'sc02', offset: 0, time: '10:30', title: '신담보 교안 리뷰', place: '교육팀 (샘플)', tag: '교육' },
+    { id: 'sc03', offset: 0, time: '14:00', title: '신규 담보 집중 교육', place: '교육장 A (샘플)', tag: '교육' },
+    { id: 'sc04', offset: 0, time: '16:00', title: '가나다에셋 현장 방문', place: '가나다에셋 (샘플)', tag: '방문' },
+    { id: 'sc05', offset: 1, time: '10:00', title: '샘플GA 천안 방문', place: '샘플GA 천안', tag: '방문' },
+    { id: 'sc06', offset: 1, time: '15:00', title: '라온에셋 교육 요청 상담', place: '라온에셋 (샘플)', tag: '교육' },
+    { id: 'sc07', offset: 2, time: '11:00', title: '2027년 1월 교안 배포', place: '온라인 (샘플)', tag: '교육' },
+    { id: 'sc08', offset: 3, time: '10:00', title: '질병코드·약관 연계 특강', place: '교육장 B (샘플)', tag: '교육' },
+    { id: 'sc09', offset: 3, time: '17:00', title: '주간 실적 마감', place: '지점 (샘플)', tag: '지점' },
+    { id: 'sc10', offset: 4, time: '09:30', title: '월간 시상 기준 안내', place: '지점 회의실 (샘플)', tag: '지점' },
+    { id: 'sc11', offset: 5, time: '11:00', title: '12월 교육 피드백 미팅', place: '교육팀 (샘플)', tag: '교육' },
+    { id: 'sc12', offset: 5, time: '14:00', title: '다온파트너스 현장 방문', place: '다온파트너스 (샘플)', tag: '방문' }
+  ];
+
+  /* ---------- 자료실 샘플 (모두 가짜 제목·요약) ---------- */
+  var RESOURCES = [
+    {
+      id: 'r01', category: '약관', title: '상해보험 표준약관 핵심 요약 (샘플)', date: '2026-12-29', pages: 6,
+      tags: ['상해', '후유장해', '표준약관'],
+      summary: '상해·후유장해 지급 기준과 주요 면책 조항을 한 장으로 정리한 샘플 요약본입니다.',
+      body: [
+        '상해의 정의와 보험금 지급 기준 (샘플)',
+        '후유장해 지급률 및 청구 서류 안내 (샘플)',
+        '주요 면책 사유와 계약 전 알릴 의무 (샘플)'
+      ]
+    },
+    {
+      id: 'r02', category: '약관', title: '질병보험 표준약관 주요 면책 정리 (샘플)', date: '2026-12-27', pages: 4,
+      tags: ['질병', '면책', '알릴의무'],
+      summary: '질병보험에서 자주 묻는 면책 사유와 고지 의무 위반 사례를 정리한 샘플 문서입니다.',
+      body: [
+        '면책 사유 5가지 요약 (샘플)',
+        '계약 전 알릴 의무 위반 시 처리 (샘플)',
+        '청구 시 필요한 진단서·기록 확인 (샘플)'
+      ]
+    },
+    {
+      id: 'r03', category: '교안', title: '2027년 01월 신규담보 핵심 요약 교안', date: '2026-12-30', pages: 24,
+      tags: ['2027-01', '신규담보', '핵심요약'],
+      summary: '2027년 1월 교육에 사용하는 신규 담보 핵심 요약 교안(샘플)입니다.',
+      body: [
+        '1장 · 신규 담보 한눈에 보기 (샘플)',
+        '2장 · 가입 예시와 상담 포인트 (샘플)',
+        '3장 · 질의응답 및 체크리스트 (샘플)'
+      ]
+    },
+    {
+      id: 'r04', category: '교안', title: '실전 상담화법 교안 v3.0 (샘플)', date: '2026-12-22', pages: 32,
+      tags: ['상담화법', 'v3.0'],
+      summary: '고객 상담 흐름을 상황별로 정리한 실전 상담화법 샘플 교안입니다.',
+      body: [
+        '첫 인사와 신뢰 형성 (샘플)',
+        '니즈 확인 질문 12가지 (샘플)',
+        '거절 처리와 다음 약속 잡기 (샘플)'
+      ]
+    },
+    {
+      id: 'r05', category: '교안', title: '질병코드·약관 연계 특강 교안 (샘플)', date: '2026-12-18', pages: 28,
+      tags: ['질병코드', '약관', '특강'],
+      summary: 'KCD 질병코드와 약관상 질병 분류를 연결해 설명하는 특강 샘플 교안입니다.',
+      body: [
+        'KCD 코드 읽는 법 (샘플)',
+        '주요 질병코드 30건 살펴보기 (샘플)',
+        '약관 면책 조항과 연결하기 (샘플)'
+      ]
+    },
+    {
+      id: 'r06', category: '리플렛', title: '2027년 01월 RM 교안 리플렛 (샘플)', date: '2026-12-29', pages: 2,
+      tags: ['RM', '2027-01'],
+      summary: '1월 RM 교안의 핵심만 추린 2페이지 샘플 리플렛입니다.',
+      body: [
+        '표지 · 2027년 01월 핵심 포인트 (샘플)',
+        '안쪽 · 담보별 요약 표 (샘플)'
+      ]
+    },
+    {
+      id: 'r07', category: '리플렛', title: '신담보 3줄 요약 리플렛 (샘플)', date: '2026-12-26', pages: 2,
+      tags: ['신담보', '3줄요약'],
+      summary: '신규 담보를 세 줄로 소개하는 현장 배포용 샘플 리플렛입니다.',
+      body: [
+        '한 줄 · 무엇을 보장하나 (샘플)',
+        '두 줄 · 누구에게 맞나 (샘플)',
+        '세 줄 · 가입 시 확인할 점 (샘플)'
+      ]
+    },
+    {
+      id: 'r08', category: '소식지', title: '충청GA 주간 소식지 · 12월 5주차 (샘플)', date: '2026-12-29', pages: 4,
+      tags: ['주간', '12월'],
+      summary: '12월 마지막 주 공지와 일정을 모은 샘플 주간 소식지입니다.',
+      body: [
+        '이번 주 주요 공지 (샘플)',
+        '다음 주 일정 안내 (샘플)',
+        '우수 대리점 소식 (샘플)'
+      ]
+    },
+    {
+      id: 'r09', category: '소식지', title: '2027년 1월 교육 일정 안내 소식지 (샘플)', date: '2026-12-24', pages: 3,
+      tags: ['교육일정', '2027-01'],
+      summary: '2027년 1월 교육 일정과 신청 방법을 안내하는 샘플 소식지입니다.',
+      body: [
+        '1월 교육 캘린더 (샘플)',
+        '교육별 신청 대상 (샘플)',
+        '준비물 및 안내 사항 (샘플)'
+      ]
+    },
+    {
+      id: 'r10', category: '시상표', title: '2027년 1분기 시상 기준표 (샘플)', date: '2026-12-28', pages: 1,
+      tags: ['시상', '1분기'],
+      summary: '2027년 1분기 시상 구간과 기준을 정리한 샘플 표입니다.',
+      body: [
+        '구간별 기준 금액 (샘플)',
+        '시상 일정 및 지급 방식 (샘플)'
+      ]
+    },
+    {
+      id: 'r11', category: '시상표', title: '12월 우수 대리점 시상표 (샘플)', date: '2026-12-30', pages: 1,
+      tags: ['시상', '12월'],
+      summary: '12월 우수 대리점 시상 결과를 정리한 샘플 표입니다.',
+      body: [
+        '대상 · 최우수 · 우수 구분 (샘플)',
+        '시상금 및 상패 안내 (샘플)'
+      ]
+    },
+    {
+      id: 'r12', category: '교안', title: '2026년 12월 실적 분석 교안 (샘플)', date: '2026-12-15', pages: 18,
+      tags: ['실적분석', '12월'],
+      summary: '12월 실적 흐름을 정리한 샘플 분석 교안입니다.',
+      body: [
+        '월간 실적 요약 (샘플)',
+        '대리점별 흐름 (샘플)',
+        '다음 달 개선 포인트 (샘플)'
+      ]
+    }
+  ];
+
+  /* ---------- 질병코드 샘플 30건 (KCD-9 스타일, 정식 전체 44,846건 아님) ---------- */
+  var DISEASE_CODES = [
+    { code: 'I10', ko: '본태성(원발성) 고혈압', en: 'Essential (primary) hypertension', cat: '순환계통' },
+    { code: 'I11', ko: '고혈압성 심장병', en: 'Hypertensive heart disease', cat: '순환계통' },
+    { code: 'I20', ko: '협심증', en: 'Angina pectoris', cat: '순환계통' },
+    { code: 'I21', ko: '급성 심근경색증', en: 'Acute myocardial infarction', cat: '순환계통' },
+    { code: 'I25', ko: '만성 허혈성 심장질환', en: 'Chronic ischaemic heart disease', cat: '순환계통' },
+    { code: 'I50', ko: '심부전', en: 'Heart failure', cat: '순환계통' },
+    { code: 'I63', ko: '뇌경색증', en: 'Cerebral infarction', cat: '순환계통' },
+    { code: 'I67', ko: '기타 뇌혈관질환', en: 'Other cerebrovascular diseases', cat: '순환계통' },
+    { code: 'I69', ko: '뇌혈관질환의 후유증', en: 'Sequelae of cerebrovascular disease', cat: '순환계통' },
+    { code: 'C16', ko: '위의 악성 신생물', en: 'Malignant neoplasm of stomach', cat: '신생물' },
+    { code: 'C18', ko: '결장의 악성 신생물', en: 'Malignant neoplasm of colon', cat: '신생물' },
+    { code: 'C20', ko: '직장의 악성 신생물', en: 'Malignant neoplasm of rectum', cat: '신생물' },
+    { code: 'C25', ko: '췌장의 악성 신생물', en: 'Malignant neoplasm of pancreas', cat: '신생물' },
+    { code: 'C34', ko: '기관지 및 폐의 악성 신생물', en: 'Malignant neoplasm of bronchus and lung', cat: '신생물' },
+    { code: 'C50', ko: '유방의 악성 신생물', en: 'Malignant neoplasm of breast', cat: '신생물' },
+    { code: 'C61', ko: '전립선의 악성 신생물', en: 'Malignant neoplasm of prostate', cat: '신생물' },
+    { code: 'C73', ko: '갑상선의 악성 신생물', en: 'Malignant neoplasm of thyroid gland', cat: '신생물' },
+    { code: 'D50', ko: '철결핍빈혈', en: 'Iron deficiency anaemia', cat: '혈액' },
+    { code: 'E10', ko: '1형 당뇨병', en: 'Type 1 diabetes mellitus', cat: '내분비·대사' },
+    { code: 'E11', ko: '2형 당뇨병', en: 'Type 2 diabetes mellitus', cat: '내분비·대사' },
+    { code: 'E78', ko: '지질단백질대사장애 및 기타 지질증', en: 'Disorders of lipoprotein metabolism and other lipidaemias', cat: '내분비·대사' },
+    { code: 'F32', ko: '우울에피소드', en: 'Depressive episode', cat: '정신' },
+    { code: 'G40', ko: '뇌전증', en: 'Epilepsy', cat: '신경계통' },
+    { code: 'J18', ko: '상세불명 병원체의 폐렴', en: 'Pneumonia, organism unspecified', cat: '호흡계통' },
+    { code: 'J44', ko: '기타 만성 폐쇄성 폐질환', en: 'Other chronic obstructive pulmonary disease', cat: '호흡계통' },
+    { code: 'K25', ko: '위궤양', en: 'Gastric ulcer', cat: '소화계통' },
+    { code: 'K29', ko: '위염 및 십이지장염', en: 'Gastritis and duodenitis', cat: '소화계통' },
+    { code: 'M17', ko: '무릎관절증', en: 'Gonarthrosis [arthrosis of knee]', cat: '근골격계통' },
+    { code: 'N18', ko: '만성 신장병', en: 'Chronic kidney disease', cat: '비뇨생식계통' },
+    { code: 'S02.3', ko: '안와바닥의 골절', en: 'Fracture of orbital floor', cat: '손상·중독' }
+  ];
+
+  /* ---------- 내부 계산 헬퍼 ---------- */
+  function sum(arr, key) {
+    return arr.reduce(function (s, x) { return s + (x[key] || 0); }, 0);
+  }
+
+  function buildAgency(raw) {
+    var performers = raw.performers.map(function (p) {
+      return {
+        name: p.name,
+        amount: p.amount,
+        prev: p.prev,
+        delta: p.amount - p.prev,
+        active: p.amount > 0
+      };
+    }).sort(function (a, b) { return b.amount - a.amount; });
+
+    var amount = sum(performers, 'amount');
+    var prev = sum(performers, 'prev');
+    var activePerformers = performers.filter(function (p) { return p.active; }).length;
+
+    var eduReq = null;
+    if (raw.eduRequest) {
+      eduReq = {
+        status: raw.eduRequest.status,
+        topic: raw.eduRequest.topic,
+        date: dateKey(dateFromOffset(raw.eduRequest.offset))
+      };
+    }
+
+    return {
+      id: raw.id,
+      name: raw.name,
+      region: raw.region,
+      manager: raw.manager,
+      managerId: raw.managerId,
+      amount: amount,
+      prev: prev,
+      delta: amount - prev,
+      active: amount > 0,
+      activePerformers: activePerformers,
+      totalPerformers: performers.length,
+      performers: performers,
+      eduRequest: eduReq
+    };
+  }
+
+  function computeCalendar() {
+    return CALENDAR.map(function (item) {
+      var d = dateFromOffset(item.offset);
+      return {
+        id: item.id,
+        offset: item.offset,
+        date: dateKey(d),
+        month: d.getMonth() + 1,
+        day: d.getDate(),
+        dow: d.getDay(),
+        time: item.time,
+        title: item.title,
+        place: item.place,
+        tag: item.tag
+      };
+    });
+  }
+
+  function norm(v) {
+    return String(v || '').toLowerCase().replace(/[\s.\-]/g, '');
+  }
+
+  /* =====================================================================
+     공개 어댑터 API (전부 async · 나중에 Supabase 쿼리로 교체)
+     ===================================================================== */
+  var api = {
+    roles: ROLES,
+
+    /**
+     * 역할별 대리점 목록 조회
+     * TODO: Supabase swap point — RLS 로 역할별 scope 제한
+     *   ex) supabase.from('agencies').select('*, performers(*)').eq('role_scope', role)
+     * @param {'branch'|'deputy'|'edu'|'sales'} role
+     * @returns {Promise<Array>} 대리점 배열 (실적 내림차순)
+     */
+    getAgencies: function (role) {
+      var list = AGENCIES.map(buildAgency);
+      if (role === 'sales') {
+        // 설계매니저는 내 담당(설계매니저 1 = m1) 6곳만
+        list = list.filter(function (a) { return a.managerId === 'm1'; });
+      }
+      list.sort(function (a, b) {
+        if (b.amount !== a.amount) return b.amount - a.amount;
+        return a.name.localeCompare(b.name, 'ko');
+      });
+      return delay(clone(list));
+    },
+
+    /**
+     * 주간 일정 조회 (오늘 기준 offset 0~5 샘플)
+     * TODO: Supabase swap point — supabase.from('calendar').select()
+     * @returns {Promise<Array>}
+     */
+    getCalendar: function () {
+      return delay(clone(computeCalendar()));
+    },
+
+    /**
+     * 자료실 목록 조회
+     * TODO: Supabase swap point — supabase.from('resources').select() + Storage signed URL
+     * @returns {Promise<Array>}
+     */
+    getResources: function () {
+      var list = clone(RESOURCES).sort(function (a, b) {
+        return b.date.localeCompare(a.date);
+      });
+      return delay(list);
+    },
+
+    /**
+     * 질병코드 검색 (샘플 30건)
+     * TODO: Supabase swap point — 정식 KCD-9 44,846건 테이블 + full text/trigram 검색
+     * @param {string} q 코드 · 한글 · 영문 검색어
+     * @returns {Promise<{total:number, count:number, items:Array}>}
+     */
+    searchDiseaseCodes: function (q) {
+      var nq = norm(q);
+      var items = DISEASE_CODES.filter(function (c) {
+        if (!nq) return true;
+        return norm(c.code).indexOf(nq) > -1 ||
+          norm(c.ko).indexOf(nq) > -1 ||
+          norm(c.en).indexOf(nq) > -1 ||
+          norm(c.cat).indexOf(nq) > -1;
+      });
+      return delay({ total: DISEASE_CODES.length, count: items.length, items: clone(items) });
+    }
+  };
+
+  window.GA_DATA = api;
+})();

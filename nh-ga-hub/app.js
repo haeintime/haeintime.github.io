@@ -1,0 +1,1059 @@
+/* =====================================================================
+   NH 충청GA 통합 현장 허브 — app.js
+   상태 관리 · 렌더링 · 필터 · 드릴다운 · 방문일지 localStorage 임시 저장
+   (데이터는 전부 data.js 어댑터(GA_DATA)를 통해서만 읽는다)
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var DATA = window.GA_DATA;
+  var ROLE_KEY = 'nh_ga_hub_role_v1';
+  var VISIT_KEY = 'nh_ga_hub_visits_v1';
+
+  /* ---------- 역할 메타 ---------- */
+  var ROLE_META = {};
+  (DATA.roles || []).forEach(function (r) { ROLE_META[r.id] = r; });
+
+  /* ---------- SVG 아이콘 ---------- */
+  var CHEV = '<svg class="chev" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>';
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24"><path d="M3 10.2 12 3l9 7.2"/><path d="M5.5 9.2v11.3h13V9.2"/><path d="M9.8 20.5v-6h4.4v6"/></svg>',
+    store: '<svg viewBox="0 0 24 24"><path d="M4 21V5.5L12 3l8 2.5V21"/><path d="M2.5 21h19"/><path d="M8 8.5h2.2M13.8 8.5H16M8 12.5h2.2M13.8 12.5H16M8 16.5h2.2M13.8 16.5H16"/></svg>',
+    clipboard: '<svg viewBox="0 0 24 24"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>',
+    folder: '<svg viewBox="0 0 24 24"><path d="M3 7.5a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    searchPlus: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.2 16.2"/><path d="M8 11h6M11 8v6"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.2 16.2"/></svg>',
+    chevDown: '<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>',
+    login: '<svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>',
+    logout: '<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+    move: '<svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>',
+    branch: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/></svg>',
+    deputy: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.4 2.7-5.4 6-5.4s5.6 2 6 5.4"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.7c2.7.2 4.5 1.8 5 4.3"/></svg>',
+    edu: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M8 10.5l2.5-2.5 2 2L16 7"/></svg>',
+    sales: '<svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 7.5l3 3"/></svg>'
+  };
+  var ROLE_ICONS = {
+    branch: ICONS.branch,
+    deputy: ICONS.deputy,
+    edu: ICONS.edu,
+    sales: ICONS.sales
+  };
+
+  /* ---------- 탭 정의 (4역할 모두 공통 5탭) ---------- */
+  var TABS = [
+    { id: 'home', label: '홈', icon: ICONS.home },
+    { id: 'agencies', label: '대리점', icon: ICONS.store },
+    { id: 'visit', label: '방문일지', icon: ICONS.clipboard },
+    { id: 'resources', label: '자료실', icon: ICONS.folder },
+    { id: 'disease', label: '질병코드', icon: ICONS.searchPlus }
+  ];
+
+  var VISIT_TYPES = {
+    visit: { label: '방문·출근', badge: 'badge-blue' },
+    move: { label: '이동', badge: 'badge-yellow' },
+    leave: { label: '퇴근', badge: 'badge-dark' }
+  };
+
+  var AMOUNT_FILTERS = [
+    { id: 'all', label: '전체' },
+    { id: 'lt30', label: '30만 미만' },
+    { id: 'gte30', label: '30만↑' },
+    { id: 'gte50', label: '50만↑' },
+    { id: 'gte100', label: '100만↑' }
+  ];
+
+  var SALES_FILTERS = [
+    { id: 'all', label: '전체' },
+    { id: 'active', label: '유실적 가동' },
+    { id: 'inactive', label: '미가동' },
+    { id: 'up', label: '전월 대비 +' },
+    { id: 'down', label: '전월 대비 -' }
+  ];
+
+  var CODE_CHIPS = ['I67', 'I21', 'C16', 'S02.3', '고혈압', '당뇨병'];
+  var EDU_STATUS_CLS = { '요청': 'badge-yellow', '확정': 'badge-blue', '완료': 'badge-gray' };
+
+  /* ---------- 상태 ---------- */
+  var state = {
+    role: 'branch',
+    tab: 'home',
+    agencies: [],
+    calendar: [],
+    resources: [],
+    visits: [],
+    branchFilter: 'all',
+    salesFilter: 'all',
+    agencyTabFilter: 'all',
+    schedFilter: 'all',
+    resQuery: '',
+    resCat: 'all',
+    codeQuery: '',
+    codeResult: null,
+    loading: true
+  };
+
+  /* =====================================================================
+     유틸
+     ===================================================================== */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function sum(arr, key) {
+    return arr.reduce(function (s, x) { return s + (Number(x[key]) || 0); }, 0);
+  }
+  function won(n) {
+    return Number(n).toLocaleString('ko-KR') + '원';
+  }
+  function manwon(n) {
+    if (!n) return '0원';
+    var m = Math.round(n / 10000);
+    return m.toLocaleString('ko-KR') + '만원';
+  }
+  function deltaText(d) {
+    if (d === 0) return '변동 없음';
+    if (Math.abs(d) < 10000) return (d > 0 ? '+' : '-') + Math.abs(d).toLocaleString('ko-KR') + '원';
+    return (d > 0 ? '+' : '-') + Math.round(Math.abs(d) / 10000).toLocaleString('ko-KR') + '만';
+  }
+  function deltaCls(d) { return d > 0 ? 'up' : d < 0 ? 'down' : 'flat'; }
+  function deltaLabel(d) {
+    if (d === 0) return '변동 없음';
+    return (d > 0 ? '▲ ' : '▼ ') + deltaText(d);
+  }
+
+  var DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateKey(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function fmtDateKr(d) {
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')';
+  }
+  function hhmm(iso) {
+    var d = new Date(iso);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function weekBounds() {
+    var now = new Date();
+    now.setHours(0, 0, 0, 0);
+    var diffToMon = (now.getDay() + 6) % 7;
+    var mon = new Date(now); mon.setDate(now.getDate() - diffToMon);
+    var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    return { start: dateKey(mon), end: dateKey(sun) };
+  }
+  function dateShort(dateStr) {
+    // '2026-12-29' -> '12/29'
+    var p = String(dateStr).split('-');
+    return p[1] + '/' + p[2];
+  }
+
+  /* =====================================================================
+     방문일지 localStorage 임시 저장
+     ===================================================================== */
+  function loadVisits() {
+    try {
+      var raw = localStorage.getItem(VISIT_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (v) { return v && v.id && v.type && v.ts && v.date; });
+    } catch (e) { return []; }
+  }
+  function saveVisits() {
+    try { localStorage.setItem(VISIT_KEY, JSON.stringify(state.visits)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+
+  /* =====================================================================
+     필터 · 순위 헬퍼
+     ===================================================================== */
+  function matchAmount(a, f) {
+    if (f === 'lt30') return a.amount < 300000;
+    if (f === 'gte30') return a.amount >= 300000;
+    if (f === 'gte50') return a.amount >= 500000;
+    if (f === 'gte100') return a.amount >= 1000000;
+    return true;
+  }
+  function matchSales(a, f) {
+    if (f === 'active') return a.active;
+    if (f === 'inactive') return !a.active;
+    if (f === 'up') return a.delta > 0;
+    if (f === 'down') return a.delta < 0;
+    return true;
+  }
+  function rankMapOf(ags) {
+    var m = {};
+    var r = 0;
+    ags.filter(function (a) { return a.active; }).forEach(function (a) { m[a.id] = ++r; });
+    return m;
+  }
+  function eduStatusOrder(a, b) {
+    var order = { '요청': 0, '확정': 1, '완료': 2 };
+    var oa = a.eduRequest ? order[a.eduRequest.status] : 9;
+    var ob = b.eduRequest ? order[b.eduRequest.status] : 9;
+    if (oa !== ob) return oa - ob;
+    return b.amount - a.amount;
+  }
+
+  /* =====================================================================
+     공통 HTML 조각
+     ===================================================================== */
+  function scopeCardHtml(meta, title) {
+    return '<section class="scope-card">' +
+      '<span class="scope-kicker">' + esc(meta.scope) + '</span>' +
+      '<h1 class="scope-title">' + esc(title) + '</h1>' +
+      '<p class="scope-desc">' + esc(meta.desc) + '</p>' +
+    '</section>';
+  }
+
+  function pageHead(title, sub) {
+    return '<div class="page-head"><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>';
+  }
+
+  function footerHtml() {
+    return '<footer class="app-footer">' +
+      '<span class="footer-badge">샘플 데이터 · 1차 프로토타입 (Supabase 연동 예정)</span>' +
+      '<p class="footer-note">모든 대리점명 · 사용인 · 실적 · 일정은 화면 확인용 가짜 데이터입니다.<br>NH 충청GA 통합 현장 허브 · 4역할 통합 프로토타입</p>' +
+    '</footer>';
+  }
+
+  /* ---------- 일정 ---------- */
+  function schedItemHtml(it, showDay) {
+    var tagCls = it.tag === '교육' ? 'tag-edu' : it.tag === '방문' ? 'tag-visit' : 'tag-meet';
+    var small = showDay ? '<small>' + (it.offset === 1 ? '내일' : (it.month + '/' + it.day)) + '</small>' : '';
+    return '<div class="sched-item">' +
+      '<div class="sched-time"><b>' + esc(it.time) + '</b>' + small + '</div>' +
+      '<div class="sched-info"><b>' + esc(it.title) + '</b><span>' + esc(it.place) + '</span></div>' +
+      '<span class="tag ' + tagCls + '">' + esc(it.tag) + '</span>' +
+    '</div>';
+  }
+
+  function scheduleCardHtml(items) {
+    var todayItems = items.filter(function (i) { return i.offset === 0; });
+    var weekItems = items.filter(function (i) { return i.offset > 0; });
+    var h = '<div class="card sched-card">';
+    h += '<div class="sched-today-head"><span class="today-pill">오늘</span><span>' + esc(fmtDateKr(new Date())) + '</span></div>';
+    h += todayItems.length
+      ? todayItems.map(function (i) { return schedItemHtml(i, false); }).join('')
+      : '<div class="empty" style="border:0;background:var(--soft);padding:12px;">오늘 예정된 일정이 없습니다.</div>';
+    if (weekItems.length) {
+      h += '<details class="sched-week"><summary><span>이번 주 예정 · ' + weekItems.length + '건<small class="when-closed">탭해서 펼치기</small><small class="when-open">탭해서 접기</small></span><i class="sched-toggle"></i></summary>' +
+        '<div class="sched-week-body">' + weekItems.map(function (i) { return schedItemHtml(i, true); }).join('') + '</div></details>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- 대리점 카드 ---------- */
+  function agencyRankCardHtml(a, rank) {
+    var cls = deltaCls(a.delta);
+    var rankCls = rank && rank <= 3 ? ' rank-' + rank : '';
+    return '<button type="button" class="agency-card' + (a.active ? '' : ' is-off') + '" data-action="open-agency" data-id="' + esc(a.id) + '">' +
+      '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
+      '<span class="agency-main">' +
+        '<span class="agency-top"><b class="agency-name">' + esc(a.name) + '</b>' +
+          '<span class="badge ' + (a.active ? 'badge-on' : 'badge-off') + '">' + (a.active ? '가동' : '미가동') + '</span></span>' +
+        '<span class="agency-sub">' + esc(a.region) + ' · ' + (a.active ? '사용인 ' + a.activePerformers + '명' : '실적 없음') + ' · 담당 ' + esc(a.manager) + '</span>' +
+        '<span class="agency-delta ' + cls + '">' + esc(deltaLabel(a.delta)) + '</span>' +
+      '</span>' +
+      '<span class="agency-amt"><b>' + esc(manwon(a.amount)) + '</b><small>' + esc(won(a.amount)) + '</small></span>' +
+      CHEV +
+    '</button>';
+  }
+
+  function salesCardHtml(a) {
+    var cls = deltaCls(a.delta);
+    return '<button type="button" class="agency-card sales-card' + (a.active ? '' : ' is-off') + '" data-action="open-agency" data-id="' + esc(a.id) + '">' +
+      '<span class="agency-main">' +
+        '<span class="agency-top"><b class="agency-name">' + esc(a.name) + '</b>' +
+          (a.active ? '<span class="badge badge-on">유실적 가동</span>' : '<span class="badge badge-off">미가동</span>') + '</span>' +
+        '<span class="agency-sub">' + esc(a.region) + ' · 유실적 가동 사용인 ' + a.activePerformers + '명</span>' +
+        '<span class="agency-delta ' + cls + '">전월 대비 ' + esc(deltaLabel(a.delta)) + '</span>' +
+      '</span>' +
+      '<span class="agency-amt"><b>' + esc(manwon(a.amount)) + '</b><small>' + esc(won(a.amount)) + '</small></span>' +
+      CHEV +
+    '</button>';
+  }
+
+  function reqCardHtml(a) {
+    var r = a.eduRequest;
+    return '<button type="button" class="req-card" data-action="open-agency" data-id="' + esc(a.id) + '">' +
+      '<span class="req-main"><b>' + esc(a.name) + '</b><span>' + esc(r.topic) + ' · ' + esc(dateShort(r.date)) + '</span></span>' +
+      '<span class="badge ' + (EDU_STATUS_CLS[r.status] || 'badge-gray') + '">' + esc(r.status) + '</span>' +
+      CHEV +
+    '</button>';
+  }
+
+  function resCardHtml(r) {
+    return '<button type="button" class="res-card" data-action="open-resource" data-id="' + esc(r.id) + '">' +
+      '<span class="res-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
+        '<span class="res-date">' + esc(r.date.replace(/-/g, '.')) + '</span></span>' +
+      '<b class="res-title">' + esc(r.title) + '</b>' +
+      '<p class="res-summary">' + esc(r.summary) + '</p>' +
+      '<span class="res-meta">' + r.pages + '페이지 · ' + esc(r.tags.join(' · ')) + '</span>' +
+    '</button>';
+  }
+
+  /* =====================================================================
+     홈 화면 (역할별)
+     ===================================================================== */
+  function viewHome() {
+    if (state.role === 'edu') return viewHomeEdu();
+    if (state.role === 'sales') return viewHomeSales();
+    return viewHomeBranch();
+  }
+
+  function branchRankingHtml() {
+    var all = state.agencies;
+    var ranks = rankMapOf(all);
+    var activeList = all.filter(function (a) { return a.active; });
+    var list = activeList.filter(function (a) { return matchAmount(a, state.branchFilter); });
+    var offList = all.filter(function (a) { return !a.active; });
+
+    var h = '<div class="section-head"><h2 class="section-title">현재 가동 대리점 순위</h2><span class="section-sub">' + list.length + '곳</span></div>';
+    h += '<div class="pills">' + AMOUNT_FILTERS.map(function (f) {
+      return '<button type="button" class="pill' + (state.branchFilter === f.id ? ' active' : '') + '" data-action="set-branch-filter" data-value="' + f.id + '">' + f.label + '</button>';
+    }).join('') + '</div>';
+    h += list.length
+      ? '<div class="list">' + list.map(function (a) { return agencyRankCardHtml(a, ranks[a.id]); }).join('') + '</div>'
+      : '<div class="empty">선택한 금액 구간에 해당하는 가동 대리점이 없습니다.</div>';
+    if (offList.length) {
+      h += '<div class="off-line"><span class="off-label">미가동 ' + offList.length + '곳</span>' +
+        offList.map(function (a) {
+          return '<button type="button" class="off-chip" data-action="open-agency" data-id="' + esc(a.id) + '">' + esc(a.name) + ' · ' + esc(deltaLabel(a.delta)) + ' ›</button>';
+        }).join('') + '</div>';
+    }
+    return h;
+  }
+
+  function viewHomeBranch() {
+    var meta = ROLE_META[state.role];
+    var ags = state.agencies;
+    var total = sum(ags, 'amount');
+    var prev = sum(ags, 'prev');
+    var delta = total - prev;
+    var activeCount = ags.filter(function (a) { return a.active; }).length;
+    var calm = state.calendar;
+    var todayCount = calm.filter(function (c) { return c.offset === 0; }).length;
+    var weekCount = calm.filter(function (c) { return c.offset > 0; }).length;
+
+    var h = scopeCardHtml(meta, meta.account + '님, 안녕하세요');
+    h += '<div class="stat-grid">' +
+      '<div class="stat"><b>' + esc(manwon(total)) + '</b><span>이번 달 실적</span></div>' +
+      '<div class="stat"><b>' + activeCount + '/' + ags.length + '</b><span>가동 대리점</span></div>' +
+      '<div class="stat"><b class="' + deltaCls(delta) + '">' + esc(deltaLabel(delta)) + '</b><span>전월 대비</span></div>' +
+    '</div>';
+
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">천안 전체 일정</h2><span class="section-sub">오늘 ' + todayCount + '건 · 이번 주 ' + weekCount + '건</span></div>' +
+      scheduleCardHtml(calm) +
+    '</section>';
+
+    h += '<section class="section">' + branchRankingHtml() + '</section>';
+    return h;
+  }
+
+  function salesPillsHtml() {
+    return '<div class="pills">' + SALES_FILTERS.map(function (f) {
+      return '<button type="button" class="pill' + (state.salesFilter === f.id ? ' active' : '') + '" data-action="set-sales-filter" data-value="' + f.id + '">' + f.label + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function salesListHtml() {
+    var list = state.agencies.filter(function (a) { return matchSales(a, state.salesFilter); });
+    return list.length
+      ? '<div class="list">' + list.map(salesCardHtml).join('') + '</div>'
+      : '<div class="empty">조건에 맞는 담당 대리점이 없습니다.</div>';
+  }
+
+  function viewHomeSales() {
+    var meta = ROLE_META.sales;
+    var ags = state.agencies;
+    var total = sum(ags, 'amount');
+    var prev = sum(ags, 'prev');
+    var delta = total - prev;
+    var activeCount = ags.filter(function (a) { return a.active; }).length;
+    var list = ags.filter(function (a) { return matchSales(a, state.salesFilter); });
+
+    var h = scopeCardHtml(meta, meta.account + '님, 안녕하세요');
+    h += '<div class="stat-grid">' +
+      '<div class="stat"><b>' + ags.length + '곳</b><span>내 담당 대리점</span></div>' +
+      '<div class="stat"><b>' + activeCount + '곳</b><span>유실적 가동</span></div>' +
+      '<div class="stat"><b class="' + deltaCls(delta) + '">' + esc(deltaLabel(delta)) + '</b><span>전월 대비</span></div>' +
+    '</div>';
+
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">내 담당 대리점</h2><span class="section-sub">' + list.length + '곳</span></div>' +
+      salesPillsHtml() + salesListHtml() +
+    '</section>';
+    return h;
+  }
+
+  function viewHomeEdu() {
+    var meta = ROLE_META.edu;
+    var cal = state.calendar.filter(function (c) { return c.tag === '교육'; });
+    var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
+    var weekCount = cal.filter(function (c) { return c.offset > 0; }).length;
+    var reqs = state.agencies.filter(function (a) { return a.eduRequest; }).sort(eduStatusOrder);
+    var pending = reqs.filter(function (a) { return a.eduRequest.status === '요청'; }).length;
+    var confirmed = reqs.filter(function (a) { return a.eduRequest.status === '확정'; }).length;
+    var done = reqs.filter(function (a) { return a.eduRequest.status === '완료'; }).length;
+
+    var h = scopeCardHtml(meta, meta.account + '님, 안녕하세요');
+    h += '<div class="stat-grid">' +
+      '<div class="stat"><b>' + todayCount + '건</b><span>오늘 교육</span></div>' +
+      '<div class="stat"><b>' + weekCount + '건</b><span>이번 주 교육</span></div>' +
+      '<div class="stat"><b>' + pending + '곳</b><span>교육 요청 대기</span></div>' +
+    '</div>';
+
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">오늘 · 이번 주 교육 일정</h2><span class="section-sub">교육 ' + cal.length + '건</span></div>' +
+      scheduleCardHtml(cal) +
+    '</section>';
+
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">대리점별 교육 요청 현황</h2><span class="section-sub">요청 ' + pending + ' · 확정 ' + confirmed + ' · 완료 ' + done + '</span></div>' +
+      (reqs.length ? '<div class="req-list">' + reqs.map(reqCardHtml).join('') + '</div>' : '<div class="empty">접수된 교육 요청이 없습니다.</div>') +
+    '</section>';
+
+    var recent = state.resources.filter(function (r) { return r.category === '교안' || r.category === '약관'; }).slice(0, 3);
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">최근 배포 교안 · 약관</h2><span class="section-sub">최신 3건</span></div>' +
+      '<div class="list">' + recent.map(resCardHtml).join('') + '</div>' +
+    '</section>';
+
+    h += '<div class="shortcut-grid">' +
+      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="resources">' + ICONS.folder + '자료실 전체 보기</button>' +
+      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="disease">' + ICONS.searchPlus + '질병코드 검색</button>' +
+    '</div>';
+    return h;
+  }
+
+  /* =====================================================================
+     대리점 탭 (역할별 범위 · 강조 배지)
+     ===================================================================== */
+  function viewAgencies() {
+    if (state.role === 'edu') return viewAgenciesEdu();
+    if (state.role === 'sales') return viewAgenciesSales();
+    if (state.role === 'deputy') return viewAgenciesDeputy();
+    return viewAgenciesBranch();
+  }
+
+  function viewAgenciesBranch() {
+    var f = state.agencyTabFilter;
+    var ranks = rankMapOf(state.agencies);
+    var activeCount = state.agencies.filter(function (a) { return a.active; }).length;
+    var list = state.agencies.filter(function (a) {
+      if (f === 'on') return a.active;
+      if (f === 'off') return !a.active;
+      return true;
+    });
+    var h = pageHead('전체 대리점 현황', '지점장 · 전 대리점 ' + state.agencies.length + '곳 (가동 ' + activeCount + ' · 미가동 ' + (state.agencies.length - activeCount) + ')');
+    h += '<div class="pills">' + [['all', '전체'], ['on', '가동'], ['off', '미가동']].map(function (p) {
+      return '<button type="button" class="pill' + (f === p[0] ? ' active' : '') + '" data-action="set-agency-tab-filter" data-value="' + p[0] + '">' + p[1] + '</button>';
+    }).join('') + '</div>';
+    h += list.length
+      ? '<div class="list">' + list.map(function (a) { return agencyRankCardHtml(a, ranks[a.id]); }).join('') + '</div>'
+      : '<div class="empty">해당하는 대리점이 없습니다.</div>';
+    return h;
+  }
+
+  function viewAgenciesDeputy() {
+    var ags = state.agencies;
+    var activeCount = ags.filter(function (a) { return a.active; }).length;
+    var ranks = rankMapOf(ags);
+    var h = pageHead('권역별 대리점 현황', '부지점장 · 권역별 가동 현황을 공유합니다');
+    h += '<div class="stat-grid">' +
+      '<div class="stat"><b>' + ags.length + '곳</b><span>전체 대리점</span></div>' +
+      '<div class="stat"><b>' + activeCount + '곳</b><span>가동</span></div>' +
+      '<div class="stat"><b>' + (ags.length - activeCount) + '곳</b><span>미가동</span></div>' +
+    '</div>';
+    ['천안', '아산', '공주'].forEach(function (region) {
+      var list = ags.filter(function (a) { return a.region === region; });
+      if (!list.length) return;
+      h += '<div class="section region-group">' +
+        '<div class="region-head"><b>' + region + '</b><span>' + list.length + '곳 · ' + esc(manwon(sum(list, 'amount'))) + '</span><span class="region-line"></span></div>' +
+        '<div class="list">' + list.map(function (a) { return agencyRankCardHtml(a, ranks[a.id]); }).join('') + '</div>' +
+      '</div>';
+    });
+    return h;
+  }
+
+  function viewAgenciesEdu() {
+    var withReq = state.agencies.filter(function (a) { return a.eduRequest; }).sort(eduStatusOrder);
+    var noReq = state.agencies.filter(function (a) { return !a.eduRequest; }).sort(function (a, b) { return b.amount - a.amount; });
+    var pending = withReq.filter(function (a) { return a.eduRequest.status === '요청'; }).length;
+    var h = pageHead('대리점별 교육 요청 현황', '교육매니저 · 요청 ' + pending + '건 대기 · 요청 있는 대리점 우선 표시');
+    h += '<div class="req-list">' + withReq.map(reqCardHtml).join('') + noReq.map(function (a) {
+      return '<button type="button" class="req-card" data-action="open-agency" data-id="' + esc(a.id) + '">' +
+        '<span class="req-main"><b>' + esc(a.name) + '</b><span>' + esc(a.region) + ' · 담당 ' + esc(a.manager) + ' · 요청 없음</span></span>' +
+        '<span class="badge badge-gray">요청 없음</span>' + CHEV + '</button>';
+    }).join('') + '</div>';
+    return h;
+  }
+
+  function viewAgenciesSales() {
+    var list = state.agencies.filter(function (a) { return matchSales(a, state.salesFilter); });
+    var h = pageHead('내 담당 대리점 ' + state.agencies.length + '곳', '설계매니저 1 전용 · 내 담당 대리점만 표시됩니다');
+    h += '<div class="section-head"><h2 class="section-title">담당 대리점 현황</h2><span class="section-sub">' + list.length + '곳</span></div>';
+    h += salesPillsHtml() + salesListHtml();
+    return h;
+  }
+
+  /* =====================================================================
+     방문일지 탭 (전원 공통)
+     ===================================================================== */
+  function tlItemHtml(v, withDate) {
+    var t = VISIT_TYPES[v.type] || VISIT_TYPES.visit;
+    var d = new Date(v.ts);
+    var timeLbl = (withDate ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' : '') + hhmm(v.ts);
+    var detail = [v.place, v.memo].filter(Boolean).join(' · ');
+    return '<div class="tl-item tl-' + esc(v.type) + '">' +
+      '<span class="tl-dot"></span>' +
+      '<div class="tl-body">' +
+        '<div class="tl-top"><b>' + esc(timeLbl) + '</b><span class="badge ' + t.badge + '">' + t.label + '</span>' +
+          '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="기록 삭제">×</button></div>' +
+        '<p>' + (detail ? esc(detail) : '메모 없음') + '</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function shareRowHtml(c) {
+    var day = c.offset === 0 ? '오늘' : c.offset === 1 ? '내일' : DOW[c.dow] + '요일';
+    var tagCls = c.tag === '교육' ? 'tag-edu' : 'tag-visit';
+    return '<div class="share-row">' +
+      '<div class="share-date"><b>' + c.month + '/' + c.day + '</b><span>' + day + '</span></div>' +
+      '<div class="share-main"><b>' + esc(c.title) + '</b><span>' + esc(c.time) + ' · ' + esc(c.place) + '</span></div>' +
+      '<span class="tag ' + tagCls + '">' + esc(c.tag) + '</span>' +
+    '</div>';
+  }
+
+  function viewVisit() {
+    var now = new Date();
+    var today = dateKey(now);
+    var todayList = state.visits.filter(function (v) { return v.date === today; })
+      .sort(function (a, b) { return a.ts.localeCompare(b.ts); });
+    var wb = weekBounds();
+    var weekList = state.visits.filter(function (v) { return v.date >= wb.start && v.date <= wb.end; })
+      .sort(function (a, b) { return b.ts.localeCompare(a.ts); });
+    var counts = { visit: 0, move: 0, leave: 0 };
+    weekList.forEach(function (v) { if (counts[v.type] != null) counts[v.type]++; });
+
+    var h = pageHead('방문일지', fmtDateKr(now) + ' · ' + ROLE_META[state.role].label + ' 공통');
+    h += '<div class="card visit-card">' +
+      '<div class="visit-card-title">' + ICONS.clipboard + '오늘 원탭 보고 <small>버튼 한 번으로 지금 시각이 기록됩니다</small></div>' +
+      '<div class="visit-fields">' +
+        '<div><label class="field-label" for="visit-place">대리점 (선택)</label>' +
+          '<select id="visit-place" class="field-select"><option value="">대리점 선택 안 함</option>' +
+          state.agencies.map(function (a) { return '<option value="' + esc(a.name) + '">' + esc(a.name) + ' (' + esc(a.region) + ')</option>'; }).join('') +
+          '</select></div>' +
+        '<div><label class="field-label" for="visit-memo">메모 (선택)</label>' +
+          '<input id="visit-memo" class="field-input" type="text" maxlength="60" placeholder="예: 신담보 안내 방문" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="visit-btns">' +
+        '<button type="button" class="visit-btn visit" data-action="log-visit" data-type="visit">' + ICONS.login + '방문·출근</button>' +
+        '<button type="button" class="visit-btn move" data-action="log-visit" data-type="move">' + ICONS.move + '이동</button>' +
+        '<button type="button" class="visit-btn leave" data-action="log-visit" data-type="leave">' + ICONS.logout + '퇴근</button>' +
+      '</div>' +
+    '</div>';
+
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">오늘 기록</h2><span class="section-sub">' + todayList.length + '건 · 기기 임시 저장</span></div>' +
+      '<div class="card visit-card">' +
+        (todayList.length
+          ? '<div class="timeline">' + todayList.map(function (v) { return tlItemHtml(v, false); }).join('') + '</div>'
+          : '<div class="empty" style="border:0;background:var(--soft);">아직 오늘 보고한 기록이 없습니다.<br>위 버튼으로 원탭 보고해 보세요.</div>') +
+      '</div>' +
+    '</section>';
+
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">이번 주 기록</h2><span class="section-sub">' + esc(dateShort(wb.start)) + ' ~ ' + esc(dateShort(wb.end)) + '</span></div>' +
+      '<div class="week-counts">' +
+        '<div class="week-count"><b>' + counts.visit + '</b><span>방문·출근</span></div>' +
+        '<div class="week-count"><b>' + counts.move + '</b><span>이동</span></div>' +
+        '<div class="week-count"><b>' + counts.leave + '</b><span>퇴근</span></div>' +
+      '</div>' +
+      (weekList.length
+        ? '<div class="card visit-card" style="margin-top:8px;"><div class="timeline">' + weekList.map(function (v) { return tlItemHtml(v, true); }).join('') + '</div></div>'
+        : '') +
+    '</section>';
+
+    var shared = state.calendar.filter(function (c) { return c.tag === '교육' || c.tag === '방문'; });
+    var sched = shared.filter(function (c) { return state.schedFilter === 'all' ? true : c.tag === state.schedFilter; });
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">주간 공유 일정</h2><span class="section-sub">' + sched.length + '건</span></div>' +
+      '<div class="pills">' + [['all', '전체'], ['교육', '교육'], ['방문', '방문']].map(function (f) {
+        return '<button type="button" class="pill' + (state.schedFilter === f[0] ? ' active' : '') + '" data-action="set-sched-filter" data-value="' + f[0] + '">' + f[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="card visit-card">' +
+        (sched.length ? '<div class="share-list">' + sched.map(shareRowHtml).join('') + '</div>' : '<div class="empty" style="border:0;">해당 일정이 없습니다.</div>') +
+      '</div>' +
+    '</section>';
+    return h;
+  }
+
+  /* =====================================================================
+     자료실 탭 (전원 공통)
+     ===================================================================== */
+  function viewResources() {
+    var cats = ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
+    var h = pageHead('자료실', '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
+    h += '<div class="search-box">' + ICONS.search +
+      '<input id="res-search" type="search" placeholder="제목 · 내용 · 태그 검색 (예: 신담보, 약관)" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
+    h += '<div class="pills">' + cats.map(function (c) {
+      return '<button type="button" class="pill' + (state.resCat === c ? ' active' : '') + '" data-action="set-res-cat" data-value="' + c + '">' + (c === 'all' ? '전체' : c) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="count-line" id="res-count"></div><div class="list" id="res-list"></div>';
+    return h;
+  }
+
+  function filteredResources() {
+    var q = (state.resQuery || '').trim().toLowerCase();
+    return state.resources.filter(function (r) {
+      if (state.resCat !== 'all' && r.category !== state.resCat) return false;
+      if (!q) return true;
+      var hay = (r.title + ' ' + r.summary + ' ' + r.category + ' ' + r.tags.join(' ')).toLowerCase();
+      return hay.indexOf(q) > -1;
+    });
+  }
+
+  function renderResList() {
+    var listEl = document.getElementById('res-list');
+    var countEl = document.getElementById('res-count');
+    if (!listEl) return;
+    var list = filteredResources();
+    if (countEl) countEl.textContent = '총 ' + list.length + '건 · 샘플 자료';
+    listEl.innerHTML = list.length
+      ? list.map(resCardHtml).join('')
+      : '<div class="empty">검색 결과가 없습니다.<br>다른 키워드나 카테고리로 찾아보세요.</div>';
+  }
+
+  /* =====================================================================
+     질병코드 탭 (전원 공통)
+     ===================================================================== */
+  function viewDisease() {
+    var h = pageHead('질병코드', 'KCD-9 스타일 코드 · 한글 · 영문 검색');
+    h += '<div class="code-note"><span class="sample-badge small"><i></i>샘플 30건 · 정식 KCD-9 전체 44,846건 연동 예정</span></div>';
+    h += '<div class="search-box">' + ICONS.search +
+      '<input id="code-search" type="search" placeholder="코드 · 한글 · 영문 검색 (예: I21, 고혈압)" value="' + esc(state.codeQuery) + '" autocomplete="off"></div>';
+    h += '<div class="pills" id="code-chips"></div>';
+    h += '<div class="count-line" id="code-count"></div><div class="code-list" id="code-list"></div>';
+    return h;
+  }
+
+  function renderCodeChips() {
+    var el = document.getElementById('code-chips');
+    if (!el) return;
+    var cur = state.codeQuery.trim().toLowerCase();
+    el.innerHTML = CODE_CHIPS.map(function (q) {
+      var active = cur === q.toLowerCase();
+      return '<button type="button" class="pill' + (active ? ' active' : '') + '" data-action="set-code-query" data-q="' + esc(q) + '">' + esc(q) + '</button>';
+    }).join('');
+  }
+
+  function renderCodeList() {
+    var listEl = document.getElementById('code-list');
+    var countEl = document.getElementById('code-count');
+    renderCodeChips();
+    if (!listEl || !state.codeResult) return;
+    var r = state.codeResult;
+    var q = state.codeQuery.trim();
+    if (countEl) {
+      countEl.textContent = q
+        ? '“' + q + '” 검색 결과 ' + r.count + '건 · 샘플 ' + r.total + '건 기준'
+        : '샘플 ' + r.total + '건 전체 표시';
+    }
+    listEl.innerHTML = r.count
+      ? r.items.map(function (c) {
+          return '<div class="code-card">' +
+            '<div class="code-top"><b class="code-id">' + esc(c.code) + '</b><span class="badge badge-blue">' + esc(c.cat) + '</span></div>' +
+            '<b class="code-ko">' + esc(c.ko) + '</b>' +
+            '<span class="code-en">' + esc(c.en) + '</span>' +
+          '</div>';
+        }).join('')
+      : '<div class="empty">검색 결과가 없습니다.<br>샘플 30건 범위에서만 검색됩니다. (정식 44,846건 연동 예정)</div>';
+  }
+
+  var codeSeq = 0;
+  var codeTimer = null;
+  function runCodeSearch() {
+    var seq = ++codeSeq;
+    var q = state.codeQuery;
+    DATA.searchDiseaseCodes(q).then(function (res) {
+      if (seq !== codeSeq) return;
+      state.codeResult = res;
+      if (state.tab === 'disease') renderCodeList();
+    });
+  }
+  function scheduleCodeSearch() {
+    clearTimeout(codeTimer);
+    codeTimer = setTimeout(runCodeSearch, 120);
+  }
+  function setCodeQuery(q) {
+    state.codeQuery = q;
+    var input = document.getElementById('code-search');
+    if (input) input.value = q;
+    runCodeSearch();
+  }
+
+  /* =====================================================================
+     렌더링
+     ===================================================================== */
+  function renderHeader() {
+    var meta = ROLE_META[state.role] || ROLE_META.branch;
+    document.getElementById('app-header').innerHTML =
+      '<div class="header-top">' +
+        '<div class="brand">' +
+          '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
+          '<span class="brand-div"></span>' +
+          '<span class="brand-title">충청GA 통합 현장 허브</span>' +
+        '</div>' +
+        '<button type="button" class="role-chip" data-action="open-role-sheet" aria-label="역할 전환 (현재 ' + esc(meta.label) + ')">' +
+          '<span class="role-dot"></span><span>' + esc(meta.label) + '</span>' + ICONS.chevDown +
+        '</button>' +
+      '</div>' +
+      '<div class="badge-row"><span class="sample-badge"><i></i>샘플 데이터 · 1차 프로토타입 (Supabase 연동 예정)</span></div>' +
+      '<div class="header-accent"></div>';
+  }
+
+  function renderNav() {
+    document.getElementById('bottom-nav').innerHTML = TABS.map(function (t) {
+      var active = state.tab === t.id;
+      return '<button type="button" class="nav-btn' + (active ? ' active' : '') + '" data-action="goto-tab" data-tab="' + t.id + '"' + (active ? ' aria-current="page"' : '') + '>' +
+        '<span class="nav-ic">' + t.icon + '</span><span class="nav-label">' + t.label + '</span></button>';
+    }).join('');
+  }
+
+  function renderMain(doScroll) {
+    var main = document.getElementById('app-main');
+    if (state.loading) {
+      main.innerHTML = '<div class="empty" style="margin-top:40px;">불러오는 중…</div>';
+      return;
+    }
+    var html = '';
+    switch (state.tab) {
+      case 'home': html = viewHome(); break;
+      case 'agencies': html = viewAgencies(); break;
+      case 'visit': html = viewVisit(); break;
+      case 'resources': html = viewResources(); break;
+      case 'disease': html = viewDisease(); break;
+      default: html = viewHome();
+    }
+    main.innerHTML = html + footerHtml();
+    if (state.tab === 'resources') renderResList();
+    if (state.tab === 'disease') { renderCodeChips(); renderCodeList(); runCodeSearch(); }
+    if (doScroll) window.scrollTo(0, 0);
+  }
+
+  function render() {
+    renderHeader();
+    renderNav();
+    renderMain();
+  }
+
+  function rerenderKeepScroll() {
+    var y = window.scrollY;
+    renderMain();
+    window.scrollTo(0, y);
+  }
+
+  /* =====================================================================
+     시트 · 모달
+     ===================================================================== */
+  function openSheet(sheetEl) {
+    closeSheets(true);
+    document.getElementById('backdrop').classList.add('open');
+    sheetEl.classList.add('open');
+    document.body.classList.add('sheet-open');
+  }
+
+  function closeSheets(keepLock) {
+    ['role-sheet', 'agency-sheet'].forEach(function (id) {
+      document.getElementById(id).classList.remove('open');
+    });
+    document.getElementById('backdrop').classList.remove('open');
+    if (!keepLock && !document.getElementById('modal-backdrop').classList.contains('open')) {
+      document.body.classList.remove('sheet-open');
+    }
+  }
+
+  function openRoleSheet() {
+    var sheet = document.getElementById('role-sheet');
+    sheet.innerHTML =
+      '<div class="sheet-handle"></div>' +
+      '<h3 class="role-sheet-title">역할 전환</h3>' +
+      '<p class="role-sheet-sub">로그인 시뮬레이션 · 역할을 탭하면 화면이 즉시 바뀝니다. (샘플 계정)</p>' +
+      '<div class="role-options">' +
+        DATA.roles.map(function (r) {
+          var current = r.id === state.role;
+          return '<button type="button" class="role-option' + (current ? ' is-current' : '') + '" data-action="select-role" data-role="' + r.id + '">' +
+            '<span class="role-ico">' + (ROLE_ICONS[r.id] || '') + '</span>' +
+            '<span class="role-opt-main"><b>' + esc(r.label) + '</b><span>' + esc(r.desc) + '</span></span>' +
+            (current ? '<span class="role-check">✓ 현재 역할</span>' : CHEV) +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<p class="sheet-note">샘플 계정입니다 · 실제 로그인은 Supabase Auth 연동 예정</p>';
+    openSheet(sheet);
+    sheet.scrollTop = 0;
+  }
+
+  function openAgency(id) {
+    var a = null;
+    for (var i = 0; i < state.agencies.length; i++) {
+      if (state.agencies[i].id === id) { a = state.agencies[i]; break; }
+    }
+    if (!a) return;
+
+    var ranks = rankMapOf(state.agencies);
+    var rank = ranks[a.id] || null;
+    var rankLabel = state.role === 'sales' ? '담당 중 ' : '가동 순위 ';
+    var cls = deltaCls(a.delta);
+
+    var h = '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head">' +
+        '<div><span class="sheet-kicker">' + esc(a.region) + ' · 담당 ' + esc(a.manager) + '</span><h3 class="sheet-title">' + esc(a.name) + '</h3></div>' +
+        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button>' +
+      '</div>' +
+      '<div class="sheet-badges">' +
+        (a.active ? '<span class="badge badge-on">유실적 가동</span>' : '<span class="badge badge-off">미가동</span>') +
+        (rank ? '<span class="badge badge-blue">' + rankLabel + rank + '위</span>' : '') +
+        '<span class="delta-chip ' + cls + '">전월 대비 ' + esc(deltaLabel(a.delta)) + '</span>' +
+      '</div>' +
+      '<div class="drill-stats">' +
+        '<div><span>이번 달 실적</span><b class="blue">' + esc(won(a.amount)) + '</b></div>' +
+        '<div><span>전월 실적</span><b>' + esc(won(a.prev)) + '</b></div>' +
+        '<div><span>유실적 사용인</span><b>' + a.activePerformers + ' / ' + a.totalPerformers + '명</b></div>' +
+      '</div>';
+
+    if (a.eduRequest) {
+      h += '<div class="edu-box">' +
+        '<div><b>교육 요청 · ' + esc(a.eduRequest.topic) + '</b><span>' + esc(a.eduRequest.date.replace(/-/g, '.')) + ' 예정</span></div>' +
+        '<span class="badge ' + (EDU_STATUS_CLS[a.eduRequest.status] || 'badge-gray') + '">' + esc(a.eduRequest.status) + '</span>' +
+      '</div>';
+    }
+
+    h += '<div class="sheet-section-title">유실적 사용인 순위 <small>이번 달 금액 높은 순</small></div>';
+    if (a.activePerformers > 0) {
+      h += '<ul class="perf-list">' + a.performers.map(function (p, idx) {
+        var pcls = deltaCls(p.delta);
+        return '<li class="perf-row' + (p.active ? '' : ' is-off') + '">' +
+          '<span class="perf-rank">' + (idx + 1) + '</span>' +
+          '<div class="perf-main"><b>' + esc(p.name) + '</b><span>전월 ' + esc(won(p.prev)) + '</span></div>' +
+          '<div class="perf-right"><b>' + esc(won(p.amount)) + '</b><span class="' + pcls + '">' + esc(deltaLabel(p.delta)) + '</span></div>' +
+          '<span class="badge ' + (p.active ? 'badge-on' : 'badge-off') + '">' + (p.active ? '가동' : '미가동') + '</span>' +
+        '</li>';
+      }).join('') + '</ul>';
+    } else {
+      h += '<div class="empty">유실적 가동 사용인이 없습니다.<br>이번 달 실적 0원 · 전월 ' + esc(won(a.prev)) + '</div>' +
+        '<ul class="perf-list" style="margin-top:8px;">' + a.performers.map(function (p, idx) {
+          var pcls = deltaCls(p.delta);
+          return '<li class="perf-row is-off">' +
+            '<span class="perf-rank">' + (idx + 1) + '</span>' +
+            '<div class="perf-main"><b>' + esc(p.name) + '</b><span>전월 ' + esc(won(p.prev)) + '</span></div>' +
+            '<div class="perf-right"><b>' + esc(won(p.amount)) + '</b><span class="' + pcls + '">' + esc(deltaLabel(p.delta)) + '</span></div>' +
+            '<span class="badge badge-off">미가동</span>' +
+          '</li>';
+        }).join('') + '</ul>';
+    }
+    h += '<p class="sheet-note">샘플 데이터 · 실제 데이터는 Supabase 연동 후 표시됩니다.</p>';
+
+    var sheet = document.getElementById('agency-sheet');
+    sheet.innerHTML = h;
+    openSheet(sheet);
+    sheet.scrollTop = 0;
+  }
+
+  function openResourceModal(id) {
+    var r = null;
+    for (var i = 0; i < state.resources.length; i++) {
+      if (state.resources[i].id === id) { r = state.resources[i]; break; }
+    }
+    if (!r) return;
+    var modal = document.getElementById('resource-modal');
+    modal.innerHTML =
+      '<div class="modal-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
+        '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
+      '<h3 class="modal-title">' + esc(r.title) + '</h3>' +
+      '<p class="modal-summary">' + esc(r.summary) + '</p>' +
+      '<div class="modal-body"><b>미리보기 목차 (샘플)</b><ul>' +
+        r.body.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') +
+      '</ul></div>' +
+      '<div class="modal-tags">' + r.tags.map(function (t) { return '<span class="modal-tag">#' + esc(t) + '</span>'; }).join('') + '</div>' +
+      '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
+      '<p class="modal-note">' + esc(r.date) + ' · ' + r.pages + '페이지 · 샘플 미리보기 (실제 원문은 Supabase 연동 후 제공)</p>';
+    document.getElementById('modal-backdrop').classList.add('open');
+    document.body.classList.add('sheet-open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    if (!document.querySelector('.sheet.open')) document.body.classList.remove('sheet-open');
+  }
+
+  /* =====================================================================
+     토스트
+     ===================================================================== */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2300);
+  }
+
+  /* =====================================================================
+     동작 (역할 전환 · 탭 · 필터 · 방문일지)
+     ===================================================================== */
+  function gotoTab(tab) {
+    if (!tab || state.tab === tab) return;
+    state.tab = tab;
+    renderNav();
+    renderMain(true);
+  }
+
+  function switchRole(role) {
+    if (!ROLE_META[role]) return;
+    if (role === state.role) { closeSheets(); return; }
+    state.role = role;
+    try { localStorage.setItem(ROLE_KEY, role); } catch (e) { /* 무시 */ }
+    closeSheets();
+    DATA.getAgencies(role).then(function (list) {
+      state.agencies = list;
+      state.branchFilter = 'all';
+      state.salesFilter = 'all';
+      state.agencyTabFilter = 'all';
+      state.schedFilter = 'all';
+      renderHeader();
+      renderMain();
+      window.scrollTo(0, 0);
+      toast(ROLE_META[role].label + ' 역할로 전환했습니다 · 샘플 계정');
+    });
+  }
+
+  function logVisit(type) {
+    if (!VISIT_TYPES[type]) return;
+    var placeEl = document.getElementById('visit-place');
+    var memoEl = document.getElementById('visit-memo');
+    var place = placeEl ? placeEl.value : '';
+    var memo = memoEl ? memoEl.value.trim() : '';
+    var now = new Date();
+    var entry = {
+      id: 'v' + now.getTime() + Math.floor(Math.random() * 1000),
+      type: type,
+      ts: now.toISOString(),
+      date: dateKey(now),
+      place: place,
+      memo: memo
+    };
+    state.visits.unshift(entry);
+    saveVisits();
+    rerenderKeepScroll();
+    toast(VISIT_TYPES[type].label + ' 보고 완료 · ' + hhmm(entry.ts) + (place ? ' · ' + place : ''));
+  }
+
+  function deleteVisit(id) {
+    var before = state.visits.length;
+    state.visits = state.visits.filter(function (v) { return v.id !== id; });
+    if (state.visits.length === before) return;
+    saveVisits();
+    rerenderKeepScroll();
+    toast('기록을 삭제했습니다');
+  }
+
+  /* =====================================================================
+     이벤트 바인딩
+     ===================================================================== */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    switch (action) {
+      case 'open-role-sheet': openRoleSheet(); break;
+      case 'close-sheet': closeSheets(); break;
+      case 'select-role': switchRole(el.getAttribute('data-role')); break;
+      case 'open-agency': openAgency(el.getAttribute('data-id')); break;
+      case 'goto-tab': gotoTab(el.getAttribute('data-tab')); break;
+      case 'set-branch-filter': state.branchFilter = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'set-sales-filter': state.salesFilter = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'set-agency-tab-filter': state.agencyTabFilter = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'set-res-cat': state.resCat = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'set-sched-filter': state.schedFilter = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'set-code-query': setCodeQuery(el.getAttribute('data-q')); break;
+      case 'open-resource': openResourceModal(el.getAttribute('data-id')); break;
+      case 'close-modal': closeModal(); break;
+      case 'log-visit': logVisit(el.getAttribute('data-type')); break;
+      case 'delete-visit': deleteVisit(el.getAttribute('data-id')); break;
+      default: break;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.id) return;
+    if (t.id === 'res-search') {
+      state.resQuery = t.value;
+      renderResList();
+    } else if (t.id === 'code-search') {
+      state.codeQuery = t.value;
+      scheduleCodeSearch();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('modal-backdrop').classList.contains('open')) closeModal();
+    else closeSheets();
+  });
+
+  document.getElementById('backdrop').addEventListener('click', function () { closeSheets(); });
+  document.getElementById('modal-backdrop').addEventListener('click', function (e) {
+    if (e.target === this) closeModal();
+  });
+
+  /* =====================================================================
+     PWA 서비스워커 등록
+     ===================================================================== */
+  function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+    navigator.serviceWorker.register('./sw.js').catch(function () { /* 오프라인 캐시 미지원 환경 무시 */ });
+  }
+
+  /* =====================================================================
+     부트
+     ===================================================================== */
+  function init() {
+    try {
+      var saved = localStorage.getItem(ROLE_KEY);
+      if (saved && ROLE_META[saved]) state.role = saved;
+    } catch (e) { /* 무시 */ }
+    state.visits = loadVisits();
+
+    renderHeader();
+    renderNav();
+    renderMain();
+    runCodeSearch();
+
+    Promise.all([
+      DATA.getCalendar(),
+      DATA.getResources(),
+      DATA.getAgencies(state.role)
+    ]).then(function (res) {
+      state.calendar = res[0];
+      state.resources = res[1];
+      state.agencies = res[2];
+      state.loading = false;
+      render();
+    });
+
+    registerSW();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

@@ -1,0 +1,17 @@
+{
+  "name": "NH 충청GA 통합 현장 허브 (샘플)",
+  "short_name": "GA 현장 허브",
+  "description": "NH농협손해보험 충청GA 4역할 통합 현장 허브 — 샘플 데이터 1차 프로토타입 (Supabase 연동 예정)",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#005EB8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
