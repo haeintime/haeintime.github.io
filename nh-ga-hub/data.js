@@ -787,6 +787,74 @@ window.GA_SUPABASE = {
     });
   }
 
+  // 지사·담당 매니저 맵핑 요약 — 로그인(4역할)만 RLS 로 조회 가능. 비로그인은 401.
+  //   manager_directory(12) + branch_mappings(995) 머리글만 읽어 권역·매니저별 건수를 센다.
+  //   (지사명·주소·매니저 실명 같은 실제 값은 DB 응답으로만 받는다 — 정적 파일에 0건)
+  function fetchMappingSummary() {
+    var c = sb();
+    return Promise.all([
+      c.from('manager_directory').select('employee_code, manager_name, primary_region, total_branches, region_counts, notes').order('total_branches', { ascending: false }),
+      c.from('branch_mappings').select('hq_name, region_id, region_label, employee_code')
+    ]).then(function (res) {
+      var managers = unwrap(res[0], 'manager_directory') || [];
+      var rows = unwrap(res[1], 'branch_mappings') || [];
+      var hqMap = {};
+      var regionMap = {};
+      var byManager = {};
+      var unassigned = 0;
+      rows.forEach(function (r) {
+        if (r.hq_name) hqMap[r.hq_name] = 1;
+        var rid = r.region_id || 'etc';
+        if (!regionMap[rid]) regionMap[rid] = { id: rid, label: r.region_label || rid, count: 0 };
+        regionMap[rid].count += 1;
+        if (r.employee_code) {
+          byManager[r.employee_code] = (byManager[r.employee_code] || 0) + 1;
+        } else {
+          unassigned += 1;
+        }
+      });
+      var regions = Object.keys(regionMap).map(function (k) { return regionMap[k]; })
+        .sort(function (a, b) { return b.count - a.count; });
+      var mgrRows = managers.map(function (m) {
+        return {
+          employeeCode: m.employee_code,
+          managerName: m.manager_name,
+          primaryRegion: m.primary_region,
+          totalBranches: m.total_branches != null ? Number(m.total_branches) : (byManager[m.employee_code] || 0),
+          regionCounts: m.region_counts || {},
+          notes: m.notes || '',
+          counted: byManager[m.employee_code] || 0
+        };
+      });
+      return {
+        totals: {
+          managers: mgrRows.length,
+          branches: rows.length,
+          hqCount: Object.keys(hqMap).length,
+          unassigned: unassigned
+        },
+        regions: regions,
+        managers: mgrRows
+      };
+    });
+  }
+
+  // 지사 맵핑 목록 — 로그인(4역할)만. filter: { regionId, employeeCode, unassigned, q }
+  function fetchBranchMappings(filter) {
+    var f = filter || {};
+    var q = sb().from('branch_mappings')
+      .select('branch_code, row_seq, hq_code, hq_name, sub_branch_name, address, region_id, region_label, employee_code, manager_name, aux_manager_name, aux_employee_code')
+      .order('row_seq', { ascending: true });
+    if (f.regionId) q = q.eq('region_id', f.regionId);
+    if (f.employeeCode) q = q.eq('employee_code', f.employeeCode);
+    if (f.unassigned) q = q.is('employee_code', null);
+    if (f.q) {
+      var safe = String(f.q).replace(/[,()*%\\]/g, ' ').trim();
+      if (safe) q = q.or('sub_branch_name.ilike.%' + safe + '%,hq_name.ilike.%' + safe + '%,branch_code.ilike.%' + safe + '%');
+    }
+    return q.then(function (r) { return unwrap(r, 'branch_mappings') || []; });
+  }
+
   window.GA_REAL = {
     getSession: getSession,
     signIn: signIn,
@@ -799,6 +867,8 @@ window.GA_SUPABASE = {
     mapVisits: mapVisits,
     insertVisit: insertVisit,
     deleteVisit: deleteVisit,
-    fetchPremiumCalc: fetchPremiumCalc
+    fetchPremiumCalc: fetchPremiumCalc,
+    fetchMappingSummary: fetchMappingSummary,
+    fetchBranchMappings: fetchBranchMappings
   };
 })();
