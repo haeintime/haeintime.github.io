@@ -733,3 +733,45 @@ ul, ol { padding: 0; list-style: none; }
 .calc-foot p { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.5; }
 .calc-foot p + p { margin-top: 4px; }
 .calc-foot b { color: var(--ink); font-weight: 800; }
+
+/* =====================================================================
+   2027-01-01 추가: 지사명 메인 카드 · 개발자 구역 전환 필터 · 자동 로그아웃 안내
+   ===================================================================== */
+/* ---------- 지사 카드 (지사명 메인 · 본점명은 작은 배지) ---------- */
+.branch-sub-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.hq-chip {
+  flex: none; max-width: 58%;
+  font-size: 10px; font-weight: 800; color: var(--blue-deep);
+  background: var(--sky); border: 1px solid #BBD8F3; border-radius: 6px;
+  padding: 1px 5px; line-height: 1.45;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.branch-card .agency-name { font-size: 14.5px; letter-spacing: -.035em; }
+.branch-card .agency-top { flex-wrap: nowrap; }
+
+/* ---------- 개발자(is_admin) 구역 전환 필터 ---------- */
+.admin-badge {
+  display: inline-flex; align-items: center;
+  background: var(--blue-deep); color: #fff; border-radius: 999px;
+  padding: 2px 9px; font-size: 10.5px; font-weight: 800; line-height: 1.55; letter-spacing: -.01em;
+}
+.admin-scope-bar {
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 16px 8px; overflow-x: auto; scrollbar-width: none;
+}
+.admin-scope-bar::-webkit-scrollbar { display: none; }
+.admin-scope-tag { flex: none; font-size: 10px; font-weight: 800; color: var(--muted); margin-right: 2px; letter-spacing: -.01em; }
+.admin-scope-btn {
+  flex: none; border: 1px solid var(--line); background: #fff; color: var(--muted);
+  border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; line-height: 1.5;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.admin-scope-btn.on { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; box-shadow: 0 2px 8px rgba(0, 74, 146, .22); }
+.admin-scope-btn:active { filter: brightness(.96); }
+
+/* ---------- 자동 로그아웃 안내 ---------- */
+.login-notice {
+  margin: 0 0 10px; padding: 10px 12px; border-radius: 12px;
+  background: var(--amber-bg); border: 1px solid #F6D98A; color: #7A5600;
+  font-size: 12px; font-weight: 800; line-height: 1.45;
+}

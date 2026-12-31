@@ -630,17 +630,25 @@ window.GA_SUPABASE = {
       var bs = (branchesByAgency[a.id] || []).slice().sort(function (x, y) {
         return num(y.amount_202611) - num(x.amount_202611);
       });
+      var mgr = a.assigned_manager_id && profileById[a.assigned_manager_id] ?
+        (profileById[a.assigned_manager_id].display_name || profileById[a.assigned_manager_id].manager_name || '') : '';
       var amount = 0, prev = 0, activeCount = 0, active10 = 0;
+      var regSeen = {};
       var branches = bs.map(function (b) {
         var amt = num(b.amount_202611);
         var pv = num(b.amount_202610);
         amount += amt; prev += pv;
         activeCount += num(b.active_202611);
         active10 += num(b.active10_202611);
+        if (b.region_id) regSeen[b.region_id] = 1;
         return {
           id: b.id,
           code: b.branch_code,
           name: b.branch_name,
+          agencyId: a.id,
+          hqName: a.agency_name,
+          hqCode: a.agency_code,
+          agencyManager: mgr,
           regionId: b.region_id || null,
           regionName: b.region_id ? (regionNameById[b.region_id] || null) : null,
           amount: amt,
@@ -650,20 +658,26 @@ window.GA_SUPABASE = {
           deltaRate: b.delta_rate_202611 == null ? null : Number(b.delta_rate_202611),
           deltaNote: b.delta_rate_202611_note || null,
           pf: b.pf_202611 == null ? null : Number(b.pf_202611),
+          active: amt > 0,
           activePeople: num(b.active_202611),
           active10: num(b.active10_202611),
           newEntrants: num(b.new_entrants_202611),
           churned: num(b.churned_202611)
         };
       });
-      var mgr = a.assigned_manager_id && profileById[a.assigned_manager_id] ?
-        (profileById[a.assigned_manager_id].display_name || profileById[a.assigned_manager_id].manager_name || '') : '';
+      /* 대리점 권역 표기: region_id 가 있으면 그것, 없으면 포함된 지사들의 지역으로 파생 */
+      var regNames = (raw.regions || []).filter(function (r) { return regSeen[r.id]; }).map(function (r) { return r.name; });
+      if (!regNames.length) regNames = Object.keys(regSeen).sort().map(function (id) { return regionNameById[id] || id; });
+      var derivedRegion = null;
+      if (regNames.length === 1) derivedRegion = regNames[0];
+      else if (regNames.length === 2 && regSeen.chungbuk && regSeen.sejong) derivedRegion = '충북·세종';
+      else if (regNames.length > 1) derivedRegion = regNames[0] + ' 외 ' + (regNames.length - 1) + '개 지역';
       return {
         id: a.id,
         code: a.agency_code,
         name: a.agency_name,
         regionId: a.region_id || null,
-        regionName: a.region_id ? (regionNameById[a.region_id] || null) : null,
+        regionName: a.region_id ? (regionNameById[a.region_id] || null) : derivedRegion,
         manager: mgr,
         managerId: a.assigned_manager_id || null,
         amount: amount,
@@ -682,9 +696,19 @@ window.GA_SUPABASE = {
       return String(a.name).localeCompare(String(b.name), 'ko');
     });
 
+    var allBranches = [];
+    agencies.forEach(function (a) {
+      a.branches.forEach(function (b) { allBranches.push(b); });
+    });
+    allBranches.sort(function (x, y) {
+      if (y.amount !== x.amount) return y.amount - x.amount;
+      return String(x.name).localeCompare(String(y.name), 'ko');
+    });
+
     return {
       summary: mapSummary(raw.summary),
       agencies: agencies,
+      branches: allBranches,
       schedules: mapSchedules(raw.schedules, regionNameById),
       visits: mapVisits(raw.visits, profile, profileById),
       resources: mapResources(raw.resources),
@@ -720,11 +744,12 @@ window.GA_SUPABASE = {
   }
   function fetchProfile(uid) {
     return sb().from('profiles')
-      .select('id, role, region_id, manager_name, display_name, view_all')
+      .select('id, role, region_id, manager_name, display_name, view_all, is_admin')
       .eq('id', uid).maybeSingle()
       .then(function (r) {
         var p = unwrap(r, 'profiles');
         if (!p) return null;
+        p.isAdmin = !!p.is_admin;
         var regionName = null;
         return sb().from('regions').select('id, name').eq('id', p.region_id || '').maybeSingle().then(function (rr) {
           if (!rr.error && rr.data) regionName = rr.data.name;
@@ -749,7 +774,7 @@ window.GA_SUPABASE = {
       c.from('visit_logs').select('*').order('logged_at', { ascending: false }).limit(100),
       c.from('resources').select('id, category, title, summary, body, tags, pages, file_url, published_date').order('published_date', { ascending: false, nullsFirst: false }),
       c.from('disease_codes').select('code, ko, en, category').order('code', { ascending: true }).limit(1000),
-      c.from('profiles').select('id, role, region_id, manager_name, display_name'),
+      c.from('profiles').select('id, role, region_id, manager_name, display_name, is_admin'),
       c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true })
     ]).then(function (res) {
       return {
@@ -862,6 +887,31 @@ window.GA_SUPABASE = {
     return q.then(function (r) { return unwrap(r, 'branch_mappings') || []; });
   }
 
+  /* ---------- 개발자(is_admin) 구역 전환 필터용: 받아온 전체 raw 를 구역으로 잘라 다시 모델을 만든다 ---------- */
+  function scopeRegionIds(scope) {
+    if (!scope || scope === 'all') return null;
+    if (scope === 'chungbuk') return ['chungbuk', 'sejong'];
+    return [scope];
+  }
+  function buildScopedModel(raw, profile, scope) {
+    var ids = scopeRegionIds(scope);
+    if (!ids) return buildModel(raw, profile);
+    var branches = (raw.branches || []).filter(function (b) { return ids.indexOf(b.region_id) > -1; });
+    var agIds = {};
+    branches.forEach(function (b) { agIds[b.agency_id] = 1; });
+    var agencies = (raw.agencies || []).filter(function (a) { return agIds[a.id]; });
+    var pmap = {};
+    (raw.profiles || []).forEach(function (p) { pmap[p.id] = p; });
+    var visits = (raw.visits || []).filter(function (v) {
+      var p = pmap[v.author_id];
+      return p && ids.indexOf(p.region_id) > -1;
+    });
+    return buildModel({
+      summary: raw.summary, agencies: agencies, branches: branches, schedules: raw.schedules,
+      visits: visits, resources: raw.resources, diseases: raw.diseases, profiles: raw.profiles, regions: raw.regions
+    }, profile);
+  }
+
   window.GA_REAL = {
     toAuthEmail: toAuthEmail,
     getSession: getSession,
@@ -871,6 +921,7 @@ window.GA_SUPABASE = {
     updateViewAll: updateViewAll,
     fetchAll: fetchAll,
     buildModel: buildModel,
+    buildScopedModel: buildScopedModel,
     fetchVisitLogs: fetchVisitLogs,
     mapVisits: mapVisits,
     insertVisit: insertVisit,
