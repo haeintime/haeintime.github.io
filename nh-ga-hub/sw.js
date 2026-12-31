@@ -1,5 +1,5 @@
 /* NH 충청GA 통합 현장 허브 — PWA 서비스 워커 (오프라인 캐시) */
-var CACHE = 'nh-ga-hub-v1';
+var CACHE = 'nh-ga-hub-v2';
 var ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
   var url = new URL(e.request.url);
+  // Supabase / CDN(교차 출처) 요청은 서비스 워커가 가로채지 않는다
   if (url.origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request).then(function (cached) {

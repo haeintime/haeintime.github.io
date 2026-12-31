@@ -555,3 +555,77 @@ ul, ol { padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* =====================================================================
+   Supabase 로그인 · 실데이터 UI 추가 (2026-12-31)
+   ===================================================================== */
+/* ---------- 로그인 / 프로필 대기 화면 ---------- */
+.login-wrap { padding: 26px 4px 10px; }
+.login-hero { text-align: center; padding: 18px 8px 18px; }
+.login-logo { height: 22px; width: auto; display: block; margin: 0 auto 8px; }
+.login-org { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: -.01em; }
+.login-title { margin-top: 8px; font-size: 24px; font-weight: 800; letter-spacing: -.04em; color: var(--blue-deep); }
+.login-sub { margin-top: 6px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.login-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 15px 15px; box-shadow: 0 8px 26px rgba(0, 40, 90, .06); }
+.login-card .field-input { padding: 11px 12px; font-size: 14px; }
+.login-error { min-height: 18px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--down); line-height: 1.4; }
+.login-error:empty { display: none; }
+.login-btn { width: 100%; margin-top: 6px; border: 0; border-radius: 14px; background: var(--blue); color: #fff; padding: 14px; font-size: 15px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 6px 16px rgba(0, 94, 184, .24); }
+.login-btn:disabled { opacity: .65; }
+.login-btn:active { filter: brightness(.96); }
+.login-divider { display: flex; align-items: center; gap: 10px; margin: 16px 6px; color: #93A3B4; font-size: 11px; font-weight: 700; }
+.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.sample-btn { width: 100%; border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep); border-radius: 14px; padding: 13px; font-size: 14px; font-weight: 800; letter-spacing: -.02em; }
+.sample-btn:active { background: var(--sky); }
+.login-note { margin-top: 12px; text-align: center; font-size: 11px; color: #8496A8; line-height: 1.55; }
+
+.np-card { text-align: center; padding: 22px 16px 18px; }
+.np-icon { width: 46px; height: 46px; margin: 0 auto 10px; border-radius: 50%; background: var(--amber-bg); color: var(--amber); display: grid; place-items: center; }
+.np-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.np-title { font-size: 17px; font-weight: 800; letter-spacing: -.03em; line-height: 1.4; }
+.np-desc { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.np-email { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--blue-deep); word-break: break-all; }
+.np-card .login-btn { margin-top: 16px; }
+
+/* ---------- 실데이터 헤더 배지 ---------- */
+.badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.role-badge { display: inline-flex; align-items: center; gap: 5px; background: var(--blue); color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; letter-spacing: -.02em; line-height: 1.55; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.role-badge .role-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--yellow); flex: none; }
+.region-pill { display: inline-flex; align-items: center; background: var(--sky); color: var(--blue-deep); border: 1px solid #BBD8F3; border-radius: 999px; padding: 2px 9px; font-size: 10.5px; font-weight: 800; line-height: 1.55; }
+.live-badge { display: inline-flex; align-items: center; gap: 5px; background: var(--up-bg); border: 1px solid #BFE6CF; color: #0B7A43; border-radius: 999px; padding: 2px 9px; font-size: 10.5px; font-weight: 800; line-height: 1.55; letter-spacing: -.01em; }
+.live-badge i { width: 5px; height: 5px; border-radius: 50%; background: #12A45C; flex: none; }
+.logout-btn { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 800; line-height: 1; }
+.logout-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.logout-btn:active { background: var(--soft); }
+.viewall-btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep); border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 800; line-height: 1.55; }
+.viewall-btn.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.viewall-btn svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mini-link { border: 0; background: none; color: var(--blue); font-size: 10.5px; font-weight: 800; padding: 2px 4px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- 일정 범위 안내 / 월별 요약 ---------- */
+.sched-scope-note { margin-bottom: 8px; font-size: 10.5px; font-weight: 700; color: var(--blue-deep); background: var(--sky-soft); border: 1px solid #C9DFF5; border-radius: 9px; padding: 5px 9px; line-height: 1.4; }
+.sum-card { padding: 4px 12px; }
+.sum-row { display: grid; grid-template-columns: 0.7fr 1.25fr 1fr 0.8fr 0.7fr; align-items: center; padding: 8px 0; font-size: 11px; text-align: right; }
+.sum-row + .sum-row { border-top: 1px solid var(--soft); }
+.sum-row span:first-child { text-align: left; }
+.sum-row b { font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+.sum-head { font-size: 10px; font-weight: 700; color: var(--muted); }
+.sum-head b { font-weight: 700; }
+.sum-row.up b { color: var(--up); }
+.sum-row.down b { color: var(--down); }
+.sum-note { margin-top: 6px; font-size: 10px; color: #8496A8; text-align: right; }
+
+/* ---------- 자료실 새 카테고리 · 경고 배지 · 드라이브 버튼 ---------- */
+.cat-인수기준 { background: var(--sky); color: var(--blue-deep); }
+.cat-분류표 { background: #E7F0FF; color: #1C4E9C; }
+.cat-매뉴얼 { background: #EAF4E4; color: #2C6B2F; }
+.cat-공지 { background: var(--amber-bg); color: var(--amber); }
+.cat-가이드 { background: var(--up-bg); color: #0B7A43; }
+.res-warns { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.warn-badge { display: inline-flex; align-items: center; border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 800; line-height: 1.5; letter-spacing: -.01em; white-space: nowrap; }
+.warn-blue { background: var(--sky); color: var(--blue-deep); }
+.warn-red { background: var(--down-bg); color: var(--down); }
+.warn-gray { background: #EEF2F7; color: #4B5C6E; }
+.drive-btn { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; border-radius: 14px; background: var(--blue); color: #fff; padding: 13px; font-size: 14px; font-weight: 800; letter-spacing: -.02em; text-decoration: none; box-shadow: 0 6px 16px rgba(0, 94, 184, .22); }
+.drive-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.drive-btn:active { filter: brightness(.96); }

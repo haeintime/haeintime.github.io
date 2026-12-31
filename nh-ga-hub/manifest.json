@@ -1,7 +1,7 @@
 {
-  "name": "NH 충청GA 통합 현장 허브 (샘플)",
+  "name": "NH 충청GA 통합 현장 허브",
   "short_name": "GA 현장 허브",
-  "description": "NH농협손해보험 충청GA 4역할 통합 현장 허브 — 샘플 데이터 1차 프로토타입 (Supabase 연동 예정)",
+  "description": "NH농협손해보험 충청GA 4역할 통합 현장 허브 — 로그인 후 실데이터",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",

@@ -7,8 +7,19 @@
   'use strict';
 
   var DATA = window.GA_DATA;
+  var REAL = window.GA_REAL;
   var ROLE_KEY = 'nh_ga_hub_role_v1';
   var VISIT_KEY = 'nh_ga_hub_visits_v1';
+
+  /* ---------- DB 역할 ↔ 샘플 역할 키 ---------- */
+  var DB_ROLE_KEY = { branch_manager: 'branch', vice_branch_manager: 'deputy', edu_manager: 'edu', sales_manager: 'sales' };
+  var DB_ROLE_LABEL = { branch_manager: '지점장', vice_branch_manager: '부지점장', edu_manager: '교육매니저', sales_manager: '설계매니저' };
+  var REAL_ROLE_DESC = {
+    branch_manager: '전체 대리점·지사·일정·방문일지를 총괄합니다.',
+    vice_branch_manager: '전체 대리점·지사와 모든 일정을 함께 봅니다.',
+    edu_manager: '교육·방문 일정과 자료실·질병코드를 관리합니다.',
+    sales_manager: '내 담당 대리점의 실적과 일정·자료를 확인합니다.'
+  };
 
   /* ---------- 역할 메타 ---------- */
   var ROLE_META = {};
@@ -30,7 +41,10 @@
     branch: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 12.5h18"/></svg>',
     deputy: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.4-3.4 2.7-5.4 6-5.4s5.6 2 6 5.4"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.7c2.7.2 4.5 1.8 5 4.3"/></svg>',
     edu: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M8 10.5l2.5-2.5 2 2L16 7"/></svg>',
-    sales: '<svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 7.5l3 3"/></svg>'
+    sales: '<svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 7.5l3 3"/></svg>',
+    external: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10.5 13.5"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.6L20 16"/><path d="M20 20v-4h-4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>'
   };
   var ROLE_ICONS = {
     branch: ICONS.branch,
@@ -75,6 +89,15 @@
 
   /* ---------- 상태 ---------- */
   var state = {
+    mode: 'boot',          // boot | login | noprofile | real | sample
+    profile: null,
+    profileMap: {},
+    summary: [],
+    diseases: [],
+    viewAll: false,
+    email: '',
+    authError: '',
+    authBusy: false,
     role: 'branch',
     tab: 'home',
     agencies: [],
@@ -147,6 +170,22 @@
     var p = String(dateStr).split('-');
     return p[1] + '/' + p[2];
   }
+  function norm(v) {
+    return String(v || '').toLowerCase().replace(/[\s.\-]/g, '');
+  }
+  function fmtRate(rate) {
+    if (rate == null || isNaN(rate)) return '–';
+    var pct = rate * 100;
+    return (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct).toFixed(2) + '%';
+  }
+  function warnBadgesHtml(tags) {
+    if (!tags || !tags.length) return '';
+    var out = '';
+    if (tags.indexOf('확정 아님') > -1) out += '<span class="warn-badge warn-red">확정 아님</span>';
+    if (tags.indexOf('구버전') > -1) out += '<span class="warn-badge warn-gray">구버전</span>';
+    if (tags.indexOf('판매인 교육용') > -1) out += '<span class="warn-badge warn-blue">판매인 교육용</span>';
+    return out;
+  }
 
   /* =====================================================================
      방문일지 localStorage 임시 저장
@@ -211,8 +250,15 @@
 
   function footerHtml() {
     return '<footer class="app-footer">' +
-      '<span class="footer-badge">샘플 데이터 · 1차 프로토타입 (Supabase 연동 예정)</span>' +
-      '<p class="footer-note">모든 대리점명 · 사용인 · 실적 · 일정은 화면 확인용 가짜 데이터입니다.<br>NH 충청GA 통합 현장 허브 · 4역할 통합 프로토타입</p>' +
+      '<span class="footer-badge">샘플 데이터 · 화면 체험용</span>' +
+      '<p class="footer-note">모든 대리점명 · 사용인 · 실적 · 일정은 화면 확인용 가짜 데이터입니다.<br>NH 충청GA 통합 현장 허브 · 샘플 모드</p>' +
+    '</footer>';
+  }
+
+  function footerHtmlReal() {
+    return '<footer class="app-footer">' +
+      '<span class="live-badge"><i></i>실데이터 · Supabase RLS</span>' +
+      '<p class="footer-note">로그인한 계정의 역할·권한에 따라 서버에서 행이 제한됩니다.<br>NH 충청GA 통합 현장 허브 · 충청GA지점</p>' +
     '</footer>';
   }
 
@@ -284,12 +330,18 @@
   }
 
   function resCardHtml(r) {
+    var dateTxt = r.date ? String(r.date).replace(/-/g, '.') : '날짜 미상';
+    var meta = [];
+    if (r.pages) meta.push(r.pages + '페이지');
+    if (r.tags && r.tags.length) meta.push(r.tags.join(' · '));
+    var warn = warnBadgesHtml(r.tags);
     return '<button type="button" class="res-card" data-action="open-resource" data-id="' + esc(r.id) + '">' +
       '<span class="res-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
-        '<span class="res-date">' + esc(r.date.replace(/-/g, '.')) + '</span></span>' +
+        '<span class="res-date">' + esc(dateTxt) + '</span></span>' +
       '<b class="res-title">' + esc(r.title) + '</b>' +
+      (warn ? '<span class="res-warns">' + warn + '</span>' : '') +
       '<p class="res-summary">' + esc(r.summary) + '</p>' +
-      '<span class="res-meta">' + r.pages + '페이지 · ' + esc(r.tags.join(' · ')) + '</span>' +
+      '<span class="res-meta">' + esc(meta.join(' · ')) + '</span>' +
     '</button>';
   }
 
@@ -506,12 +558,13 @@
     var t = VISIT_TYPES[v.type] || VISIT_TYPES.visit;
     var d = new Date(v.ts);
     var timeLbl = (withDate ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' : '') + hhmm(v.ts);
-    var detail = [v.place, v.memo].filter(Boolean).join(' · ');
+    var detail = [v.authorName ? '[' + v.authorName + ']' : null, v.place, v.memo].filter(Boolean).join(' · ');
+    var canDel = state.mode !== 'real' || !state.profile || v.authorId === state.profile.id || state.profile.role === 'branch_manager';
     return '<div class="tl-item tl-' + esc(v.type) + '">' +
       '<span class="tl-dot"></span>' +
       '<div class="tl-body">' +
         '<div class="tl-top"><b>' + esc(timeLbl) + '</b><span class="badge ' + t.badge + '">' + t.label + '</span>' +
-          '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="기록 삭제">×</button></div>' +
+          (canDel ? '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="기록 삭제">×</button>' : '') + '</div>' +
         '<p>' + (detail ? esc(detail) : '메모 없음') + '</p>' +
       '</div>' +
     '</div>';
@@ -557,7 +610,7 @@
     '</div>';
 
     h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">오늘 기록</h2><span class="section-sub">' + todayList.length + '건 · 기기 임시 저장</span></div>' +
+      '<div class="section-head"><h2 class="section-title">오늘 기록</h2><span class="section-sub">' + todayList.length + '건 · ' + (state.mode === 'real' ? 'Supabase 저장' : '기기 임시 저장') + '</span></div>' +
       '<div class="card visit-card">' +
         (todayList.length
           ? '<div class="timeline">' + todayList.map(function (v) { return tlItemHtml(v, false); }).join('') + '</div>'
@@ -595,10 +648,11 @@
      자료실 탭 (전원 공통)
      ===================================================================== */
   function viewResources() {
-    var cats = ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
-    var h = pageHead('자료실', '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
+    var isReal = state.mode === 'real';
+    var cats = isReal ? ['all', '인수기준', '분류표', '매뉴얼', '가이드', '공지'] : ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
+    var h = pageHead('자료실', isReal ? '인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
     h += '<div class="search-box">' + ICONS.search +
-      '<input id="res-search" type="search" placeholder="제목 · 내용 · 태그 검색 (예: 신담보, 약관)" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
+      '<input id="res-search" type="search" placeholder="' + (isReal ? '제목 · 요약 · 태그 검색 (예: 인수기준, 뇌심레디, 분류표)' : '제목 · 내용 · 태그 검색 (예: 신담보, 약관)') + '" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
     h += '<div class="pills">' + cats.map(function (c) {
       return '<button type="button" class="pill' + (state.resCat === c ? ' active' : '') + '" data-action="set-res-cat" data-value="' + c + '">' + (c === 'all' ? '전체' : c) + '</button>';
     }).join('') + '</div>';
@@ -621,7 +675,7 @@
     var countEl = document.getElementById('res-count');
     if (!listEl) return;
     var list = filteredResources();
-    if (countEl) countEl.textContent = '총 ' + list.length + '건 · 샘플 자료';
+    if (countEl) countEl.textContent = '총 ' + list.length + '건 · ' + (state.mode === 'real' ? 'Supabase 실데이터' : '샘플 자료');
     listEl.innerHTML = list.length
       ? list.map(resCardHtml).join('')
       : '<div class="empty">검색 결과가 없습니다.<br>다른 키워드나 카테고리로 찾아보세요.</div>';
@@ -631,8 +685,15 @@
      질병코드 탭 (전원 공통)
      ===================================================================== */
   function viewDisease() {
-    var h = pageHead('질병코드', 'KCD-9 스타일 코드 · 한글 · 영문 검색');
-    h += '<div class="code-note"><span class="sample-badge small"><i></i>샘플 30건 · 정식 KCD-9 전체 44,846건 연동 예정</span></div>';
+    var isReal = state.mode === 'real';
+    var h = pageHead('질병코드', isReal ? 'KCD 코드 · 한글 · 영문 검색 (Supabase disease_codes)' : 'KCD-9 스타일 코드 · 한글 · 영문 검색');
+    if (isReal) {
+      h += '<div class="code-note">' + ((state.diseases && state.diseases.length)
+        ? '<span class="badge badge-blue">등록 ' + state.diseases.length + '건</span>'
+        : '<span class="sample-badge small"><i></i>등록된 질병코드 0건 — 교육매니저가 등록하면 여기에 표시됩니다</span>') + '</div>';
+    } else {
+      h += '<div class="code-note"><span class="sample-badge small"><i></i>샘플 30건 · 정식 KCD-9 전체 44,846건 연동 예정</span></div>';
+    }
     h += '<div class="search-box">' + ICONS.search +
       '<input id="code-search" type="search" placeholder="코드 · 한글 · 영문 검색 (예: I21, 고혈압)" value="' + esc(state.codeQuery) + '" autocomplete="off"></div>';
     h += '<div class="pills" id="code-chips"></div>';
@@ -657,10 +718,15 @@
     if (!listEl || !state.codeResult) return;
     var r = state.codeResult;
     var q = state.codeQuery.trim();
+    var isReal = state.mode === 'real';
     if (countEl) {
-      countEl.textContent = q
-        ? '“' + q + '” 검색 결과 ' + r.count + '건 · 샘플 ' + r.total + '건 기준'
-        : '샘플 ' + r.total + '건 전체 표시';
+      if (isReal) {
+        countEl.textContent = q ? '“' + q + '” 검색 결과 ' + r.count + '건 · 등록 ' + r.total + '건 기준' : '등록 ' + r.total + '건 전체 표시';
+      } else {
+        countEl.textContent = q
+          ? '“' + q + '” 검색 결과 ' + r.count + '건 · 샘플 ' + r.total + '건 기준'
+          : '샘플 ' + r.total + '건 전체 표시';
+      }
     }
     listEl.innerHTML = r.count
       ? r.items.map(function (c) {
@@ -670,7 +736,9 @@
             '<span class="code-en">' + esc(c.en) + '</span>' +
           '</div>';
         }).join('')
-      : '<div class="empty">검색 결과가 없습니다.<br>샘플 30건 범위에서만 검색됩니다. (정식 44,846건 연동 예정)</div>';
+      : '<div class="empty">' + (isReal
+          ? (state.diseases && state.diseases.length ? '검색 결과가 없습니다.<br>다른 코드 · 질환명으로 찾아보세요.' : '아직 등록된 질병코드가 없습니다.<br>교육매니저가 질병코드를 등록하면 여기에 표시됩니다.')
+          : '검색 결과가 없습니다.<br>샘플 30건 범위에서만 검색됩니다. (정식 44,846건 연동 예정)') + '</div>';
   }
 
   var codeSeq = 0;
@@ -678,6 +746,16 @@
   function runCodeSearch() {
     var seq = ++codeSeq;
     var q = state.codeQuery;
+    if (state.mode === 'real') {
+      var nq = norm(q);
+      var list = (state.diseases || []).filter(function (c) {
+        if (!nq) return true;
+        return norm(c.code).indexOf(nq) > -1 || norm(c.ko).indexOf(nq) > -1 || norm(c.en).indexOf(nq) > -1 || norm(c.cat).indexOf(nq) > -1;
+      });
+      state.codeResult = { total: (state.diseases || []).length, count: list.length, items: list };
+      if (state.tab === 'disease' && state.mode === 'real') renderCodeList();
+      return;
+    }
     DATA.searchDiseaseCodes(q).then(function (res) {
       if (seq !== codeSeq) return;
       state.codeResult = res;
@@ -696,11 +774,454 @@
   }
 
   /* =====================================================================
+     로그인 · 샘플 모드 · 실데이터 모드
+     ===================================================================== */
+  function authErrMsg(err) {
+    var m = (err && err.message) || String(err || '');
+    if (/invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 올바르지 않습니다.';
+    if (/email not confirmed/i.test(m)) return '이메일 인증이 완료되지 않았습니다. 지점장에게 문의해 주세요.';
+    if (/rate limit|too many/i.test(m)) return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+    if (/failed to fetch|network|load failed/i.test(m)) return '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    return m || '로그인에 실패했습니다.';
+  }
+
+  function viewLogin() {
+    var err = state.authError ? '<div class="login-error" id="login-error" role="alert">' + esc(state.authError) + '</div>' : '<div class="login-error" id="login-error" role="alert"></div>';
+    return '<div class="login-wrap">' +
+      '<div class="login-hero">' +
+        '<img class="login-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
+        '<span class="login-org">NH농협손해보험 · 충청GA지점</span>' +
+        '<h1 class="login-title">충청GA 통합 현장 허브</h1>' +
+        '<p class="login-sub">로그인하면 권한에 맞는 실데이터(대리점 · 지사 실적 · 일정 · 자료실)가 표시됩니다.</p>' +
+      '</div>' +
+      '<form class="login-card" id="login-form" novalidate>' +
+        '<label class="field-label" for="login-email">이메일</label>' +
+        '<input class="field-input" id="login-email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" value="' + esc(state.email || '') + '">' +
+        '<label class="field-label" for="login-password" style="margin-top:9px;">비밀번호</label>' +
+        '<input class="field-input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호">' +
+        err +
+        '<button type="submit" class="login-btn" id="login-btn">로그인</button>' +
+      '</form>' +
+      '<div class="login-divider"><span>또는</span></div>' +
+      '<button type="button" class="sample-btn" data-action="enter-sample">샘플 모드로 둘러보기</button>' +
+      '<p class="login-note">샘플 모드는 가짜 데이터로 화면만 체험합니다.<br>실제 대리점 · 지사 · 실적 · 자료실은 로그인 후에만 보입니다.</p>' +
+    '</div>';
+  }
+
+  function viewNoProfile() {
+    return '<div class="login-wrap">' +
+      '<div class="login-hero">' +
+        '<img class="login-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
+        '<span class="login-org">NH농협손해보험 · 충청GA지점</span>' +
+      '</div>' +
+      '<div class="login-card np-card">' +
+        '<div class="np-icon">' + ICONS.lock + '</div>' +
+        '<h2 class="np-title">권한 프로필 등록 대기 중입니다.</h2>' +
+        '<p class="np-desc">지점장에게 계정 승인을 요청해 주세요.</p>' +
+        (state.email ? '<p class="np-email">로그인 계정 · ' + esc(state.email) + '</p>' : '') +
+        '<button type="button" class="login-btn" data-action="logout">로그아웃</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function showLoginError(msg) {
+    state.authError = msg || '';
+    var el = document.getElementById('login-error');
+    if (el) el.textContent = state.authError;
+  }
+  function setLoginBusy(busy) {
+    state.authBusy = busy;
+    var btn = document.getElementById('login-btn');
+    if (btn) { btn.disabled = busy; btn.textContent = busy ? '로그인 중…' : '로그인'; }
+  }
+
+  function doLogin() {
+    if (state.authBusy) return;
+    var emailEl = document.getElementById('login-email');
+    var pwEl = document.getElementById('login-password');
+    var email = (emailEl && emailEl.value || '').trim();
+    var pw = pwEl ? pwEl.value : '';
+    if (!email || !pw) { showLoginError('이메일과 비밀번호를 입력해 주세요.'); return; }
+    state.email = email;
+    showLoginError('');
+    setLoginBusy(true);
+    REAL.signIn(email, pw).then(function () {
+      return REAL.getSession();
+    }).then(function (session) {
+      if (!session || !session.user) throw new Error('세션을 만들지 못했습니다.');
+      return enterReal(session.user);
+    }).catch(function (err) {
+      setLoginBusy(false);
+      showLoginError(authErrMsg(err));
+    });
+  }
+
+  function enterReal(user) {
+    state.authBusy = false;
+    state.mode = 'boot';
+    state.loading = true;
+    state.email = user && user.email ? user.email : '';
+    renderHeader(); renderNav(); renderMain();
+    return REAL.fetchProfile(user.id).then(function (profile) {
+      if (!profile) {
+        state.mode = 'noprofile';
+        state.profile = null;
+        state.loading = false;
+        render();
+        return;
+      }
+      return loadRealData(profile);
+    }).catch(function (err) {
+      state.mode = 'login';
+      state.loading = false;
+      state.authError = '실데이터를 불러오지 못했습니다: ' + (err.message || err);
+      render();
+    });
+  }
+
+  function loadRealData(profile) {
+    return REAL.fetchAll().then(function (raw) {
+      var model = REAL.buildModel(raw, profile);
+      state.profile = profile;
+      state.profileMap = model.profileMap;
+      state.summary = model.summary;
+      state.agencies = model.agencies;
+      state.calendar = model.schedules;
+      state.resources = model.resources;
+      state.visits = model.visits;
+      state.diseases = model.diseases;
+      state.role = DB_ROLE_KEY[profile.role] || 'branch';
+      state.viewAll = !!profile.view_all;
+      state.mode = 'real';
+      state.loading = false;
+      state.tab = 'home';
+      state.resQuery = ''; state.resCat = 'all';
+      state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
+      state.codeQuery = ''; state.codeResult = null;
+      render();
+      window.scrollTo(0, 0);
+    });
+  }
+
+  function resetSessionState() {
+    state.mode = 'login';
+    state.profile = null;
+    state.profileMap = {};
+    state.summary = [];
+    state.diseases = [];
+    state.agencies = [];
+    state.calendar = [];
+    state.resources = [];
+    state.visits = [];
+    state.viewAll = false;
+    state.tab = 'home';
+    state.loading = false;
+    state.authError = '';
+    state.codeResult = null;
+  }
+
+  function doLogout() {
+    REAL.signOut().then(function () {
+      resetSessionState();
+      render();
+      window.scrollTo(0, 0);
+      toast('로그아웃했습니다');
+    });
+  }
+
+  function enterSample() {
+    state.mode = 'sample';
+    state.authError = '';
+    state.loading = true;
+    state.tab = 'home';
+    state.visits = loadVisits();
+    var saved = null;
+    try { saved = localStorage.getItem(ROLE_KEY); } catch (e) { /* 무시 */ }
+    if (saved && ROLE_META[saved]) state.role = saved;
+    renderHeader(); renderNav(); renderMain();
+    Promise.all([
+      DATA.getCalendar(),
+      DATA.getResources(),
+      DATA.getAgencies(state.role)
+    ]).then(function (res) {
+      state.calendar = res[0];
+      state.resources = res[1];
+      state.agencies = res[2];
+      state.summary = [];
+      state.diseases = [];
+      state.loading = false;
+      render();
+      window.scrollTo(0, 0);
+    }).catch(function (err) {
+      state.loading = false;
+      renderMain();
+      toast('샘플 데이터를 불러오지 못했습니다');
+    });
+  }
+
+  function exitSample() {
+    resetSessionState();
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function toggleViewAll() {
+    if (state.mode !== 'real' || !state.profile || state.profile.role !== 'vice_branch_manager') return;
+    var next = !state.viewAll;
+    state.viewAll = next;
+    REAL.updateViewAll(state.profile.id, next).then(function () {
+      state.profile.view_all = next;
+      renderHeader();
+      renderMain();
+      var y = window.scrollY;
+      window.scrollTo(0, y);
+      toast(next ? '일정 표시 · 전체 보기' : '일정 표시 · 내 권역 우선');
+    }).catch(function (err) {
+      state.viewAll = !next;
+      renderHeader();
+      toast('설정 저장 실패: ' + (err.message || ''));
+    });
+  }
+
+  function reloadRealVisits() {
+    return REAL.fetchVisitLogs().then(function (raw) {
+      state.visits = REAL.mapVisits(raw, state.profile, state.profileMap || {});
+    });
+  }
+
+  /* ---------- 실데이터 일정 (4개 직급 모두 전체 일정) ---------- */
+  function sortedSchedules() {
+    var list = state.calendar.slice().sort(function (a, b) {
+      return String(a.startsAt).localeCompare(String(b.startsAt));
+    });
+    if (state.mode === 'real' && state.profile && state.profile.role === 'vice_branch_manager' && !state.viewAll) {
+      var my = [], other = [];
+      list.forEach(function (c) {
+        var mine = c.isCommon || c.calendarType === 'holiday' || (state.profile.region_id && c.regionId === state.profile.region_id);
+        (mine ? my : other).push(c);
+      });
+      return my.concat(other);
+    }
+    return list;
+  }
+
+  function realScheduleCardHtml(items) {
+    var upcoming = items.filter(function (i) { return i.offset >= 0; });
+    var todayItems = upcoming.filter(function (i) { return i.offset === 0; });
+    var weekItems = upcoming.filter(function (i) { return i.offset > 0 && i.offset <= 7; });
+    var laterItems = upcoming.filter(function (i) { return i.offset > 7; }).slice(0, 8);
+    var h = '<div class="card sched-card">';
+    if (state.profile && state.profile.role === 'vice_branch_manager') {
+      h += '<div class="sched-scope-note">' + (state.viewAll ? '전체 권역 일정을 보고 있습니다' : '내 권역(' + esc(state.profile.regionName || '') + ') 우선 표시 · 다른 권역 일정도 모두 보입니다') + '</div>';
+    }
+    h += '<div class="sched-today-head"><span class="today-pill">오늘</span><span>' + esc(fmtDateKr(new Date())) + '</span></div>';
+    h += todayItems.length
+      ? todayItems.map(function (i) { return schedItemHtml(i, false); }).join('')
+      : '<div class="empty" style="border:0;background:var(--soft);padding:12px;">' + (items.length ? '오늘 예정된 일정이 없습니다.' : '등록된 일정이 없습니다.') + '</div>';
+    if (weekItems.length) {
+      h += '<details class="sched-week" open><summary><span>이번 주 예정 · ' + weekItems.length + '건<small class="when-closed">탭해서 펼치기</small><small class="when-open">탭해서 접기</small></span><i class="sched-toggle"></i></summary>' +
+        '<div class="sched-week-body">' + weekItems.map(function (i) { return schedItemHtml(i, true); }).join('') + '</div></details>';
+    }
+    if (laterItems.length) {
+      h += '<div class="sched-sub-head">이후 예정 · ' + laterItems.length + '건</div>' + laterItems.map(function (i) { return schedItemHtml(i, true); }).join('');
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- 실데이터 대리점 카드 ---------- */
+  function realAgencyCardHtml(a, rank) {
+    var cls = deltaCls(a.delta);
+    var rankCls = rank && rank <= 3 ? ' rank-' + rank : '';
+    return '<button type="button" class="agency-card' + (a.active ? '' : ' is-off') + '" data-action="open-agency" data-id="' + esc(a.id) + '">' +
+      '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
+      '<span class="agency-main">' +
+        '<span class="agency-top"><b class="agency-name">' + esc(a.name) + '</b>' +
+          '<span class="badge ' + (a.active ? 'badge-on' : 'badge-off') + '">' + (a.active ? '가동' : '미가동') + '</span></span>' +
+        '<span class="agency-sub">' + esc(a.regionName || '권역 미배정') + ' · 지사 ' + a.branchCount + '곳' + (a.manager ? ' · 담당 ' + esc(a.manager) : '') + '</span>' +
+        '<span class="agency-delta ' + cls + '">' + esc(deltaLabel(a.delta)) + (a.deltaRate != null ? ' (' + esc(fmtRate(a.deltaRate)) + ')' : '') + '</span>' +
+      '</span>' +
+      '<span class="agency-amt"><b>' + esc(manwon(a.amount)) + '</b><small>' + esc(won(a.amount)) + '</small></span>' +
+      CHEV +
+    '</button>';
+  }
+
+  function summaryTableHtml() {
+    var rows = state.summary || [];
+    if (!rows.length) return '';
+    var h = '<section class="section"><div class="section-head"><h2 class="section-title">충청GA지점 월별 요약</h2><span class="section-sub">' + esc(String(rows[0].label).replace('-', '.')) + ' ~ ' + esc(String(rows[rows.length - 1].label).replace('-', '.')) + '</span></div>';
+    h += '<div class="card sum-card">' +
+      '<div class="sum-row sum-head"><span>월</span><span>순실적</span><span>전월 대비</span><span>양수 가동</span><span>10만↑</span></div>';
+    rows.forEach(function (s) {
+      var dc = s.deltaRate != null ? (s.deltaRate > 0 ? 'up' : s.deltaRate < 0 ? 'down' : 'flat') : deltaCls(s.delta);
+      var dTxt = s.deltaRate != null ? fmtRate(s.deltaRate) : (s.delta ? deltaLabel(s.delta) : '–');
+      h += '<div class="sum-row">' +
+        '<span><b>' + esc(String(s.label).slice(5)) + '월</b></span>' +
+        '<span><b>' + esc(manwon(s.amount)) + '</b></span>' +
+        '<span class="' + dc + '"><b>' + esc(dTxt) + '</b></span>' +
+        '<span><b>' + (s.active != null ? s.active + '명' : '–') + '</b></span>' +
+        '<span><b>' + (s.active10 != null ? s.active10 + '명' : '–') + '</b></span>' +
+      '</div>';
+    });
+    h += '</div>';
+    var last = rows[rows.length - 1];
+    if (last && last.asOf) h += '<p class="sum-note">2026년 11월 ' + esc(String(last.businessDays || 18)) + '영업일 누계 · 마감 ' + esc(String(last.asOf).slice(0, 10).replace(/-/g, '.')) + ' · 단위 원</p>';
+    h += '</section>';
+    return h;
+  }
+
+  function viewRealHome() {
+    var p = state.profile || {};
+    var roleLabel = DB_ROLE_LABEL[p.role] || '';
+    var name = p.display_name || p.manager_name || '';
+    var meta = (ROLE_META[state.role] || ROLE_META.branch);
+    var h = scopeCardHtml({ scope: roleLabel + (p.regionName ? ' · ' + p.regionName : ''), desc: REAL_ROLE_DESC[p.role] || meta.desc }, name + '님, 안녕하세요');
+    var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
+    if (latest) {
+      var rateTxt = latest.deltaRate != null ? (latest.deltaRate > 0 ? '▲ ' : latest.deltaRate < 0 ? '▼ ' : '') + Math.abs(latest.deltaRate * 100).toFixed(2) + '%' : deltaLabel(latest.delta);
+      h += '<div class="stat-grid">' +
+        '<div class="stat"><b>' + esc(manwon(latest.amount)) + '</b><span>' + esc(latest.label.slice(2).replace('-', '.') + ' 순실적') + '</span></div>' +
+        '<div class="stat"><b class="' + deltaCls(latest.delta) + '">' + esc(rateTxt) + '</b><span>전월 대비</span></div>' +
+        '<div class="stat"><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>사용인 양수 가동</span></div>' +
+      '</div>';
+    } else {
+      var tot = sum(state.agencies, 'amount');
+      var prev = sum(state.agencies, 'prev');
+      var activeA = state.agencies.filter(function (a) { return a.active; }).length;
+      h += '<div class="stat-grid">' +
+        '<div class="stat"><b>' + state.agencies.length + '곳</b><span>' + (p.role === 'sales_manager' ? '내 담당 대리점' : '대리점') + '</span></div>' +
+        '<div class="stat"><b>' + activeA + '곳</b><span>가동 대리점</span></div>' +
+        '<div class="stat"><b class="' + deltaCls(tot - prev) + '">' + esc(deltaLabel(tot - prev)) + '</b><span>전월 대비</span></div>' +
+      '</div>';
+    }
+
+    var cal = sortedSchedules();
+    var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
+    var weekCount = cal.filter(function (c) { return c.offset > 0 && c.offset <= 7; }).length;
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">전체 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건 · 이번 주 ' + weekCount + '건</span></div>' +
+      realScheduleCardHtml(cal) +
+    '</section>';
+
+    var ranks = rankMapOf(state.agencies);
+    var isSales = p.role === 'sales_manager';
+    var top = state.agencies.filter(function (a) { return a.active; });
+    if (!isSales) top = top.slice(0, 10);
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">' + (isSales ? '내 담당 대리점' : '대리점 순위 · 상위 ' + top.length + '곳') + '</h2><span class="section-sub">전체 ' + state.agencies.length + '곳 · ' + esc(latest ? latest.label.slice(2).replace('-', '.') : '') + ' 순실적순</span></div>' +
+      (top.length ? '<div class="list">' + top.map(function (a) { return realAgencyCardHtml(a, ranks[a.id]); }).join('') + '</div>' : '<div class="empty">실적이 있는 담당 대리점이 없습니다.</div>') +
+    '</section>';
+
+    h += summaryTableHtml();
+
+    h += '<div class="shortcut-grid">' +
+      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="resources">' + ICONS.folder + '자료실 전체 보기</button>' +
+      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="visit">' + ICONS.clipboard + '방문일지 · 일정</button>' +
+    '</div>';
+    return h;
+  }
+
+  function viewRealAgencies() {
+    var p = state.profile || {};
+    var isSales = p.role === 'sales_manager';
+    var f = state.agencyTabFilter;
+    var ranks = rankMapOf(state.agencies);
+    var activeCount = state.agencies.filter(function (a) { return a.active; }).length;
+    var list = state.agencies.filter(function (a) {
+      if (f === 'on') return a.active;
+      if (f === 'off') return !a.active;
+      if (f === 'up') return a.delta > 0;
+      if (f === 'down') return a.delta < 0;
+      return true;
+    });
+    var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
+    var h = pageHead(isSales ? '내 담당 대리점 ' + state.agencies.length + '곳' : '전체 대리점 현황', (isSales ? '설계매니저 · 배정된 담당 대리점만 표시됩니다' : '충청GA · 대리점 ' + state.agencies.length + '곳 (가동 ' + activeCount + ' · 미가동 ' + (state.agencies.length - activeCount) + ')') + (latest ? ' · ' + latest.label.replace('-', '.') + ' 기준' : ''));
+    h += '<div class="pills">' + [['all', '전체'], ['on', '가동'], ['off', '미가동'], ['up', '전월 대비 +'], ['down', '전월 대비 -']].map(function (x) {
+      return '<button type="button" class="pill' + (f === x[0] ? ' active' : '') + '" data-action="set-agency-tab-filter" data-value="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+    h += list.length
+      ? '<div class="list">' + list.map(function (a) { return realAgencyCardHtml(a, ranks[a.id]); }).join('') + '</div>'
+      : '<div class="empty">' + (state.agencies.length ? '조건에 맞는 대리점이 없습니다.' : '조회 권한이 있는 대리점이 없습니다.<br>지점장이 담당 대리점을 배정하면 여기에 표시됩니다.') + '</div>';
+    return h;
+  }
+
+  function openAgencyReal(id) {
+    var a = null;
+    for (var i = 0; i < state.agencies.length; i++) { if (state.agencies[i].id === id) { a = state.agencies[i]; break; } }
+    if (!a) return;
+    var ranks = rankMapOf(state.agencies);
+    var rank = ranks[a.id] || null;
+    var cls = deltaCls(a.delta);
+    var h = '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head">' +
+        '<div><span class="sheet-kicker">' + esc(a.code) + (a.regionName ? ' · ' + esc(a.regionName) : '') + '</span><h3 class="sheet-title">' + esc(a.name) + '</h3></div>' +
+        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button>' +
+      '</div>' +
+      '<div class="sheet-badges">' +
+        (a.active ? '<span class="badge badge-on">가동</span>' : '<span class="badge badge-off">미가동</span>') +
+        (rank ? '<span class="badge badge-blue">대리점 순위 ' + rank + '위</span>' : '') +
+        '<span class="delta-chip ' + cls + '">전월 대비 ' + esc(deltaLabel(a.delta)) + (a.deltaRate != null ? ' (' + esc(fmtRate(a.deltaRate)) + ')' : '') + '</span>' +
+      '</div>' +
+      '<div class="drill-stats">' +
+        '<div><span>2026.11 순실적</span><b class="blue">' + esc(won(a.amount)) + '</b></div>' +
+        '<div><span>2026.10 실적</span><b>' + esc(won(a.prev)) + '</b></div>' +
+        '<div><span>지사</span><b>' + a.branchCount + '곳</b></div>' +
+      '</div>' +
+      '<div class="sheet-section-title">지사별 실적 <small>2026년 11월 순실적 높은 순</small></div>';
+    if (a.branches.length) {
+      h += '<ul class="perf-list">' + a.branches.map(function (b, idx) {
+        var bcls = deltaCls(b.delta);
+        var rate = b.deltaRate != null ? fmtRate(b.deltaRate) : (b.deltaNote || '–');
+        return '<li class="perf-row' + (b.amount > 0 ? '' : ' is-off') + '">' +
+          '<span class="perf-rank">' + (idx + 1) + '</span>' +
+          '<div class="perf-main"><b>' + esc(b.name) + '</b><span>' + esc(b.code) + ' · 양수 ' + b.activePeople + '명 · 10만↑ ' + b.active10 + '명</span></div>' +
+          '<div class="perf-right"><b>' + esc(won(b.amount)) + '</b><span class="' + (b.deltaRate != null ? (b.deltaRate > 0 ? 'up' : b.deltaRate < 0 ? 'down' : 'flat') : bcls) + '">' + esc(rate) + '</span></div>' +
+          '<span class="badge ' + (b.amount > 0 ? 'badge-on' : 'badge-off') + '">' + (b.amount > 0 ? '가동' : '미가동') + '</span>' +
+        '</li>';
+      }).join('') + '</ul>';
+    } else {
+      h += '<div class="empty">등록된 지사가 없습니다.</div>';
+    }
+    h += '<p class="sheet-note">2026년 11월 기준 · 18영업일 누계 · Supabase 실데이터</p>';
+    var sheet = document.getElementById('agency-sheet');
+    sheet.innerHTML = h;
+    openSheet(sheet);
+    sheet.scrollTop = 0;
+  }
+
+  /* =====================================================================
      렌더링
      ===================================================================== */
   function renderHeader() {
+    var header = document.getElementById('app-header');
+    if (state.mode === 'login' || state.mode === 'noprofile' || state.mode === 'boot') {
+      header.innerHTML = '';
+      return;
+    }
+    if (state.mode === 'real') {
+      var p = state.profile || {};
+      var roleLabel = DB_ROLE_LABEL[p.role] || '';
+      var name = p.display_name || p.manager_name || '';
+      header.innerHTML =
+        '<div class="header-top">' +
+          '<div class="brand">' +
+            '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
+            '<span class="brand-div"></span>' +
+            '<span class="brand-title">충청GA 통합 현장 허브</span>' +
+          '</div>' +
+          '<button type="button" class="logout-btn" data-action="logout" aria-label="로그아웃">' + ICONS.logout + '<span>로그아웃</span></button>' +
+        '</div>' +
+        '<div class="badge-row">' +
+          '<span class="role-badge"><span class="role-dot"></span>' + esc(roleLabel) + (name ? ' · ' + esc(name) : '') + '</span>' +
+          (p.regionName ? '<span class="region-pill">' + esc(p.regionName) + '</span>' : '') +
+          '<span class="live-badge"><i></i>실데이터 · Supabase</span>' +
+          (p.role === 'vice_branch_manager' ? '<button type="button" class="viewall-btn' + (state.viewAll ? ' on' : '') + '" data-action="toggle-view-all" aria-pressed="' + (state.viewAll ? 'true' : 'false') + '">' + ICONS.refresh + '<span>' + (state.viewAll ? '전체 보기' : '내 권역' + (p.regionName ? '(' + esc(p.regionName) + ')' : '')) + '</span></button>' : '') +
+        '</div>' +
+        '<div class="header-accent"></div>';
+      return;
+    }
     var meta = ROLE_META[state.role] || ROLE_META.branch;
-    document.getElementById('app-header').innerHTML =
+    header.innerHTML =
       '<div class="header-top">' +
         '<div class="brand">' +
           '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
@@ -711,12 +1232,19 @@
           '<span class="role-dot"></span><span>' + esc(meta.label) + '</span>' + ICONS.chevDown +
         '</button>' +
       '</div>' +
-      '<div class="badge-row"><span class="sample-badge"><i></i>샘플 데이터 · 1차 프로토타입 (Supabase 연동 예정)</span></div>' +
+      '<div class="badge-row"><span class="sample-badge"><i></i>샘플 데이터 · 화면 체험용</span><button type="button" class="mini-link" data-action="exit-sample">실제 로그인 →</button></div>' +
       '<div class="header-accent"></div>';
   }
 
   function renderNav() {
-    document.getElementById('bottom-nav').innerHTML = TABS.map(function (t) {
+    var nav = document.getElementById('bottom-nav');
+    if (state.mode !== 'sample' && state.mode !== 'real') {
+      nav.innerHTML = '';
+      nav.style.display = 'none';
+      return;
+    }
+    nav.style.display = '';
+    nav.innerHTML = TABS.map(function (t) {
       var active = state.tab === t.id;
       return '<button type="button" class="nav-btn' + (active ? ' active' : '') + '" data-action="goto-tab" data-tab="' + t.id + '"' + (active ? ' aria-current="page"' : '') + '>' +
         '<span class="nav-ic">' + t.icon + '</span><span class="nav-label">' + t.label + '</span></button>';
@@ -725,6 +1253,39 @@
 
   function renderMain(doScroll) {
     var main = document.getElementById('app-main');
+    if (state.mode === 'boot') {
+      main.innerHTML = '<div class="empty" style="margin-top:40px;">불러오는 중…</div>';
+      return;
+    }
+    if (state.mode === 'login') {
+      main.innerHTML = viewLogin() + loginFooterHtml();
+      return;
+    }
+    if (state.mode === 'noprofile') {
+      main.innerHTML = viewNoProfile() + loginFooterHtml();
+      return;
+    }
+    if (state.mode === 'real') {
+      if (state.loading) {
+        main.innerHTML = '<div class="empty" style="margin-top:40px;">실데이터를 불러오는 중…</div>';
+        return;
+      }
+      var rhtml = '';
+      switch (state.tab) {
+        case 'home': rhtml = viewRealHome(); break;
+        case 'agencies': rhtml = viewRealAgencies(); break;
+        case 'visit': rhtml = viewVisit(); break;
+        case 'resources': rhtml = viewResources(); break;
+        case 'disease': rhtml = viewDisease(); break;
+        default: rhtml = viewRealHome();
+      }
+      main.innerHTML = rhtml + footerHtmlReal();
+      if (state.tab === 'resources') renderResList();
+      if (state.tab === 'disease') { renderCodeChips(); runCodeSearch(); renderCodeList(); }
+      if (doScroll) window.scrollTo(0, 0);
+      return;
+    }
+    // sample mode
     if (state.loading) {
       main.innerHTML = '<div class="empty" style="margin-top:40px;">불러오는 중…</div>';
       return;
@@ -742,6 +1303,10 @@
     if (state.tab === 'resources') renderResList();
     if (state.tab === 'disease') { renderCodeChips(); renderCodeList(); runCodeSearch(); }
     if (doScroll) window.scrollTo(0, 0);
+  }
+
+  function loginFooterHtml() {
+    return '<footer class="app-footer" style="border-top:0;"><p class="footer-note">NH농협손해보험 충청GA지점 · 통합 현장 허브<br>계정 발급 · 권한은 지점장이 관리합니다.</p></footer>';
   }
 
   function render() {
@@ -798,6 +1363,7 @@
   }
 
   function openAgency(id) {
+    if (state.mode === 'real') return openAgencyReal(id);
     var a = null;
     for (var i = 0; i < state.agencies.length; i++) {
       if (state.agencies[i].id === id) { a = state.agencies[i]; break; }
@@ -870,6 +1436,23 @@
     }
     if (!r) return;
     var modal = document.getElementById('resource-modal');
+    if (state.mode === 'real') {
+      var warn = warnBadgesHtml(r.tags);
+      modal.innerHTML =
+        '<div class="modal-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
+          '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
+        '<h3 class="modal-title">' + esc(r.title) + '</h3>' +
+        (warn ? '<div class="res-warns" style="margin-top:8px;">' + warn + '</div>' : '') +
+        '<p class="modal-summary">' + esc(r.summary) + '</p>' +
+        (r.body && r.body.length ? '<div class="modal-body"><b>목차</b><ul>' + r.body.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>' : '') +
+        ((r.tags && r.tags.length) ? '<div class="modal-tags">' + r.tags.map(function (t) { return '<span class="modal-tag">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+        (r.fileUrl ? '<a class="drive-btn" href="' + esc(r.fileUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.external + '<span>구글 드라이브에서 열기</span></a>' : '') +
+        '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
+        '<p class="modal-note">구글 드라이브(권한 계정)에서 열기' + (r.date ? ' · ' + esc(r.date) : '') + '</p>';
+      document.getElementById('modal-backdrop').classList.add('open');
+      document.body.classList.add('sheet-open');
+      return;
+    }
     modal.innerHTML =
       '<div class="modal-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
         '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
@@ -939,6 +1522,23 @@
     var place = placeEl ? placeEl.value : '';
     var memo = memoEl ? memoEl.value.trim() : '';
     var now = new Date();
+    if (state.mode === 'real') {
+      if (!state.profile) return;
+      REAL.insertVisit({
+        type: type,
+        place: place,
+        memo: memo,
+        regionId: state.profile.region_id || null
+      }).then(function () {
+        return reloadRealVisits();
+      }).then(function () {
+        rerenderKeepScroll();
+        toast(VISIT_TYPES[type].label + ' 보고 완료 · ' + hhmm(now.toISOString()) + (place ? ' · ' + place : ''));
+      }).catch(function (err) {
+        toast('저장 실패: ' + (err.message || err));
+      });
+      return;
+    }
     var entry = {
       id: 'v' + now.getTime() + Math.floor(Math.random() * 1000),
       type: type,
@@ -954,6 +1554,17 @@
   }
 
   function deleteVisit(id) {
+    if (state.mode === 'real') {
+      REAL.deleteVisit(id).then(function () {
+        return reloadRealVisits();
+      }).then(function () {
+        rerenderKeepScroll();
+        toast('기록을 삭제했습니다');
+      }).catch(function (err) {
+        toast('삭제 실패: ' + (err.message || err));
+      });
+      return;
+    }
     var before = state.visits.length;
     state.visits = state.visits.filter(function (v) { return v.id !== id; });
     if (state.visits.length === before) return;
@@ -970,6 +1581,10 @@
     if (!el) return;
     var action = el.getAttribute('data-action');
     switch (action) {
+      case 'enter-sample': enterSample(); break;
+      case 'exit-sample': exitSample(); break;
+      case 'logout': doLogout(); break;
+      case 'toggle-view-all': toggleViewAll(); break;
       case 'open-role-sheet': openRoleSheet(); break;
       case 'close-sheet': closeSheets(); break;
       case 'select-role': switchRole(el.getAttribute('data-role')); break;
@@ -998,6 +1613,13 @@
     } else if (t.id === 'code-search') {
       state.codeQuery = t.value;
       scheduleCodeSearch();
+    }
+  });
+
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'login-form') {
+      e.preventDefault();
+      doLogin();
     }
   });
 
@@ -1030,25 +1652,33 @@
       if (saved && ROLE_META[saved]) state.role = saved;
     } catch (e) { /* 무시 */ }
     state.visits = loadVisits();
+    state.mode = 'boot';
+    state.loading = true;
 
     renderHeader();
     renderNav();
     renderMain();
-    runCodeSearch();
-
-    Promise.all([
-      DATA.getCalendar(),
-      DATA.getResources(),
-      DATA.getAgencies(state.role)
-    ]).then(function (res) {
-      state.calendar = res[0];
-      state.resources = res[1];
-      state.agencies = res[2];
-      state.loading = false;
-      render();
-    });
-
     registerSW();
+
+    if (!window.supabase || !REAL || !window.GA_SUPABASE) {
+      state.mode = 'login';
+      state.loading = false;
+      state.authError = 'Supabase 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.';
+      renderHeader(); renderNav(); renderMain();
+      return;
+    }
+
+    REAL.getSession().then(function (session) {
+      if (session && session.user) return enterReal(session.user);
+      state.mode = 'login';
+      state.loading = false;
+      renderHeader(); renderNav(); renderMain();
+    }).catch(function (err) {
+      state.mode = 'login';
+      state.loading = false;
+      state.authError = '세션 확인 실패: ' + (err.message || err);
+      renderHeader(); renderNav(); renderMain();
+    });
   }
 
   if (document.readyState === 'loading') {

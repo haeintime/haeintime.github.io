@@ -1,14 +1,15 @@
 /* =====================================================================
-   NH 충청GA 통합 현장 허브 — 데이터 어댑터 계층 (1차 프로토타입)
+   NH 충청GA 통합 현장 허브 — 데이터 어댑터 계층
    ---------------------------------------------------------------------
-   // TODO: Supabase client & RLS swap point
-   지금은 100% 가짜 샘플 데이터만 반환한다.
-   (실제 대리점명·실명·연락처·실적·고객정보·회사 내부 정보 없음)
-
-   나중에 Supabase 연동 시 이 파일의 각 반환부만
-   `await supabase.from('...').select()` + RLS 로 교체하면
-   app.js / index.html 은 그대로 동작하도록 모든 함수를 async 로 둔다.
+   · GA_DATA : 샘플 모드용 가짜 데이터 (실제 정보 0건)
+   · GA_REAL : Supabase Auth 로그인 + RLS 뒤의 실데이터 어댑터
+   · 아래 GA_SUPABASE 의 URL / Publishable(anon) 키는 공개되어도 안전한 값.
+     (서버 RLS 가 로그인한 사람의 역할대로 행을 제한한다. secret/service 키는 절대 넣지 않음)
    ===================================================================== */
+window.GA_SUPABASE = {
+  url: 'https://gvnbfvzuzkckostorusn.supabase.co',
+  anonKey: 'sb_publishable_jc_KTTHEcS_OFJ_KTbOsqg_2dHomqw3'
+};
 (function () {
   'use strict';
 
@@ -478,4 +479,312 @@
   };
 
   window.GA_DATA = api;
+})();
+
+/* =====================================================================
+   GA_REAL — Supabase Auth + 실데이터 어댑터 (RLS 뒤에서만 조회)
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  var client = null;
+  function sb() {
+    if (client) return client;
+    if (!window.supabase || !window.GA_SUPABASE) throw new Error('Supabase 라이브러리를 불러오지 못했습니다.');
+    client = window.supabase.createClient(window.GA_SUPABASE.url, window.GA_SUPABASE.anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
+    return client;
+  }
+
+  function num(v) { return v == null || v === '' ? 0 : Number(v); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function hhmm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function unwrap(res, label) {
+    if (res && res.error) {
+      var e = res.error;
+      throw new Error(label + ': ' + (e.message || e.code || 'query failed'));
+    }
+    return res ? res.data : null;
+  }
+
+  var SCHED_TAG = { education: '교육', holiday: '휴무', visit: '방문', branch: '지점' };
+
+  /* ---------- 매핑 ---------- */
+  function mapSchedules(rows, regionNameById) {
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    return (rows || []).map(function (s) {
+      var d = new Date(s.starts_at);
+      var dd = new Date(d); dd.setHours(0, 0, 0, 0);
+      var offset = Math.round((dd - now) / 86400000);
+      return {
+        id: s.id,
+        title: s.title,
+        description: s.description || '',
+        place: s.location || '',
+        calendarType: s.calendar_type,
+        source: s.source,
+        tag: SCHED_TAG[s.calendar_type] || '일정',
+        regionId: s.region_id || null,
+        regionName: s.region_id ? (regionNameById[s.region_id] || null) : null,
+        isCommon: !!s.is_common,
+        allDay: !!s.all_day,
+        startsAt: s.starts_at,
+        endsAt: s.ends_at || null,
+        date: dateKey(d),
+        time: s.all_day ? '종일' : hhmm(d),
+        month: d.getMonth() + 1,
+        day: d.getDate(),
+        dow: d.getDay(),
+        offset: offset
+      };
+    }).sort(function (a, b) { return String(a.startsAt).localeCompare(String(b.startsAt)); });
+  }
+
+  function mapVisits(rows, profile, profileById) {
+    return (rows || []).map(function (v) {
+      var d = new Date(v.logged_at);
+      var pf = profileById && v.author_id ? profileById[v.author_id] : null;
+      var authorName = pf ? (pf.display_name || pf.manager_name || '') : (profile && v.author_id === profile.id ? (profile.display_name || profile.manager_name || '나') : '');
+      return {
+        id: v.id,
+        type: v.log_type,
+        status: v.status,
+        ts: v.logged_at,
+        date: dateKey(new Date(v.logged_at)),
+        place: v.place || '',
+        memo: v.memo || '',
+        authorId: v.author_id,
+        authorName: authorName,
+        agencyId: v.agency_id || null,
+        regionId: v.region_id || null,
+        isCommon: v.is_common !== false
+      };
+    });
+  }
+
+  function mapResources(rows) {
+    return (rows || []).map(function (r) {
+      return {
+        id: r.id,
+        category: r.category,
+        title: r.title,
+        summary: r.summary || '',
+        body: r.body || null,
+        tags: r.tags || [],
+        pages: r.pages == null ? null : r.pages,
+        fileUrl: r.file_url || '',
+        date: r.published_date || null
+      };
+    }).sort(function (a, b) {
+      if (a.date && b.date) return b.date.localeCompare(a.date);
+      if (a.date) return -1;
+      if (b.date) return 1;
+      return 0;
+    });
+  }
+
+  function mapDiseases(rows) {
+    return (rows || []).map(function (c) {
+      return { code: c.code, ko: c.ko, en: c.en || '', cat: c.category || '' };
+    });
+  }
+
+  function mapSummary(rows) {
+    return (rows || []).map(function (s) {
+      return {
+        month: s.month,
+        label: String(s.month).slice(0, 7),
+        amount: num(s.amount),
+        delta: s.delta == null ? 0 : Number(s.delta),
+        deltaRate: s.delta_rate == null ? null : Number(s.delta_rate),
+        pf: s.pf == null ? null : Number(s.pf),
+        pfDeltaPp: s.pf_delta_pp == null ? null : Number(s.pf_delta_pp),
+        active: s.active_performers,
+        active10: s.active10_performers,
+        branchesPositive: s.branches_positive,
+        branches10: s.branches_10,
+        newEntrants: s.new_entrants,
+        churned: s.churned,
+        businessDays: s.business_days,
+        asOf: s.as_of_date || null
+      };
+    }).sort(function (a, b) { return String(a.month).localeCompare(String(b.month)); });
+  }
+
+  function buildModel(raw, profile) {
+    var profileById = {};
+    (raw.profiles || []).forEach(function (p) { profileById[p.id] = p; });
+    if (!profileById[profile.id]) profileById[profile.id] = profile;
+    var regionNameById = {};
+    (raw.regions || []).forEach(function (r) { regionNameById[r.id] = r.name; });
+
+    var branchesByAgency = {};
+    (raw.branches || []).forEach(function (b) {
+      if (!branchesByAgency[b.agency_id]) branchesByAgency[b.agency_id] = [];
+      branchesByAgency[b.agency_id].push(b);
+    });
+
+    var agencies = (raw.agencies || []).map(function (a) {
+      var bs = (branchesByAgency[a.id] || []).slice().sort(function (x, y) {
+        return num(y.amount_202611) - num(x.amount_202611);
+      });
+      var amount = 0, prev = 0, activeCount = 0, active10 = 0;
+      var branches = bs.map(function (b) {
+        var amt = num(b.amount_202611);
+        var pv = num(b.amount_202610);
+        amount += amt; prev += pv;
+        activeCount += num(b.active_202611);
+        active10 += num(b.active10_202611);
+        return {
+          id: b.id,
+          code: b.branch_code,
+          name: b.branch_name,
+          regionId: b.region_id || null,
+          regionName: b.region_id ? (regionNameById[b.region_id] || null) : null,
+          amount: amt,
+          amount09: num(b.amount_202609),
+          prev: pv,
+          delta: b.delta_202611 == null ? amt - pv : Number(b.delta_202611),
+          deltaRate: b.delta_rate_202611 == null ? null : Number(b.delta_rate_202611),
+          deltaNote: b.delta_rate_202611_note || null,
+          pf: b.pf_202611 == null ? null : Number(b.pf_202611),
+          activePeople: num(b.active_202611),
+          active10: num(b.active10_202611),
+          newEntrants: num(b.new_entrants_202611),
+          churned: num(b.churned_202611)
+        };
+      });
+      var mgr = a.assigned_manager_id && profileById[a.assigned_manager_id] ?
+        (profileById[a.assigned_manager_id].display_name || profileById[a.assigned_manager_id].manager_name || '') : '';
+      return {
+        id: a.id,
+        code: a.agency_code,
+        name: a.agency_name,
+        regionId: a.region_id || null,
+        regionName: a.region_id ? (regionNameById[a.region_id] || null) : null,
+        manager: mgr,
+        managerId: a.assigned_manager_id || null,
+        amount: amount,
+        prev: prev,
+        delta: amount - prev,
+        deltaRate: prev > 0 ? (amount - prev) / prev : null,
+        active: amount > 0,
+        activePerformers: activeCount,
+        active10: active10,
+        totalPerformers: bs.length,
+        branchCount: bs.length,
+        branches: branches
+      };
+    }).sort(function (a, b) {
+      if (b.amount !== a.amount) return b.amount - a.amount;
+      return String(a.name).localeCompare(String(b.name), 'ko');
+    });
+
+    return {
+      summary: mapSummary(raw.summary),
+      agencies: agencies,
+      schedules: mapSchedules(raw.schedules, regionNameById),
+      visits: mapVisits(raw.visits, profile, profileById),
+      resources: mapResources(raw.resources),
+      diseases: mapDiseases(raw.diseases),
+      regions: raw.regions || [],
+      profileMap: profileById,
+      regionNameById: regionNameById
+    };
+  }
+
+  /* ---------- Auth ---------- */
+  function getSession() {
+    return sb().auth.getSession().then(function (r) {
+      if (r.error) throw r.error;
+      return r.data ? r.data.session : null;
+    });
+  }
+  function signIn(email, password) {
+    return sb().auth.signInWithPassword({ email: email, password: password }).then(function (r) {
+      if (r.error) throw r.error;
+      return r.data;
+    });
+  }
+  function signOut() {
+    return sb().auth.signOut().catch(function () { /* 이미 끊긴 세션 무시 */ });
+  }
+  function fetchProfile(uid) {
+    return sb().from('profiles')
+      .select('id, role, region_id, manager_name, display_name, view_all')
+      .eq('id', uid).maybeSingle()
+      .then(function (r) {
+        var p = unwrap(r, 'profiles');
+        if (!p) return null;
+        var regionName = null;
+        return sb().from('regions').select('id, name').eq('id', p.region_id || '').maybeSingle().then(function (rr) {
+          if (!rr.error && rr.data) regionName = rr.data.name;
+          p.regionName = regionName;
+          return p;
+        });
+      });
+  }
+  function updateViewAll(uid, flag) {
+    return sb().from('profiles').update({ view_all: !!flag }).eq('id', uid).select('id, view_all').maybeSingle()
+      .then(function (r) { return unwrap(r, 'profiles.update'); });
+  }
+
+  /* ---------- Data ---------- */
+  function fetchAll() {
+    var c = sb();
+    return Promise.all([
+      c.from('branch_monthly_summary').select('*').order('month', { ascending: true }),
+      c.from('agencies').select('id, agency_code, agency_name, region_id, assigned_manager_id'),
+      c.from('branches').select('id, branch_code, branch_name, agency_id, region_id, amount_202609, amount_202610, amount_202611, delta_202611, delta_rate_202611, delta_rate_202611_note, pf_202611, active_202611, active10_202611, new_entrants_202611, churned_202611'),
+      c.from('schedules').select('*').order('starts_at', { ascending: true }),
+      c.from('visit_logs').select('*').order('logged_at', { ascending: false }).limit(100),
+      c.from('resources').select('id, category, title, summary, body, tags, pages, file_url, published_date').order('published_date', { ascending: false, nullsFirst: false }),
+      c.from('disease_codes').select('code, ko, en, category').order('code', { ascending: true }).limit(1000),
+      c.from('profiles').select('id, role, region_id, manager_name, display_name'),
+      c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true })
+    ]).then(function (res) {
+      return {
+        summary: unwrap(res[0], 'branch_monthly_summary'),
+        agencies: unwrap(res[1], 'agencies'),
+        branches: unwrap(res[2], 'branches'),
+        schedules: unwrap(res[3], 'schedules'),
+        visits: unwrap(res[4], 'visit_logs'),
+        resources: unwrap(res[5], 'resources'),
+        diseases: unwrap(res[6], 'disease_codes'),
+        profiles: unwrap(res[7], 'profiles'),
+        regions: unwrap(res[8], 'regions')
+      };
+    });
+  }
+  function fetchVisitLogs() {
+    return sb().from('visit_logs').select('*').order('logged_at', { ascending: false }).limit(100)
+      .then(function (r) { return unwrap(r, 'visit_logs') || []; });
+  }
+  function insertVisit(payload) {
+    return sb().from('visit_logs').insert({
+      log_type: payload.type,
+      place: payload.place || null,
+      memo: payload.memo || null,
+      region_id: payload.regionId || null
+    }).select('id').single().then(function (r) { return unwrap(r, 'visit_logs.insert'); });
+  }
+  function deleteVisit(id) {
+    return sb().from('visit_logs').delete().eq('id', id).then(function (r) { return unwrap(r, 'visit_logs.delete'); });
+  }
+
+  window.GA_REAL = {
+    getSession: getSession,
+    signIn: signIn,
+    signOut: signOut,
+    fetchProfile: fetchProfile,
+    updateViewAll: updateViewAll,
+    fetchAll: fetchAll,
+    buildModel: buildModel,
+    fetchVisitLogs: fetchVisitLogs,
+    mapVisits: mapVisits,
+    insertVisit: insertVisit,
+    deleteVisit: deleteVisit
+  };
 })();
