@@ -119,12 +119,12 @@ window.SEOYUL = {
       {
         icon: "drop",
         title: "나를 표현하는 색, 하늘색",
-        desc: "맑은 하늘색과 파란색을 좋아합니다. 이곳에도 좋아하는 색을 담아, 나만의 파티세리 여정을 펼쳐 갑니다."
+        desc: "맑은 하늘색과 파란색을 좋아합니다.<br class=\"m-br\"> 이곳에도 좋아하는 색을 담아,<br class=\"m-br\"> 나만의 파티세리 여정을 펼쳐 갑니다."
       },
       {
         icon: "whisk",
         title: "어릴 때부터 품어 온 파티셰의 꿈",
-        desc: "제과·제빵을 배우고, 국내 대학과 해외 유학의 길도 탐색하며 꿈을 구체화하고 싶습니다."
+        desc: "제과·제빵을 배우고,<br class=\"m-br\"> 국내 대학과 해외 유학의 길도 탐색하며<br class=\"m-br\"> 꿈을 구체화하고 싶습니다."
       },
       {
         icon: "pen",
@@ -139,12 +139,12 @@ window.SEOYUL = {
   dream: {
     eyebrow: "MY DREAM",
     title: ["나만의 디저트를", "만드는 날까지"],
-    lead: "지금의 호기심이 배움이 되고, 배움이 나만의 디저트로 이어지길 바랍니다.",
+    lead: "지금의 호기심이 배움이 되고,<br class=\"m-br\"> 배움이 나만의 디저트로 이어지길 바랍니다.",
     desc: [],
     steps: [
-      { no: "01", title: "기본을 쌓는 시간", desc: "제과·제빵의 기초를 배우고, 실습과 기록을 통해 나의 강점을 찾아갑니다." },
-      { no: "02", title: "배움의 폭을 넓히는 시간", desc: "국내 대학 진학과 해외 유학의 여러 길을 살펴보며, 나에게 맞는 과정을 알아봅니다." },
-      { no: "03", title: "나다운 길을 만드는 시간", desc: "취업과 창업을 모두 열린 가능성으로 두고, 어떤 파티셰가 되고 싶은지 구체화합니다." }
+      { no: "01", title: "기본을 쌓는 시간", desc: "제과·제빵의 기초를 배우고,<br class=\"m-br\"> 실습과 기록을 통해 나의 강점을 찾아갑니다." },
+      { no: "02", title: "배움의 폭을 넓히는 시간", desc: "국내 대학 진학과 해외 유학의 여러 길을 살펴보며,<br class=\"m-br\"> 나에게 맞는 과정을 알아봅니다." },
+      { no: "03", title: "나다운 길을 만드는 시간", desc: "취업과 창업을 모두 열린 가능성으로 두고,<br class=\"m-br\"> 어떤 파티셰가 되고 싶은지 구체화합니다." }
     ],
     note: {
       title: "서율의 말로 채울 공간",
@@ -180,7 +180,7 @@ window.SEOYUL = {
   journal: {
     eyebrow: "BAKING JOURNAL",
     title: ["완성보다 소중한,", "만드는 과정"],
-    lead: "레시피를 따라 만든 경험에서 한 걸음 더. 잘된 점과 아쉬운 점을 관찰하고 다음 실습의 변화를 기록합니다.",
+    lead: "레시피를 따라 만든 경험에서 한 걸음 더.<br class=\"m-br\"> 잘된 점과 아쉬운 점을 관찰하고,<br class=\"m-br\"> 다음 실습의 변화를 기록합니다.",
     desc: [],
     emptyTitle: "첫 실습 기록을 기다리는 중",
     emptyDesc: "아직 등록된 실습일지가 없습니다.",
@@ -205,7 +205,7 @@ window.SEOYUL = {
   reading: {
     eyebrow: "READING NOTES",
     title: ["책에서 찾은,", "새로운 한 조각"],
-    lead: ["제과·제빵의 원리부터 식품과학, 브랜드와 창업까지.", "읽은 내용을 나의 질문과 실습으로 이어갑니다."],
+    lead: ["제과·제빵의 원리부터 식품과학, 브랜드와 창업까지.<br class=\"m-br\">", "읽은 내용을 나의 질문과 실습으로 이어갑니다."],
     desc: [],
     emptyTitle: "첫 독서 기록을 기다리는 중",
     emptyDesc: "아직 등록된 독서 기록이 없습니다.",
@@ -226,7 +226,7 @@ window.SEOYUL = {
   bakery: {
     eyebrow: "BAKERY TOUR",
     title: ["맛을 보고,", "이유를 발견하다"],
-    lead: "디저트의 맛과 식감, 진열과 포장, 매장의 분위기를 관찰합니다.",
+    lead: "디저트의 맛과 식감, 진열과 포장,<br class=\"m-br\"> 매장의 분위기를 관찰합니다.",
     desc: [],
     emptyTitle: "첫 탐방 기록을 기다리는 중",
     emptyDesc: "아직 등록된 기록이 없습니다.",
@@ -247,16 +247,16 @@ window.SEOYUL = {
   schools: {
     eyebrow: "CAREER & SCHOOLS",
     title: ["배움의 길을", "넓혀 가다"],
-    lead: "국내 대학과 해외 교육기관을 알아보고, 나에게 맞는 배움의 방향을 찾아갑니다.",
-    desc: ["국내 5곳 · 해외 7곳, 파티세리·조리 명문 12곳의 공식 정보를 각 학교 공식 홈페이지에서 확인해 정리했습니다."],
+    lead: "국내 대학과 해외 교육기관을 알아보고,<br class=\"m-br\"> 나에게 맞는 배움의 방향을 찾아갑니다.",
+    desc: ["국내 5곳 · 해외 7곳,<br class=\"m-br\"> 파티세리·조리 명문 12곳의 공식 정보를<br class=\"m-br\"> 각 학교 공식 홈페이지에서 확인해 정리했습니다."],
     emptyTitle: "첫 진로 탐색 기록을 기다리는 중",
     emptyDesc: "아직 등록된 기록이 없습니다.",
     formTitle: "비교하며 알아볼 내용",
     form: [
       { label: "국내 대학", desc: "학교·학과 · 교육과정 · 실습 환경 · 진학 준비" },
       { label: "해외 유학", desc: "국가·학교 · 과정 · 언어 · 기간 · 학비와 생활비" },
-      { label: "정보 확인", desc: "공식 홈페이지 · 자료 기준일 · 입학처 확인 내용" },
-      { label: "나의 판단", desc: "관심을 가진 이유 · 장점과 고민 · 다음에 알아볼 질문" }
+      { label: "정보 확인", desc: "공식 홈페이지 · 자료 기준일 ·<br class=\"m-br\"> 입학처 확인 내용" },
+      { label: "나의 판단", desc: "관심을 가진 이유 · 장점과 고민 ·<br class=\"m-br\"> 다음에 알아볼 질문" }
     ],
     /* 예시: { name: "…", country: "국내/해외", program: "…", notes: "…", judgment: "…", checked: "2026-12-20" } */
     homeLabel: "비교 자리",
@@ -269,7 +269,7 @@ window.SEOYUL = {
        지도 링크는 확인된 공식 주소를 검색어로 만든 링크입니다. */
     official: {
       updated: "2026-12-31",
-      note: "학과·과정·모집 일정은 개편될 수 있으니 지원 전 각 학교 공식 홈페이지에서 다시 확인하세요.",
+      note: "학과·과정·모집 일정은 개편될 수 있으니,<br class=\"m-br\"> 지원 전 각 학교 공식 홈페이지에서 다시 확인하세요.",
       items: [
         {
           id: "kyunghee",
@@ -279,8 +279,8 @@ window.SEOYUL = {
           nameEn: "Kyung Hee University",
           short: "호텔관광대학 조리&푸드디자인학과",
           department: "호텔관광대학 조리&푸드디자인학과",
-          departmentEn: "Department of Culinary Arts & Food Design Management",
-          highlight: "조리·식품·푸드디자인·경영을 아우르는 4년제 학과 · 교직 이수 가능",
+          departmentEn: "Department of Culinary Arts &<br class=\"m-br\"> Food Design Management",
+          highlight: "조리·식품·푸드디자인·경영을 아우르는 4년제 학과 ·<br class=\"m-br\"> 교직 이수 가능",
           note: "",
           address: "02447 서울특별시 동대문구 경희대로 26 (경희대학교 서울캠퍼스 호텔관광대학)",
           phones: [
@@ -301,7 +301,7 @@ window.SEOYUL = {
           short: "조리서비스경영학과",
           department: "조리서비스경영학과",
           departmentEn: "Department of Culinary Service Management",
-          highlight: "조리 기술과 외식경영·식음료 서비스, AI 외식 데이터 분석까지 배우는 4년제 학과",
+          highlight: "조리 기술과 외식경영·식음료 서비스,<br class=\"m-br\"> AI 외식 데이터 분석까지 배우는 4년제 학과",
           note: "",
           address: "05006 서울특별시 광진구 능동로 209 (군자동) 세종대학교 광개토관 817호",
           phones: [
@@ -318,11 +318,12 @@ window.SEOYUL = {
           region: "domestic",
           badge: "대한민국 · 서울",
           name: "숙명여자대학교 르 꼬르동 블루-숙명 아카데미",
+          summaryName: "르 꼬르동 블루-숙명 아카데미",
           nameEn: "Le Cordon Bleu–Sookmyung Academy",
           short: "제과 디플로마 (Diplôme de Pâtisserie)",
           department: "제과 디플로마 (Diplôme de Pâtisserie)",
           departmentEn: "초급 · 중급 · 상급 3단계",
-          highlight: "르 꼬르동 블루 한국 공식 캠퍼스 · 3학기 9개월 총 360시간 · 매년 1·3·6·10월 개강",
+          highlight: "르 꼬르동 블루 한국 공식 캠퍼스 ·<br class=\"m-br\"> 3학기 9개월 총 360시간 · 매년 1·3·6·10월 개강",
           note: "",
           address: "04310 서울특별시 용산구 청파로47길 100 숙명여자대학교 사회교육관 7층",
           phones: [
@@ -340,9 +341,9 @@ window.SEOYUL = {
           name: "우송대학교",
           nameEn: "Woosong University",
           short: "외식조리대학 제과제빵·조리학부",
-          department: "외식조리대학 제과제빵·조리학부 (제과제빵·조리전공 · 글로벌제과제빵학과)",
-          departmentEn: "College of Culinary Arts — Baking & Culinary Division",
-          highlight: "4년제 외식조리대학 아래 제과제빵 특화 학부 · 제과제빵·조리전공과 글로벌제과제빵학과 운영",
+          department: "외식조리대학 제과제빵·조리학부<br class=\"m-br\"> (제과제빵·조리전공 · 글로벌제과제빵학과)",
+          departmentEn: "College of Culinary Arts —<br class=\"m-br\"> Baking & Culinary Division",
+          highlight: "4년제 외식조리대학 아래 제과제빵 특화 학부 ·<br class=\"m-br\"> 제과제빵·조리전공과 글로벌제과제빵학과 운영",
           note: "",
           address: "34606 대전광역시 동구 동대전로 171 우송대학교 서캠퍼스 우송타워(W13) 805호",
           phones: [
@@ -361,9 +362,9 @@ window.SEOYUL = {
           name: "경기대학교 서울캠퍼스",
           nameEn: "Kyonggi University (Seoul Campus)",
           short: "호텔외식경영학부 외식·조리전공",
-          department: "관광문화대학 호텔외식경영학부 외식·조리전공",
-          departmentEn: "Division of Hotel & Foodservice Management — Foodservice & Culinary",
-          highlight: "관광문화대학 호텔외식경영학부의 외식·조리전공 · 서울캠퍼스 본관 1층",
+          department: "관광문화대학 호텔외식경영학부<br class=\"m-br\"> 외식·조리전공",
+          departmentEn: "Division of Hotel & Foodservice Management —<br class=\"m-br\"> Foodservice & Culinary",
+          highlight: "관광문화대학 호텔외식경영학부의 외식·조리전공 ·<br class=\"m-br\"> 서울캠퍼스 본관 1층",
           note: "",
           address: "03746 서울특별시 서대문구 경기대로9길 24 (경기대학교 서울캠퍼스 본관 1층)",
           phones: [
@@ -384,7 +385,7 @@ window.SEOYUL = {
           short: "제과 디플로마 (Diplôme de Pâtisserie)",
           department: "제과 디플로마 (Diplôme de Pâtisserie)",
           departmentEn: "기본 · 중급 · 상급 3단계",
-          highlight: "파리 15구 센 강변 본교 · 표준 9개월 또는 집중 6개월 · 매년 1·4·7·10월 입학",
+          highlight: "파리 15구 센 강변 본교 ·<br class=\"m-br\"> 표준 9개월 또는 집중 6개월 · 매년 1·4·7·10월 입학",
           note: "",
           address: "13-15 Quai André Citroën, 75015 Paris, France",
           phones: [
@@ -401,9 +402,9 @@ window.SEOYUL = {
           name: "에콜 뒤카스",
           nameEn: "École Ducasse",
           short: "Bachelor in French Pastry Arts",
-          department: "Bachelor in French Pastry Arts (3년제 · 영어)",
-          departmentEn: "또는 Diplôme Supérieur des Arts Pâtissiers (ENSP · 프랑스어)",
-          highlight: "알랭 뒤카스의 파리 캠퍼스(므동) · 180 ECTS · 24주 인턴십 3회 포함",
+          department: "Bachelor in French Pastry Arts<br class=\"m-br\"> (3년제 · 영어)",
+          departmentEn: "또는 Diplôme Supérieur des Arts Pâtissiers<br class=\"m-br\"> (ENSP · 프랑스어)",
+          highlight: "알랭 뒤카스의 파리 캠퍼스(므동) ·<br class=\"m-br\"> 180 ECTS · 24주 인턴십 3회 포함",
           note: "",
           address: "16 avenue du Maréchal Juin, 92360 Meudon, France",
           phones: [
@@ -420,9 +421,9 @@ window.SEOYUL = {
           name: "페랑디 파리",
           nameEn: "FERRANDI Paris",
           short: "Intensive Professional Program in French Pastry",
-          department: "Intensive Professional Program in French Pastry (영어)",
-          departmentEn: "또는 Bachelor in Culinary Arts and Entrepreneurship — French Pastry option",
-          highlight: "파리 6구 요리·제과 학교 · 16주 + 선택 3개월 인턴십 · 2027-08-25 개강",
+          department: "Intensive Professional Program<br class=\"m-br\"> in French Pastry (영어)",
+          departmentEn: "또는 Bachelor in Culinary Arts and<br class=\"m-br\"> Entrepreneurship — French Pastry option",
+          highlight: "파리 6구 요리·제과 학교 ·<br class=\"m-br\"> 16주 + 선택 3개월 인턴십 · 2027-08-25 개강",
           note: "",
           address: "26 rue de l'Abbé Grégoire, 75006 Paris, France",
           phones: [
@@ -439,10 +440,10 @@ window.SEOYUL = {
           name: "츠지조리사전문학교 [조리·제과]",
           nameEn: "辻調理師専門学校［調理・製菓］",
           short: "제과위생사본과 · 제과기술매니지먼트학과",
-          department: "제과위생사본과 (1년제) · 제과기술매니지먼트학과 (2년제)",
+          department: "제과위생사본과 (1년제) ·<br class=\"m-br\"> 제과기술매니지먼트학과 (2년제)",
           departmentEn: "",
-          highlight: "2024년 4월 옛 츠지제과전문학교 통합 · 제과위생사 응시자격 · 프랑스 리옹 유학 코스",
-          note: "2027학년도는 정원이 찬 학과·클래스가 있다고 공식 입학 페이지에 안내 — 지원 전 전화 확인",
+          highlight: "2024년 4월 옛 츠지제과전문학교 통합 ·<br class=\"m-br\"> 제과위생사 응시자격 · 프랑스 리옹 유학 코스",
+          note: "2027학년도는 정원이 찬 학과·클래스가 있다고<br class=\"m-br\"> 공식 입학 페이지에 안내<br class=\"m-br\"> — 지원 전 전화 확인",
           address: "〒545-0053 大阪府大阪市阿倍野区松崎町3-16-11, Japan",
           phones: [
             { label: "학교 대표", display: "+81 6 6624 1101", href: "tel:+81666241101" }
@@ -458,9 +459,9 @@ window.SEOYUL = {
           name: "미국 요리학교 CIA",
           nameEn: "The Culinary Institute of America",
           short: "Baking and Pastry Arts (AOS)",
-          department: "Baking and Pastry Arts — Associate in Occupational Studies (AOS)",
-          departmentEn: "또는 Bachelor's Degree Completion in Baking and Pastry Arts",
-          highlight: "뉴욕 하이드파크 캠퍼스 · 64학점 · 유급 인턴십 학기 포함 · 9월·1월·4월 입학",
+          department: "Baking and Pastry Arts — Associate<br class=\"m-br\"> in Occupational Studies (AOS)",
+          departmentEn: "또는 Bachelor's Degree Completion<br class=\"m-br\"> in Baking and Pastry Arts",
+          highlight: "뉴욕 하이드파크 캠퍼스 · 64학점 ·<br class=\"m-br\"> 유급 인턴십 학기 포함 · 9월·1월·4월 입학",
           note: "",
           address: "1946 Campus Drive, Hyde Park, NY 12538-1499, USA",
           phones: [
@@ -480,8 +481,8 @@ window.SEOYUL = {
           short: "양과자본과 · 화과자본과 · 빵(제빵)본과",
           department: "양과자본과 · 화과자본과 · 빵(제빵)본과",
           departmentEn: "昼間部 · 월~금",
-          highlight: "1954년 개교 전통교 · 양과자·화과자·제빵을 따로 깊게 파는 실습 중심 커리큘럼",
-          note: "2026-12-25 공지 기준 양과자본과·빵본과 유학생 출원 접수 마감 안내 — 지원 전 공식 확인",
+          highlight: "1954년 개교 전통교 · 양과자·화과자·제빵을<br class=\"m-br\"> 따로 깊게 파는 실습 중심 커리큘럼",
+          note: "2026-12-25 공지 기준 양과자본과·빵본과<br class=\"m-br\"> 유학생 출원 접수 마감 안내<br class=\"m-br\"> — 지원 전 공식 확인",
           address: "〒169-0075 東京都新宿区高田馬場1-14-1",
           phones: [
             { label: "대표", display: "+81 3-3200-7171", href: "tel:+81332007171" }
@@ -497,9 +498,9 @@ window.SEOYUL = {
           name: "핫토리영양전문학교",
           nameEn: "服部栄養専門学校",
           short: "조리사본과 파티시에·블랑제 코스",
-          department: "조리사본과 파티시에·블랑제 코스 (주간 1년)",
+          department: "조리사본과 파티시에·블랑제 코스<br class=\"m-br\"> (주간 1년)",
           departmentEn: "調理師本科 パティシエ・ブランジェコース",
-          highlight: "1년 과정 · 연 450시간 이상 실습 · 정원 40명 · 졸업과 함께 조리사 면허 취득",
+          highlight: "1년 과정 · 연 450시간 이상 실습 · 정원 40명 ·<br class=\"m-br\"> 졸업과 함께 조리사 면허 취득",
           note: "",
           address: "〒151-0051 東京都渋谷区千駄ヶ谷5-25-4",
           phones: [
@@ -536,7 +537,7 @@ window.SEOYUL = {
        취득 후에는 acquired(취득일) · licenseNo(자격번호)를 채워 넣습니다. */
     homeTitle: "자격증 &amp; 도전",
     certificatesTitle: "자격증 로드맵",
-    certificatesLead: "겨울방학 한식조리기능사 필기부터. 앞으로 딸 자격증의 자리를 미리 만들어 두고, 준비 과정과 결과를 차곡차곡 기록합니다.",
+    certificatesLead: "겨울방학 한식조리기능사 필기부터.<br class=\"m-br\"> 앞으로 딸 자격증의 자리를 미리 만들어 두고,<br class=\"m-br\"> 준비 과정과 결과를 차곡차곡 기록합니다.",
     certificates: [
       { name: "한식조리기능사", status: "필기 준비 중", when: "겨울방학 필기 준비", memo: "필기 합격 후 실기 도전 예정" },
       { name: "제과기능사", status: "예정", when: "추후 기록", memo: "파티셰를 향한 핵심 자격증" },
@@ -547,7 +548,7 @@ window.SEOYUL = {
     /* ── 대회·수상 기록 (참가·수상 이력이 생기면 한 줄씩 추가) ── */
     competitionsTitle: "대회·수상 기록",
     competitionsEmptyTitle: "첫 대회·수상 기록을 기다리는 중",
-    competitionsEmptyDesc: "참가한 대회와 수상 이력을 실제 자료로 확인한 뒤 이곳에 기록합니다.",
+    competitionsEmptyDesc: "참가한 대회와 수상 이력을<br class=\"m-br\"> 실제 자료로 확인한 뒤 이곳에 기록합니다.",
     /* 예시: { name: "…", organizer: "…", date: "2027-05-00", prep: "…", result: "…", review: "…" } */
     competitions: []
   },
@@ -563,12 +564,12 @@ window.SEOYUL = {
       {
         year: "2026",
         title: "꿈을 기록하기 시작하다",
-        desc: "중학교 3학년, 파티셰의 꿈을 향한 배움과 경험을 모으는 포트폴리오를 시작합니다."
+        desc: "중학교 3학년,<br class=\"m-br\"> 파티셰의 꿈을 향한 배움과 경험을 모으는 포트폴리오를 시작합니다."
       },
       {
         year: "2027.03",
         title: "한국조리과학고등학교 입학",
-        desc: "한국조리과학고등학교에 합격하며 2027년 3월부터 1학년으로 새로운 출발을 합니다. 한 걸음씩 쌓아 갈 조리·제과·제빵의 시간을 이곳에 기록합니다."
+        desc: "한국조리과학고등학교에 합격하며,<br class=\"m-br\"> 2027년 3월부터 1학년으로<br class=\"m-br\"> 새로운 출발을 합니다.<br class=\"m-br\"> 한 걸음씩 쌓아 갈<br class=\"m-br\"> 조리·제과·제빵의 시간을 이곳에 기록합니다."
       }
     ],
     /* 월별 회고 예시:
@@ -576,7 +577,7 @@ window.SEOYUL = {
     */
     months: [],
     nextTitle: "다음 이야기는 직접 채워 갈 예정",
-    nextDesc: "새롭게 익힌 기술, 기억에 남는 실패, 스스로 뿌듯했던 순간을 기록합니다.",
+    nextDesc: "새롭게 익힌 기술, 기억에 남는 실패,<br class=\"m-br\"> 스스로 뿌듯했던 순간을 기록합니다.",
     questionsTitle: "한 달을 돌아보는 세 가지 질문",
     questions: [
       "이번 달 새롭게 배운 것은?",

@@ -655,10 +655,10 @@ a:focus-visible, button:focus-visible {
 
   .home-cover { padding: 32px 0 46px; }
   .home-cover-inner { gap: 42px; }
-  .chapter-line { gap: 10px 12px; margin-bottom: 20px; }
+  .chapter-line { gap: 10px 10px; margin-bottom: 20px; }
   .chapter, .chapter-note { font-size: 1.06rem; }
   .chapter-rule { width: 28px; }
-  .eyebrow-en { font-size: .62rem; letter-spacing: .2em; }
+  .eyebrow-en { font-size: .62rem; letter-spacing: .14em; }
   .cover-eyebrow { font-size: .63rem; letter-spacing: .22em; margin-bottom: 16px; }
   .home-title { font-size: clamp(2.02rem, 9.4vw, 2.7rem); }
   .home-lead { margin-top: 20px; }
@@ -1136,10 +1136,12 @@ a:focus-visible, button:focus-visible {
 /* ───────────── Responsive: lookbook ≤ 640 ───────────── */
 @media (max-width: 640px) {
   .lb { padding: 48px 0; }
-  .lb-title { font-size: clamp(1.58rem, 7.6vw, 1.96rem); }
-  .lb-lead { margin-top: 14px; font-size: 1rem; }
+  .lb-title { font-size: min(1.96rem, 6.2vw); }
+  .lb-title span { display: inline; }
+  .lb-lead { margin-top: 14px; font-size: clamp(12.5px, 3.65vw, 15px); line-height: 1.62; }
   .lb-body { font-size: 15px; }
-  .lb-milestone { margin-top: 18px; padding: 10px 14px; gap: 9px; font-size: .94rem; }
+  .lb-milestone { margin-top: 18px; padding: 10px 12px; gap: 8px; font-size: min(1rem, 4vw); white-space: nowrap; }
+  .empty-title { font-size: min(1.4rem, 5.2vw); }
   .lb-aside-label { font-size: 1.06rem; }
   .lb-glance li { padding: 13px 0; gap: 12px; }
   .lb-glance .g-title { font-size: .98rem; }
@@ -1165,10 +1167,12 @@ a:focus-visible, button:focus-visible {
   .note-slot { min-height: 0; padding: 20px 20px 22px; }
   .note-slot-hint { padding-top: 12px; }
   .compare-grid { grid-template-columns: 1fr; }
-  .shelf { gap: 8px; padding-bottom: 12px; }
-  .shelf-slot { min-height: 170px; padding: 12px 6px 14px; }
-  .shelf-slot-label { font-size: .82rem; }
+  .shelf { grid-template-columns: 1fr; gap: 8px; padding-bottom: 12px; }
+  .shelf-slot { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 13px 14px; text-align: left; }
+  .shelf-slot-no { align-self: center; }
+  .shelf-slot-icon { margin: 0; }
   .shelf-slot-icon .icon { width: 21px; height: 21px; }
+  .shelf-slot-label { font-size: .95rem; text-align: left; }
   .cert-head-row { flex-direction: column; align-items: flex-start; gap: 18px; }
   .cert-summary { padding: 10px 16px; gap: 8px 14px; }
   .cert-summary-item + .cert-summary-item::before { margin: 0 8px; }
@@ -1273,6 +1277,10 @@ a:focus-visible, button:focus-visible {
 .school-summary:focus-visible .school-chevron { color: #2F6E9F; }
 .school-card[open] .school-chevron { transform: rotate(180deg); color: #5EA2D6; }
 .school-body { padding: 2px 16px 16px; }
+.school-fullname {
+  margin: 0 0 2px; font-family: var(--serif-ko); font-weight: 600; font-size: .96rem;
+  line-height: 1.45; letter-spacing: -.01em; color: var(--ink);
+}
 .school-en {
   margin: 0; font-family: var(--serif-en); font-style: italic;
   font-size: 1rem; line-height: 1.35; color: var(--ink-3); letter-spacing: .01em;
@@ -1332,7 +1340,8 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
   .school-grid { gap: 8px; }
   .school-card { border-top-width: 1px; }
   .school-summary { padding: 11px 12px; min-height: 46px; gap: 8px; }
-  .school-name { font-size: 1rem; }
+  .school-name { font-size: min(1rem, 3.7vw); }
+  .school-fullname { font-size: .9rem; }
   .school-no { font-size: .96rem; }
   .school-badge { font-size: .56rem; padding: 1px 7px; letter-spacing: .06em; }
   .school-chevron { width: 15px; height: 15px; }
@@ -1340,13 +1349,13 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
   .school-mini { padding: 16px 14px 14px; }
   .school-mini-name { font-size: 1rem; }
   .school-mini-dept { font-size: .78rem; }
-  .school-phone { white-space: normal; }
+  .school-phone { white-space: nowrap; }
   .school-dot { display: none; }
   .school-phones { gap: 4px 12px; }
 }
 @media (max-width: 360px) {
   .school-summary { padding: 11px 10px; gap: 6px; }
-  .school-name { font-size: .92rem; }
+  .school-name { font-size: .82rem; }
   .school-badge { font-size: .52rem; padding: 1px 5px; }
 }
 
@@ -1956,3 +1965,6 @@ a.school-tel:hover, a.school-tel:focus-visible { color: #1D4B73; border-color: #
 .tl-flag { color: #2F6E9F; border-color: #CFE5F5; background: #E6F3FC; }
 .note-card h3 .icon { color: #4A93CB; }
 .note-card { border-color: #CFE5F5; background: #E6F3FC; }
+
+/* 모바일 전용 줄바꿈: 641px 이상(데스크톱)에서는 숨겨 문장이 자연스럽게 흐르게 한다 */
+@media (min-width: 641px) { .m-br { display: none; } }

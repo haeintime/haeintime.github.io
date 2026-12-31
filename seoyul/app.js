@@ -35,7 +35,7 @@
   }
 
   function lines(arr) {
-    return (arr || []).map(function (l) { return '<span>' + l + '</span>'; }).join('');
+    return (arr || []).map(function (l) { return '<span>' + l + '</span>'; }).join(' ');
   }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -56,6 +56,11 @@
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
+  }
+
+  /* esc() 결과에서 모바일 전용 줄바꿈 토큰만 다시 <br>로 되돌린다 */
+  function escBr(s) {
+    return esc(s).replace(/&lt;br class=&quot;m-br&quot;&gt;/g, '<br class="m-br">');
   }
 
   function latestByDate(list, n) {
@@ -335,18 +340,19 @@
     return '<details class="school-card" data-region="' + esc(s.region) + '">' +
       '<summary class="school-summary">' +
         '<span class="school-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
-        '<h3 class="school-name">' + esc(s.name) + '</h3>' +
+        '<h3 class="school-name">' + esc(s.summaryName || s.name) + '</h3>' +
         '<span class="school-badge">' + esc(s.badge) + '</span>' +
         chevron +
       '</summary>' +
       '<div class="school-body">' +
-        (s.nameEn ? '<p class="school-en">' + esc(s.nameEn) + '</p>' : '') +
+        (s.summaryName ? '<p class="school-fullname">' + esc(s.name) + '</p>' : '') +
+        (s.nameEn ? '<p class="school-en">' + escBr(s.nameEn) + '</p>' : '') +
         '<div class="school-dept-block">' +
-          '<p class="school-dept">' + esc(s.department) + '</p>' +
-          (s.departmentEn ? '<p class="school-dept-en">' + esc(s.departmentEn) + '</p>' : '') +
+          '<p class="school-dept">' + escBr(s.department) + '</p>' +
+          (s.departmentEn ? '<p class="school-dept-en">' + escBr(s.departmentEn) + '</p>' : '') +
         '</div>' +
-        (s.highlight ? '<p class="school-highlight">' + esc(s.highlight) + '</p>' : '') +
-        (s.note ? '<p class="school-note">' + esc(s.note) + '</p>' : '') +
+        (s.highlight ? '<p class="school-highlight">' + escBr(s.highlight) + '</p>' : '') +
+        (s.note ? '<p class="school-note">' + escBr(s.note) + '</p>' : '') +
         '<dl class="school-rows">' +
           '<div class="school-row"><dt>주소</dt><dd>' + esc(s.address) + '</dd></div>' +
           '<div class="school-row"><dt>전화</dt><dd class="school-phones">' + schoolPhones(s) + '</dd></div>' +
@@ -1183,7 +1189,7 @@
           '<p class="school-updated">공식 홈페이지 확인 · ' + esc((p.official && p.official.updated) || '') + '</p>' +
         '</div>' +
         '<div class="school-grid" id="schoolGrid">' + schoolCardsHtml('all') + '</div>' +
-        ((p.official && p.official.note) ? '<p class="school-footnote">' + esc(p.official.note) + '</p>' : '')
+        ((p.official && p.official.note) ? '<p class="school-footnote">' + escBr(p.official.note) + '</p>' : '')
       : emptyState(p.emptyTitle, p.emptyDesc, 'cap');
     return '<section class="lb lb-schools" id="sec-schools" aria-labelledby="schoolsTitle">' +
       '<div class="wrap">' +
