@@ -749,13 +749,15 @@
         '<div class="cheers-layout">' +
           '<form class="cheers-form" id="cheersForm" novalidate>' +
             '<h3 class="cheers-form-title">응원 한 마디 남기기</h3>' +
-            '<div class="cheer-field">' +
-              '<label for="cheerName">이름</label>' +
-              '<input id="cheerName" name="author_name" type="text" maxlength="20" autocomplete="name" placeholder="예: 할머니" required>' +
-            '</div>' +
-            '<div class="cheer-field">' +
-              '<label for="cheerRelation">관계</label>' +
-              '<input id="cheerRelation" name="relation" type="text" maxlength="20" placeholder="예: 외할머니 / 할아버지 / 엄마 / 이모" required>' +
+            '<div class="cheer-pair">' +
+              '<div class="cheer-field">' +
+                '<label for="cheerName">이름</label>' +
+                '<input id="cheerName" name="author_name" type="text" maxlength="20" autocomplete="name" placeholder="예: 할머니" required>' +
+              '</div>' +
+              '<div class="cheer-field">' +
+                '<label for="cheerRelation">관계</label>' +
+                '<input id="cheerRelation" name="relation" type="text" maxlength="20" placeholder="예: 엄마/이모" required>' +
+              '</div>' +
             '</div>' +
             '<fieldset class="cheer-field cheer-stickers">' +
               '<legend>스티커</legend>' +
@@ -763,13 +765,12 @@
             '</fieldset>' +
             '<div class="cheer-field">' +
               '<label for="cheerMessage">응원 메시지</label>' +
-              '<textarea id="cheerMessage" name="message" rows="4" maxlength="300" placeholder="서율아, 늘 응원해!" required></textarea>' +
+              '<textarea id="cheerMessage" name="message" rows="3" maxlength="300" placeholder="서율아, 늘 응원해!" required></textarea>' +
               '<p class="cheer-counter"><span id="cheerCounter">0</span> / 300</p>' +
             '</div>' +
             '<div class="cheer-field">' +
               '<label for="cheerPin">수정용 비밀번호 (4자리 이상)</label>' +
               '<input id="cheerPin" name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="예: 1234" required>' +
-              '<p class="cheer-hint">나중에 내가 쓴 응원을 고칠 때 필요해요. 4~12자로 정해 주세요.</p>' +
             '</div>' +
             '<p class="cheers-error" id="cheersFormError" role="alert"></p>' +
             '<button class="btn btn-primary cheers-submit" id="cheersSubmit" type="submit">응원 남기기</button>' +
@@ -779,7 +780,6 @@
               '<p class="lb-mini-label">남겨 주신 응원</p>' +
               '<p class="cheers-count" id="cheersCount" aria-live="polite"></p>' +
             '</div>' +
-            '<p class="cheers-notice">수정은 작성 시 정한 비밀번호로 본인만 가능하며, 삭제는 관리자만 할 수 있어요.</p>' +
             '<p class="cheers-status" id="cheersStatus" role="status" aria-live="polite"></p>' +
             '<div class="cheers-list" id="cheersList" aria-busy="true"></div>' +
           '</div>' +
@@ -950,11 +950,15 @@
     var author = document.createElement('span');
     author.className = 'cheer-author';
     author.textContent = item.author_name || '';
-    var relation = document.createElement('span');
-    relation.className = 'cheer-relation';
-    relation.textContent = item.relation || '';
+    var authorText = (item.author_name || '').trim();
+    var relationText = (item.relation || '').trim();
     meta.appendChild(author);
-    meta.appendChild(relation);
+    if (relationText && relationText !== authorText) {
+      var relation = document.createElement('span');
+      relation.className = 'cheer-relation';
+      relation.textContent = relationText;
+      meta.appendChild(relation);
+    }
 
     var date = document.createElement('time');
     date.className = 'cheer-date';

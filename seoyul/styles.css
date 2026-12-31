@@ -1409,9 +1409,9 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
   gap: clamp(26px, 4vw, 52px); align-items: start;
 }
 .cheers-form {
-  position: relative; display: grid; gap: 18px;
+  position: relative; display: grid; gap: 13px;
   border: 1px solid var(--rule); background: #FFFFFF;
-  padding: clamp(22px, 2.6vw, 32px) clamp(20px, 2.6vw, 30px);
+  padding: clamp(20px, 2.4vw, 28px) clamp(18px, 2.4vw, 28px);
 }
 .cheers-form::before {
   content: ""; position: absolute; inset: 6px;
@@ -1419,10 +1419,13 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
 }
 .cheers-form > * { position: relative; }
 .cheers-form-title {
-  margin: 0; font-family: var(--serif-ko); font-weight: 500; font-size: 1.24rem;
+  margin: 0; font-family: var(--serif-ko); font-weight: 500; font-size: 1.2rem;
   letter-spacing: -.02em; color: var(--ink); line-height: 1.4;
 }
-.cheer-field { display: grid; gap: 7px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.cheer-pair {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.cheer-field { display: grid; gap: 5px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .cheer-field > label, .cheer-field > legend {
   padding: 0; font-family: var(--sans); font-size: .86rem; font-weight: 600;
   letter-spacing: .01em; color: var(--ink); line-height: 1.5;
@@ -1436,18 +1439,22 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
 }
 .cheer-field input::placeholder, .cheer-field textarea::placeholder { color: #8A9BAD; }
 .cheer-field input:focus, .cheer-field textarea:focus { outline: none; border-color: var(--ink-2); background: #FFFFFF; }
-.cheer-field textarea { resize: vertical; min-height: 122px; }
+.cheer-field textarea {
+  resize: vertical; height: auto; min-height: calc(4.8em + 28px);
+}
 .cheer-counter {
   margin: 0; text-align: right; font-family: var(--serif-en); font-style: italic;
   font-size: .92rem; color: var(--ink-3); line-height: 1.4;
 }
-.cheer-hint { margin: 0; font-size: .8rem; line-height: 1.6; color: var(--ink-3); }
-.sticker-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.sticker-option { position: relative; display: inline-flex; cursor: pointer; }
+.sticker-row {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px; width: 100%; max-width: 336px;
+}
+.sticker-option { position: relative; display: flex; justify-content: center; cursor: pointer; min-width: 0; }
 .sticker-option input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .sticker-face {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 48px; height: 48px; font-size: 1.5rem; line-height: 1;
+  width: 100%; max-width: 46px; aspect-ratio: 1 / 1; height: auto; font-size: 1.45rem; line-height: 1;
   border: 1px solid var(--rule); border-radius: 50%; background: var(--bg);
   transition: border-color .2s ease, background .2s ease;
 }
@@ -1468,11 +1475,10 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
 .cheers-list-top .lb-mini-label { margin-bottom: 14px; flex: 1 1 200px; }
 .cheers-count { margin: 0 0 14px; font-family: var(--serif-ko); font-size: .88rem; color: var(--ink-2); line-height: 1.4; }
 .cheers-count:empty { display: none; }
-.cheers-notice { margin: 0 0 16px; font-size: .86rem; line-height: 1.6; color: var(--ink-3); }
 .cheers-status { margin: 0 0 12px; font-size: .94rem; font-weight: 600; color: var(--ink); line-height: 1.5; }
 .cheers-status.is-ok::before { content: "✓ "; color: var(--cherry); }
 .cheers-status:empty { display: none; }
-.cheers-list { display: grid; gap: 14px; }
+.cheers-list { display: grid; gap: 12px; }
 .cheer-card { border: 1px solid var(--rule); background: #FFFFFF; padding: 20px 22px 14px; }
 .cheer-card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .cheer-sticker {
@@ -1511,7 +1517,7 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
   display: grid; gap: 12px;
 }
 .cheer-edit[hidden] { display: none; }
-.cheer-edit .sticker-face { width: 42px; height: 42px; font-size: 1.3rem; }
+.cheer-edit .sticker-face { max-width: 40px; font-size: 1.28rem; }
 .cheer-edit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cheer-edit-actions .btn { padding: 11px 20px; font-size: .78rem; }
 .cheers-empty {
@@ -1529,7 +1535,7 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
 
 /* ───────────── One-page responsive ───────────── */
 @media (max-width: 860px) {
-  .cheers-layout { grid-template-columns: 1fr; gap: 30px; }
+  .cheers-layout { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 640px) {
   #main section[id] { scroll-margin-top: 62px; }
@@ -1547,16 +1553,18 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
   .cover-foot-name { font-size: 1rem; }
   .cover-foot-motto { font-size: .98rem; }
   .lb-about-cards { margin-top: 30px; }
-  .cheers-form { padding: 20px 16px; }
+  .cheers-form { padding: 16px 14px; gap: 11px; }
   .cheer-card { padding: 16px 15px 12px; }
   .cheer-sticker { width: 38px; height: 38px; font-size: 1.18rem; }
   .cheer-message { font-size: 1.02rem; }
-  .sticker-face { width: 44px; height: 44px; font-size: 1.36rem; }
-  .cheer-edit .sticker-face { width: 40px; height: 40px; font-size: 1.24rem; }
+  .sticker-row { gap: 4px; max-width: none; }
+  .sticker-face { max-width: 42px; font-size: 1.34rem; }
+  .cheer-edit .sticker-face { max-width: 38px; font-size: 1.22rem; }
   .cheer-field input[type="text"],
   .cheer-field input[type="password"],
-  .cheer-field textarea { font-size: 16px; }
-  .cheers-submit { padding: 15px 22px; }
+  .cheer-field textarea { font-size: 16px; padding: 11px 12px; }
+  .cheer-field textarea { min-height: calc(4.8em + 24px); }
+  .cheers-submit { padding: 14px 22px; }
 }
 
 /* =========================================================
