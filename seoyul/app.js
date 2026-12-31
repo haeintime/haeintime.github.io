@@ -41,7 +41,11 @@
   function pad2(n) { return String(n).padStart(2, '0'); }
 
   function chapterLine(chapter, en) {
-    return '<p class="chapter-line"><span class="chapter">' + chapter + '</span><span class="chapter-rule" aria-hidden="true"></span><span class="eyebrow-en">' + en + '</span></p>';
+    var parts = String(chapter || '').split(' ');
+    var no = parts.length > 1 ? parts.pop() : '';
+    var label = parts.join(' ');
+    var chapterHtml = '<span class="chapter">' + esc(label) + (no ? ' <span class="chapter-no">' + esc(no) + '</span>' : '') + '</span>';
+    return '<p class="chapter-line">' + chapterHtml + '<span class="chapter-rule" aria-hidden="true"></span><span class="eyebrow-en">' + en + '</span></p>';
   }
 
   function plainLead(lead) {
@@ -327,29 +331,33 @@
 
   function schoolCard(s, i) {
     var ext = '<span class="ext" aria-hidden="true">&nearr;</span>';
-    return '<article class="school-card" data-region="' + esc(s.region) + '">' +
-      '<div class="school-top">' +
-        '<span class="school-badge">' + esc(s.badge) + '</span>' +
+    var chevron = '<svg class="school-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return '<details class="school-card" data-region="' + esc(s.region) + '">' +
+      '<summary class="school-summary">' +
         '<span class="school-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+        '<h3 class="school-name">' + esc(s.name) + '</h3>' +
+        '<span class="school-badge">' + esc(s.badge) + '</span>' +
+        chevron +
+      '</summary>' +
+      '<div class="school-body">' +
+        (s.nameEn ? '<p class="school-en">' + esc(s.nameEn) + '</p>' : '') +
+        '<div class="school-dept-block">' +
+          '<p class="school-dept">' + esc(s.department) + '</p>' +
+          (s.departmentEn ? '<p class="school-dept-en">' + esc(s.departmentEn) + '</p>' : '') +
+        '</div>' +
+        (s.highlight ? '<p class="school-highlight">' + esc(s.highlight) + '</p>' : '') +
+        (s.note ? '<p class="school-note">' + esc(s.note) + '</p>' : '') +
+        '<dl class="school-rows">' +
+          '<div class="school-row"><dt>주소</dt><dd>' + esc(s.address) + '</dd></div>' +
+          '<div class="school-row"><dt>전화</dt><dd class="school-phones">' + schoolPhones(s) + '</dd></div>' +
+        '</dl>' +
+        '<div class="school-links">' +
+          '<a class="school-link" href="' + esc(s.website) + '" target="_blank" rel="noopener noreferrer">공식 홈페이지 ' + ext + '</a>' +
+          '<a class="school-link" href="' + esc(s.mapUrl) + '" target="_blank" rel="noopener noreferrer">구글 지도 ' + ext + '</a>' +
+          (s.naverMapUrl ? '<a class="school-link" href="' + esc(s.naverMapUrl) + '" target="_blank" rel="noopener noreferrer">네이버 지도 ' + ext + '</a>' : '') +
+        '</div>' +
       '</div>' +
-      '<h3 class="school-name">' + esc(s.name) + '</h3>' +
-      (s.nameEn ? '<p class="school-en">' + esc(s.nameEn) + '</p>' : '') +
-      '<div class="school-dept-block">' +
-        '<p class="school-dept">' + esc(s.department) + '</p>' +
-        (s.departmentEn ? '<p class="school-dept-en">' + esc(s.departmentEn) + '</p>' : '') +
-      '</div>' +
-      (s.highlight ? '<p class="school-highlight">' + esc(s.highlight) + '</p>' : '') +
-      (s.note ? '<p class="school-note">' + esc(s.note) + '</p>' : '') +
-      '<dl class="school-rows">' +
-        '<div class="school-row"><dt>주소</dt><dd>' + esc(s.address) + '</dd></div>' +
-        '<div class="school-row"><dt>전화</dt><dd class="school-phones">' + schoolPhones(s) + '</dd></div>' +
-      '</dl>' +
-      '<div class="school-links">' +
-        '<a class="school-link" href="' + esc(s.website) + '" target="_blank" rel="noopener noreferrer">공식 홈페이지 ' + ext + '</a>' +
-        '<a class="school-link" href="' + esc(s.mapUrl) + '" target="_blank" rel="noopener noreferrer">구글 지도 ' + ext + '</a>' +
-        (s.naverMapUrl ? '<a class="school-link" href="' + esc(s.naverMapUrl) + '" target="_blank" rel="noopener noreferrer">네이버 지도 ' + ext + '</a>' : '') +
-      '</div>' +
-    '</article>';
+    '</details>';
   }
 
   function schoolCardsHtml(filter) {
@@ -744,36 +752,34 @@
         '<div class="lb-cheers-head">' +
           chapterLine('Chapter 09', 'Cheers for Seoyul') +
           '<h2 class="display lb-title" id="cheersTitle"><span>To. 서율</span></h2>' +
-          '<p class="lb-lead">할머니·할아버지, 가족의 응원을 한 마디씩 남겨 주세요. 서율이에게 바로 전해집니다.</p>' +
+          '<p class="lb-lead">가족의 응원을 남겨 주세요. 서율이에게 바로 전해져요.</p>' +
         '</div>' +
         '<div class="cheers-layout">' +
           '<form class="cheers-form" id="cheersForm" novalidate>' +
-            '<h3 class="cheers-form-title">응원 한 마디 남기기</h3>' +
+            '<h3 class="sr-only">응원 한 마디 남기기</h3>' +
             '<div class="cheer-pair">' +
               '<div class="cheer-field">' +
-                '<label for="cheerName">이름</label>' +
-                '<input id="cheerName" name="author_name" type="text" maxlength="20" autocomplete="name" placeholder="예: 할머니" required>' +
+                '<input id="cheerName" name="author_name" type="text" maxlength="20" autocomplete="name" placeholder="이름 (예: 할머니)" aria-label="이름" required>' +
               '</div>' +
               '<div class="cheer-field">' +
-                '<label for="cheerRelation">관계</label>' +
-                '<input id="cheerRelation" name="relation" type="text" maxlength="20" placeholder="예: 엄마/이모" required>' +
+                '<input id="cheerRelation" name="relation" type="text" maxlength="20" placeholder="관계 (예: 엄마/이모)" aria-label="관계" required>' +
               '</div>' +
             '</div>' +
             '<fieldset class="cheer-field cheer-stickers">' +
-              '<legend>스티커</legend>' +
+              '<legend class="sr-only">스티커</legend>' +
               '<div class="sticker-row">' + stickerRowHtml('cheerSticker', '💛') + '</div>' +
             '</fieldset>' +
-            '<div class="cheer-field">' +
-              '<label for="cheerMessage">응원 메시지</label>' +
-              '<textarea id="cheerMessage" name="message" rows="3" maxlength="300" placeholder="서율아, 늘 응원해!" required></textarea>' +
+            '<div class="cheer-field cheer-message-field">' +
+              '<textarea id="cheerMessage" name="message" rows="2" maxlength="300" placeholder="서율아, 늘 응원해!" aria-label="응원 메시지" required></textarea>' +
               '<p class="cheer-counter"><span id="cheerCounter">0</span> / 300</p>' +
             '</div>' +
-            '<div class="cheer-field">' +
-              '<label for="cheerPin">수정용 비밀번호 (4자리 이상)</label>' +
-              '<input id="cheerPin" name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="예: 1234" required>' +
-            '</div>' +
             '<p class="cheers-error" id="cheersFormError" role="alert"></p>' +
-            '<button class="btn btn-primary cheers-submit" id="cheersSubmit" type="submit">응원 남기기</button>' +
+            '<div class="cheers-submit-row">' +
+              '<div class="cheer-field cheer-pin-field">' +
+                '<input id="cheerPin" name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="비밀번호 4자리+" aria-label="수정용 비밀번호 (4자리 이상)" required>' +
+              '</div>' +
+              '<button class="btn btn-primary cheers-submit" id="cheersSubmit" type="submit">응원 남기기</button>' +
+            '</div>' +
           '</form>' +
           '<div class="cheers-list-wrap">' +
             '<div class="cheers-list-top">' +
