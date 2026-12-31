@@ -112,8 +112,10 @@
     resCat: 'all',
     codeQuery: '',
     codeResult: null,
-    loading: true
+    loading: true,
+    calc: null
   };
+  resetCalcState();
 
   /* =====================================================================
      유틸
@@ -349,9 +351,11 @@
      홈 화면 (역할별)
      ===================================================================== */
   function viewHome() {
-    if (state.role === 'edu') return viewHomeEdu();
-    if (state.role === 'sales') return viewHomeSales();
-    return viewHomeBranch();
+    var h;
+    if (state.role === 'edu') h = viewHomeEdu();
+    else if (state.role === 'sales') h = viewHomeSales();
+    else h = viewHomeBranch();
+    return calcCtaHtml() + h;
   }
 
   function branchRankingHtml() {
@@ -651,6 +655,7 @@
     var isReal = state.mode === 'real';
     var cats = isReal ? ['all', '인수기준', '분류표', '매뉴얼', '가이드', '공지'] : ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
     var h = pageHead('자료실', isReal ? '인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
+    h += calcCtaHtml();
     h += '<div class="search-box">' + ICONS.search +
       '<input id="res-search" type="search" placeholder="' + (isReal ? '제목 · 요약 · 태그 검색 (예: 인수기준, 분류표, 가이드)' : '제목 · 내용 · 태그 검색 (예: 신담보, 약관)') + '" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
     h += '<div class="pills">' + cats.map(function (c) {
@@ -776,6 +781,361 @@
   /* =====================================================================
      로그인 · 샘플 모드 · 실데이터 모드
      ===================================================================== */
+  /* =====================================================================
+     🧮 보험료 계산기 (뉴헤아림 3.10.10 · 2701 신담보 종별)
+     - 실데이터: Supabase premium_riders / premium_rates (로그인 4역할만, RLS)
+     - 샘플 모드: 화면 체험용 가짜 숫자만 (실제 요율·담보코드는 정적 파일에 없음)
+     ===================================================================== */
+  var CALC_DEFAULT_IDX = [0, 4, 6, 9, 12]; // 엑셀 기본 예시 O 행 (표시 순서 기준)
+
+  function resetCalcState() {
+    state.calc = {
+      loaded: false, loading: false, error: '',
+      model: null, sampleModel: null, inited: false,
+      gender: '여', age: 50, maturity: 90, payment: 20,
+      selected: {}, amounts: {}, showSun: false
+    };
+  }
+
+  function buildCalcModel(raw) {
+    var riders = (raw && raw.riders ? raw.riders : []).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    var byKey = {};
+    var sunCodes = {};
+    (raw && raw.rates ? raw.rates : []).forEach(function (r) {
+      var k = r.table_type + '|' + r.policy_type + '|' + r.kidi_code + '|' + r.gender + '|' + r.maturity + '|' + r.payment_term;
+      byKey[k] = r.rates_json || {};
+      if (r.table_type === 'P_SUN_BEFORE') sunCodes[r.kidi_code] = true;
+    });
+    return { riders: riders, byKey: byKey, sunCodes: sunCodes, sample: false };
+  }
+
+  function sampleCalcModel() {
+    if (state.calc.sampleModel) return state.calc.sampleModel;
+    var defs = [
+      { code: 'SMP-1', name: '샘플 담보 A · 한도 고정형', base: 10000000, max: 80, fixed: true },
+      { code: 'SMP-2', name: '샘플 담보 B · 가입금액형', base: 1000000, max: 80, fixed: false },
+      { code: 'SMP-3', name: '샘플 담보 C · 순통치 비교용', base: 20000000, max: 80, fixed: true },
+      { code: 'SMP-4', name: '샘플 담보 D · 고급형(60세까지)', base: 40000000, max: 60, fixed: false }
+    ];
+    var riders = defs.map(function (d, i) {
+      return { kidi_code: d.code, category: '샘플', rider_name: d.name, base_amount: d.base, max_age: d.max, fixed_amount: d.fixed, sort_order: i + 1 };
+    });
+    var byKey = {};
+    var sunCodes = {};
+    riders.forEach(function (r, idx) {
+      [1, 2].forEach(function (gender) {
+        [90, 100].forEach(function (mat) {
+          [20, 25, 30].forEach(function (pay) {
+            var maxAge = Math.min(r.max_age, mat - pay);
+            if (maxAge < 20) return;
+            [1, 2].forEach(function (pt) {
+              var rates = {};
+              for (var a = 20; a <= maxAge; a++) {
+                rates[String(a)] = 1000 + idx * 730 + pt * 190 + (gender === 1 ? 55 : 0) + a * 11 + (mat - 90) * 30 + (pay - 20) * 4;
+              }
+              byKey['P_' + pt + '|' + pt + '|' + r.kidi_code + '|' + gender + '|' + mat + '|' + pay] = rates;
+            });
+          });
+        });
+      });
+      if (idx === 2) {
+        sunCodes[r.kidi_code] = true;
+        [1, 2].forEach(function (gender) {
+          [90, 100].forEach(function (mat) {
+            [20, 25, 30].forEach(function (pay) {
+              var maxAge = Math.min(r.max_age, mat - pay);
+              if (maxAge < 20) return;
+              [1, 2].forEach(function (pt) {
+                var rates = {};
+                for (var a = 20; a <= maxAge; a++) {
+                  rates[String(a)] = 1400 + pt * 210 + (gender === 1 ? 55 : 0) + a * 13 + (mat - 90) * 30 + (pay - 20) * 4;
+                }
+                byKey['P_SUN_BEFORE|' + pt + '|' + r.kidi_code + '|' + gender + '|' + mat + '|' + pay] = rates;
+              });
+            });
+          });
+        });
+      }
+    });
+    state.calc.sampleModel = { riders: riders, byKey: byKey, sunCodes: sunCodes, sample: true };
+    return state.calc.sampleModel;
+  }
+
+  function initCalcSelection(model) {
+    var c = state.calc;
+    if (c.inited) return;
+    c.selected = {};
+    c.amounts = {};
+    (model.riders || []).forEach(function (r, i) {
+      c.amounts[r.kidi_code] = r.base_amount / 10000;
+      if (CALC_DEFAULT_IDX.indexOf(i) > -1) c.selected[r.kidi_code] = true;
+    });
+    c.inited = true;
+  }
+
+  function calcRate(model, tableType, policyType, code, genderNum, maturity, payment, age) {
+    var m = model.byKey[tableType + '|' + policyType + '|' + code + '|' + genderNum + '|' + maturity + '|' + payment];
+    if (!m) return 0;
+    var v = m[String(age)];
+    return v ? Number(v) : 0;
+  }
+
+  function calcPremium(rate, amountManwon, baseAmount) {
+    if (!rate) return null;
+    var amt = Number(amountManwon);
+    if (!isFinite(amt)) return null;
+    if (amt <= 0) return 0;
+    return Math.round(rate * amt * 10000 / baseAmount);
+  }
+
+  function calcContext() {
+    var model = state.mode === 'real' ? state.calc.model : sampleCalcModel();
+    var c = state.calc;
+    var genderNum = c.gender === '남' ? 1 : 2;
+    var age = Number(c.age), maturity = c.maturity, payment = c.payment;
+    var ageOk = isFinite(age) && age >= 20 && age <= 80 && Math.floor(age) === age;
+    var comboOk = ageOk && (age + payment <= maturity);
+    var condMsg = '';
+    if (!ageOk) condMsg = '나이는 20~80세 정수로 입력';
+    else if (age + payment > maturity) condMsg = maturity + '세만기 ' + payment + '년납은 ' + (maturity - payment) + '세까지 가입';
+    var rows = [];
+    var t1 = 0, t2 = 0, selCount = 0, missCount = 0;
+    (model.riders || []).forEach(function (r, idx) {
+      var fixed = !!r.fixed_amount;
+      var amt = fixed ? (r.base_amount / 10000) : c.amounts[r.kidi_code];
+      if (amt === undefined || amt === null || amt === '') amt = r.base_amount / 10000;
+      var amtNum = Number(amt);
+      var r1 = comboOk ? calcRate(model, 'P_1', 1, r.kidi_code, genderNum, maturity, payment, age) : 0;
+      var r2 = comboOk ? calcRate(model, 'P_2', 2, r.kidi_code, genderNum, maturity, payment, age) : 0;
+      var p1 = calcPremium(r1, amtNum, r.base_amount);
+      var p2 = calcPremium(r2, amtNum, r.base_amount);
+      var note = '';
+      if (p1 === null) note = age > r.max_age ? r.max_age + '세까지 가입' : '만기·납기 조합 없음';
+      var sel = !!c.selected[r.kidi_code];
+      var row = {
+        rider: r, idx: idx, fixed: fixed, amount: amt, amountNum: amtNum,
+        p1: p1, p2: p2, diff: (p1 === null || p2 === null) ? null : p1 - p2,
+        note: note, selected: sel, available: p1 !== null
+      };
+      rows.push(row);
+      if (sel) {
+        selCount++;
+        if (p1 === null) missCount++;
+        else { t1 += p1; t2 += (p2 === null ? 0 : p2); }
+      }
+    });
+    var diff = t1 - t2;
+    var ratio = t1 === 0 ? 0 : diff / t1;
+    var msg = '';
+    if (!ageOk) msg = condMsg;
+    else if (!comboOk) msg = condMsg + ' — 조건을 바꿔 주세요.';
+    else if (selCount === 0) msg = '가입 칸에 O를 선택하세요.';
+    else if (missCount > 0) msg = '선택한 담보 중 ' + missCount + '건은 현재 조건으로 가입할 수 없어 합계에서 빠졌습니다. 비고를 확인하세요.';
+    var sunRows = [];
+    (model.riders || []).forEach(function (r) {
+      if (!model.sunCodes[r.kidi_code]) return;
+      var amtBase = r.base_amount / 10000;
+      function prem(tableType, pt) {
+        var rr = comboOk ? calcRate(model, tableType, pt, r.kidi_code, genderNum, maturity, payment, age) : 0;
+        return calcPremium(rr, amtBase, r.base_amount);
+      }
+      function pair(b, a) {
+        return { before: b, after: a, diff: (b === null || a === null) ? null : a - b, rate: (b === null || a === null || !b) ? null : a / b - 1 };
+      }
+      sunRows.push({ rider: r, one: pair(prem('P_SUN_BEFORE', 1), prem('P_1', 1)), two: pair(prem('P_SUN_BEFORE', 2), prem('P_2', 2)) });
+    });
+    return {
+      model: model, ok: ageOk && comboOk, ageOk: ageOk, comboOk: comboOk, condMsg: condMsg,
+      genderNum: genderNum, age: age, maturity: maturity, payment: payment,
+      rows: rows, t1: t1, t2: t2, diff: diff, ratio: ratio, selCount: selCount, missCount: missCount, msg: msg, sunRows: sunRows
+    };
+  }
+
+  function calcWon(v) { return v === null || v === undefined ? '–' : Number(v).toLocaleString('ko-KR') + '원'; }
+  function calcRatePct(v) { return v === null || v === undefined ? '–' : (v > 0 ? '+' : '') + (v * 100).toFixed(2) + '%'; }
+  function calcSelCountText(ctx) { return ctx.rows.length + '개 담보 · 선택 ' + ctx.selCount + '건'; }
+
+  function calcCtaHtml() {
+    return '<button type="button" class="calc-cta" data-action="goto-tab" data-tab="calc">' +
+      '<span class="calc-cta-ico" aria-hidden="true">🧮</span>' +
+      '<span class="calc-cta-txt"><b>보험료 계산기</b><small>뉴헤아림 3.10.10 · 1종 vs 2종 · 순통치 변경 비교</small></span>' +
+      '<span class="calc-cta-go">열기 ›</span>' +
+    '</button>';
+  }
+
+  function calcSumHtml(ctx) {
+    var ratioTxt = ctx.t1 === 0 ? '0.00%' : (ctx.ratio * 100).toFixed(2) + '%';
+    return '<div class="calc-sum-grid">' +
+      '<div class="calc-sum-col one"><span>1종 · 납입면제형</span><b id="calc-t1">' + calcWon(ctx.t1) + '</b></div>' +
+      '<div class="calc-sum-col two"><span>2종 · 납입면제 미부가형</span><b id="calc-t2">' + calcWon(ctx.t2) + '</b></div>' +
+    '</div>' +
+    '<div class="calc-diff-row"><span>차액 (1종 − 2종)</span><b id="calc-diff">' + calcWon(ctx.diff) + '</b><em id="calc-ratio">1종 대비 ' + ratioTxt + '</em></div>' +
+    '<div class="calc-msg" id="calc-msg">' + (ctx.msg ? esc(ctx.msg) : '') + '</div>';
+  }
+
+  function sunRowHtml(label, cls, p) {
+    var diffCls = p.diff == null ? 'na' : (p.diff < 0 ? 'down' : 'up');
+    return '<div class="sun-row">' +
+      '<span class="sun-kind ' + cls + '">' + label + '</span>' +
+      '<span class="sun-flow"><b>' + calcWon(p.before) + '</b><i aria-hidden="true">→</i><b>' + calcWon(p.after) + '</b></span>' +
+      '<span class="sun-delta ' + diffCls + '"><b>' + calcWon(p.diff) + '</b><small>' + calcRatePct(p.rate) + '</small></span>' +
+    '</div>';
+  }
+
+  function calcSunHtml(ctx) {
+    if (!ctx.sunRows.length) return '<div class="empty" style="border:0;">순통치 변경 비교 대상 담보가 없습니다.</div>';
+    var c = state.calc;
+    var h = '<div class="calc-sun-head"><b>순환계통합치료비(순통치) 변경 전 / 후</b><span>' + esc(c.gender + ' · ' + ctx.age + '세 · ' + ctx.maturity + '세만기 · ' + ctx.payment + '년납') + '</span></div>' +
+      '<div class="sun-legend"><span>변경 전 → 변경 후</span><span>차액 · 변동률</span></div>';
+    ctx.sunRows.forEach(function (s) {
+      var limitMan = Math.round(s.rider.base_amount / 10000);
+      var limitTxt = limitMan >= 10000 ? (limitMan / 10000) + '억원' : limitMan.toLocaleString('ko-KR') + '만원';
+      h += '<div class="sun-card">' +
+        '<div class="sun-limit"><b>' + esc(limitTxt) + '</b><small>' + esc(s.rider.rider_name) + '</small></div>' +
+        sunRowHtml('1종', 'one', s.one) +
+        sunRowHtml('2종', 'two', s.two) +
+      '</div>';
+    });
+    return h;
+  }
+
+  function calcRiderCardHtml(row) {
+    var r = row.rider;
+    var rid = row.idx;
+    var cls = 'calc-rider card' + (row.selected ? ' is-on' : '') + (row.available ? '' : ' is-off');
+    return '<div class="' + cls + '" id="calc-rider-' + rid + '">' +
+      '<div class="calc-rider-top">' +
+        '<input type="checkbox" class="calc-chk" id="calc-chk-' + rid + '" data-action="calc-toggle-rider" data-code="' + esc(r.kidi_code) + '"' + (row.selected ? ' checked' : '') + ' aria-label="' + esc(r.rider_name) + ' 가입 선택">' +
+        '<label class="calc-rider-name" for="calc-chk-' + rid + '"><span class="calc-cat">' + esc(r.category) + '</span>' + esc(r.rider_name) + '</label>' +
+      '</div>' +
+      '<div class="calc-rider-mid">' +
+        '<span class="calc-amt-lbl">가입금액</span>' +
+        '<input class="calc-amt" id="calc-amt-' + rid + '" data-code="' + esc(r.kidi_code) + '" type="number" inputmode="numeric" min="1" step="100" value="' + esc(row.amount) + '"' + (row.fixed ? ' disabled' : '') + ' aria-label="가입금액 (만원)">' +
+        '<span class="calc-amt-unit">만원</span>' +
+        (row.fixed ? '<span class="calc-fixed">한도 고정</span>' : '') +
+      '</div>' +
+      '<div class="calc-rider-vals">' +
+        '<div class="calc-val-cell"><span>1종</span><b class="' + (row.p1 === null ? 'na' : 'one') + '" id="calc-r1-' + rid + '">' + calcWon(row.p1) + '</b></div>' +
+        '<div class="calc-val-cell"><span>2종</span><b class="' + (row.p2 === null ? 'na' : 'two') + '" id="calc-r2-' + rid + '">' + calcWon(row.p2) + '</b></div>' +
+        '<div class="calc-val-cell"><span>차액</span><b class="' + (row.diff === null ? 'na' : 'diff') + '" id="calc-rd-' + rid + '">' + calcWon(row.diff) + '</b></div>' +
+      '</div>' +
+      '<div class="calc-rider-note" id="calc-note-' + rid + '">' + (row.note ? esc(row.note) : '') + '</div>' +
+    '</div>';
+  }
+
+  function viewCalc() {
+    var isReal = state.mode === 'real';
+    var head = pageHead('🧮 보험료 계산기', isReal ? '뉴헤아림 3.10.10 · 2701 신담보 · Supabase 실데이터 요율' : '샘플(가짜 숫자) 화면 체험 — 실제 요율 아님');
+    if (isReal) {
+      if (state.calc.error) {
+        return head + '<div class="card calc-error"><b>요율을 불러오지 못했습니다.</b><span>' + esc(state.calc.error) + '</span><button type="button" class="shortcut-btn" data-action="calc-retry">다시 시도</button></div>';
+      }
+      if (state.calc.loading || !state.calc.loaded || !state.calc.model) {
+        return head + '<div class="empty" style="margin-top:20px;">보험료 요율을 불러오는 중…</div>';
+      }
+    } else {
+      sampleCalcModel();
+      initCalcSelection(state.calc.sampleModel);
+    }
+    var ctx = calcContext();
+    var c = state.calc;
+    var h = head;
+    if (!isReal) {
+      h += '<div class="calc-sample-warn"><div><b>샘플(가짜 숫자)입니다.</b><span>실제 요율·담보코드는 로그인 후 Supabase에서만 조회됩니다.</span></div><button type="button" class="mini-link" data-action="exit-sample">실제 로그인 →</button></div>';
+    }
+    var ageOpts = '';
+    for (var a = 20; a <= 80; a++) ageOpts += '<option value="' + a + '"' + (Number(c.age) === a ? ' selected' : '') + '>' + a + '세</option>';
+    h += '<div class="card calc-cond">' +
+      '<div class="calc-cond-grid">' +
+        '<div class="calc-field"><span class="field-label">성별</span><div class="calc-seg">' +
+          ['남', '여'].map(function (g) { return '<button type="button" class="calc-seg-btn' + (c.gender === g ? ' active' : '') + '" data-action="calc-set-gender" data-value="' + g + '" aria-pressed="' + (c.gender === g) + '">' + g + '</button>'; }).join('') +
+        '</div></div>' +
+        '<div class="calc-field"><span class="field-label">보험나이 (20~80세)</span><select class="field-select" id="calc-age" aria-label="보험나이">' + ageOpts + '</select></div>' +
+        '<div class="calc-field"><span class="field-label">만기</span><div class="calc-seg">' +
+          [90, 100].map(function (m) { return '<button type="button" class="calc-seg-btn' + (c.maturity === m ? ' active' : '') + '" data-action="calc-set-maturity" data-value="' + m + '" aria-pressed="' + (c.maturity === m) + '">' + m + '세</button>'; }).join('') +
+        '</div></div>' +
+        '<div class="calc-field"><span class="field-label">납기</span><div class="calc-seg">' +
+          [20, 25, 30].map(function (p) { return '<button type="button" class="calc-seg-btn' + (c.payment === p ? ' active' : '') + '" data-action="calc-set-payment" data-value="' + p + '" aria-pressed="' + (c.payment === p) + '">' + p + '년</button>'; }).join('') +
+        '</div></div>' +
+      '</div>' +
+      '<div class="calc-condmsg ' + (ctx.ok ? 'ok' : 'warn') + '" id="calc-condmsg">' + (ctx.ok ? '✓ 가입 가능한 조합 · 고지구분 3.10.10 고정' : esc(ctx.condMsg)) + '</div>' +
+    '</div>';
+    h += '<div class="calc-sum card" id="calc-sum">' + calcSumHtml(ctx) + '</div>';
+    h += '<button type="button" class="calc-sun-toggle' + (c.showSun ? ' on' : '') + '" data-action="calc-toggle-sun" aria-expanded="' + (!!c.showSun) + '">순통치 변경 전/후 비교 <span>' + (c.showSun ? '접기 ▴' : '펼치기 ▾') + '</span></button>';
+    h += '<div class="calc-sun card' + (c.showSun ? '' : ' hidden') + '" id="calc-sun">' + calcSunHtml(ctx) + '</div>';
+    h += '<section class="section">' +
+      '<div class="section-head"><h2 class="section-title">담보별 월 보험료</h2><span class="section-sub" id="calc-sel-count">' + esc(calcSelCountText(ctx)) + '</span></div>' +
+      '<div class="calc-riders" id="calc-riders">' + ctx.rows.map(calcRiderCardHtml).join('') + '</div>' +
+    '</section>';
+    h += '<div class="calc-foot card">' +
+      '<p><b>계산 기준</b> 보험료 = P테이블 18번째 값(월납영업P) × 가입금액 ÷ 기준가입금액, 담보별 원 단위 반올림.</p>' +
+      '<p>반올림 방식은 제공 자료에 없어 가정한 값이라 전산 보험료와 1원 단위 차이가 날 수 있습니다. 주계약·기존 담보 보험료와 담보별 가입한도·동시가입 제한은 반영되지 않았습니다.</p>' +
+      '<p>1종 = 납입면제형 · 2종 = 납입면제 미부가형 · 고지구분 3.10.10 고정 · ' + (isReal ? '요율 출처: Supabase(로그인 4역할 RLS)' : '샘플 모드: 가짜 숫자') + '</p>' +
+    '</div>';
+    return h;
+  }
+
+  function updateCalcLive() {
+    if (state.tab !== 'calc') return;
+    var ctx = calcContext();
+    var sumEl = document.getElementById('calc-sum');
+    if (sumEl) sumEl.innerHTML = calcSumHtml(ctx);
+    var sunEl = document.getElementById('calc-sun');
+    if (sunEl) sunEl.innerHTML = calcSunHtml(ctx);
+    var condEl = document.getElementById('calc-condmsg');
+    if (condEl) {
+      condEl.className = 'calc-condmsg ' + (ctx.ok ? 'ok' : 'warn');
+      condEl.textContent = ctx.ok ? '✓ 가입 가능한 조합 · 고지구분 3.10.10 고정' : ctx.condMsg;
+    }
+    ctx.rows.forEach(function (row) {
+      var e1 = document.getElementById('calc-r1-' + row.idx), e2 = document.getElementById('calc-r2-' + row.idx), e3 = document.getElementById('calc-rd-' + row.idx), e4 = document.getElementById('calc-note-' + row.idx);
+      if (e1) { e1.textContent = calcWon(row.p1); e1.className = row.p1 === null ? 'na' : 'one'; }
+      if (e2) { e2.textContent = calcWon(row.p2); e2.className = row.p2 === null ? 'na' : 'two'; }
+      if (e3) { e3.textContent = calcWon(row.diff); e3.className = row.diff === null ? 'na' : 'diff'; }
+      if (e4) e4.textContent = row.note;
+      var card = document.getElementById('calc-rider-' + row.idx);
+      if (card) card.classList.toggle('is-off', !row.available);
+    });
+    var sc = document.getElementById('calc-sel-count');
+    if (sc) sc.textContent = calcSelCountText(ctx);
+  }
+
+  function ensureCalcLoaded() {
+    if (state.mode !== 'real' || !state.calc) return;
+    if (state.calc.loaded || state.calc.loading) return;
+    state.calc.loading = true;
+    state.calc.error = '';
+    REAL.fetchPremiumCalc().then(function (raw) {
+      var model = buildCalcModel(raw);
+      state.calc.model = model;
+      state.calc.inited = false;
+      initCalcSelection(model);
+      state.calc.loaded = true;
+      state.calc.loading = false;
+      if (state.mode === 'real' && state.tab === 'calc') renderMain();
+    }).catch(function (err) {
+      state.calc.loading = false;
+      state.calc.error = (err && err.message) ? err.message : String(err);
+      if (state.mode === 'real' && state.tab === 'calc') renderMain();
+    });
+  }
+
+  function calcSet(key, val) {
+    if (!state.calc) return;
+    state.calc[key] = val;
+    rerenderKeepScroll();
+  }
+  function calcToggleRider(code, checked) {
+    if (!state.calc || !code) return;
+    state.calc.selected[code] = !!checked;
+    rerenderKeepScroll();
+  }
+  function calcToggleSun() {
+    if (!state.calc) return;
+    state.calc.showSun = !state.calc.showSun;
+    rerenderKeepScroll();
+  }
+
   function authErrMsg(err) {
     var m = (err && err.message) || String(err || '');
     if (/invalid login credentials/i.test(m)) return '이메일 또는 비밀번호가 올바르지 않습니다.';
@@ -898,6 +1258,7 @@
       state.resQuery = ''; state.resCat = 'all';
       state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
       state.codeQuery = ''; state.codeResult = null;
+      resetCalcState();
       render();
       window.scrollTo(0, 0);
     });
@@ -918,6 +1279,7 @@
     state.loading = false;
     state.authError = '';
     state.codeResult = null;
+    resetCalcState();
   }
 
   function doLogout() {
@@ -934,6 +1296,7 @@
     state.authError = '';
     state.loading = true;
     state.tab = 'home';
+    resetCalcState();
     state.visits = loadVisits();
     var saved = null;
     try { saved = localStorage.getItem(ROLE_KEY); } catch (e) { /* 무시 */ }
@@ -1076,6 +1439,7 @@
     var name = p.display_name || p.manager_name || '';
     var meta = (ROLE_META[state.role] || ROLE_META.branch);
     var h = scopeCardHtml({ scope: roleLabel + (p.regionName ? ' · ' + p.regionName : ''), desc: REAL_ROLE_DESC[p.role] || meta.desc }, name + '님, 안녕하세요');
+    h += calcCtaHtml();
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
     if (latest) {
       var rateTxt = latest.deltaRate != null ? (latest.deltaRate > 0 ? '▲ ' : latest.deltaRate < 0 ? '▼ ' : '') + Math.abs(latest.deltaRate * 100).toFixed(2) + '%' : deltaLabel(latest.delta);
@@ -1277,6 +1641,7 @@
         case 'visit': rhtml = viewVisit(); break;
         case 'resources': rhtml = viewResources(); break;
         case 'disease': rhtml = viewDisease(); break;
+        case 'calc': ensureCalcLoaded(); rhtml = viewCalc(); break;
         default: rhtml = viewRealHome();
       }
       main.innerHTML = rhtml + footerHtmlReal();
@@ -1297,6 +1662,7 @@
       case 'visit': html = viewVisit(); break;
       case 'resources': html = viewResources(); break;
       case 'disease': html = viewDisease(); break;
+      case 'calc': html = viewCalc(); break;
       default: html = viewHome();
     }
     main.innerHTML = html + footerHtml();
@@ -1492,6 +1858,7 @@
   function gotoTab(tab) {
     if (!tab || state.tab === tab) return;
     state.tab = tab;
+    if (tab === 'calc' && state.mode === 'real') ensureCalcLoaded();
     renderNav();
     renderMain(true);
   }
@@ -1600,6 +1967,12 @@
       case 'close-modal': closeModal(); break;
       case 'log-visit': logVisit(el.getAttribute('data-type')); break;
       case 'delete-visit': deleteVisit(el.getAttribute('data-id')); break;
+      case 'calc-set-gender': calcSet('gender', el.getAttribute('data-value')); break;
+      case 'calc-set-maturity': calcSet('maturity', Number(el.getAttribute('data-value'))); break;
+      case 'calc-set-payment': calcSet('payment', Number(el.getAttribute('data-value'))); break;
+      case 'calc-toggle-rider': calcToggleRider(el.getAttribute('data-code'), el.checked); break;
+      case 'calc-toggle-sun': calcToggleSun(); break;
+      case 'calc-retry': state.calc.error = ''; state.calc.loaded = false; ensureCalcLoaded(); renderMain(); break;
       default: break;
     }
   });
@@ -1613,6 +1986,19 @@
     } else if (t.id === 'code-search') {
       state.codeQuery = t.value;
       scheduleCodeSearch();
+    } else if (t.id.indexOf('calc-amt-') === 0) {
+      var code = t.getAttribute('data-code');
+      if (code && state.calc) {
+        state.calc.amounts[code] = t.value;
+        updateCalcLive();
+      }
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.id === 'calc-age' && state.calc) {
+      calcSet('age', Number(t.value));
     }
   });
 

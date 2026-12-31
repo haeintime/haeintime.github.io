@@ -773,6 +773,19 @@ window.GA_SUPABASE = {
   function deleteVisit(id) {
     return sb().from('visit_logs').delete().eq('id', id).then(function (r) { return unwrap(r, 'visit_logs.delete'); });
   }
+  // 보험료계산기 요율 — 로그인(4역할)만 RLS 로 조회 가능. 비로그인은 401.
+  function fetchPremiumCalc() {
+    var c = sb();
+    return Promise.all([
+      c.from('premium_riders').select('kidi_code, category, rider_name, base_amount, max_age, fixed_amount, sort_order').order('sort_order', { ascending: true }),
+      c.from('premium_rates').select('table_type, policy_type, kidi_code, gender, maturity, payment_term, rates_json')
+    ]).then(function (res) {
+      return {
+        riders: unwrap(res[0], 'premium_riders') || [],
+        rates: unwrap(res[1], 'premium_rates') || []
+      };
+    });
+  }
 
   window.GA_REAL = {
     getSession: getSession,
@@ -785,6 +798,7 @@ window.GA_SUPABASE = {
     fetchVisitLogs: fetchVisitLogs,
     mapVisits: mapVisits,
     insertVisit: insertVisit,
-    deleteVisit: deleteVisit
+    deleteVisit: deleteVisit,
+    fetchPremiumCalc: fetchPremiumCalc
   };
 })();
