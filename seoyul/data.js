@@ -8,6 +8,8 @@
    · 베이커리 탐방   → SEOYUL.bakery.items
    · 대학·유학 탐색  → SEOYUL.schools.items
    · 대회·자격증     → SEOYUL.challenge.items
+   · 자격증 로드맵   → SEOYUL.challenge.certificates
+   · 대회·수상       → SEOYUL.challenge.competitions
    · 성장 기록       → SEOYUL.growth.timeline / months
    * 아직 실제 기록이 없는 곳은 비워 두었습니다. 지어낸 내용은 넣지 마세요.
    ========================================================= */
@@ -203,6 +205,8 @@ window.SEOYUL = {
       { label: "실습 연결", desc: "직접 해보고 싶은 한 가지" }
     ],
     /* 예시: { title: "제과제빵 과학", author: "…", period: "2026.12", summary: "…", thought: "…", practice: "…" } */
+    homeLabel: "나의 책장",
+    emptySlots: ["첫 번째 책을 기다리며", "다음 책 자리", "다음 책 자리"],
     items: []
   },
 
@@ -222,6 +226,8 @@ window.SEOYUL = {
       { label: "나의 발견", desc: "좋았던 이유 · 새롭게 배운 점 · 실습에 적용할 아이디어" }
     ],
     /* 예시: { name: "…", date: "2026-12-20", menu: "…", taste: "…", brand: "…", found: "…" } */
+    homeLabel: "탐방 노트",
+    emptySlots: ["첫 탐방 노트를 기다리며", "다음 탐방 자리", "다음 탐방 자리"],
     items: []
   },
 
@@ -241,6 +247,8 @@ window.SEOYUL = {
       { label: "나의 판단", desc: "관심을 가진 이유 · 장점과 고민 · 다음에 알아볼 질문" }
     ],
     /* 예시: { name: "…", country: "국내/해외", program: "…", notes: "…", judgment: "…", checked: "2026-12-20" } */
+    homeLabel: "비교 자리",
+    emptySlots: ["첫 번째 비교 자리", "다음 비교 자리"],
     items: []
   },
 
@@ -260,7 +268,27 @@ window.SEOYUL = {
       { label: "돌아보기", desc: "배운 점 · 아쉬운 점 · 다음 목표" }
     ],
     /* 예시: { name: "…", organizer: "…", date: "2026-12-20", prep: "…", result: "…", review: "…" } */
-    items: []
+    items: [],
+
+    /* ── 자격증 로드맵 (정직한 현재 상태만 기록) ──
+       status: "필기 준비 중" | "예정" | "필기 합격" | "취득 완료"
+       취득 후에는 acquired(취득일) · licenseNo(자격번호)를 채워 넣습니다. */
+    homeTitle: "자격증 &amp; 도전",
+    certificatesTitle: "자격증 로드맵",
+    certificatesLead: "겨울방학 한식조리기능사 필기부터. 앞으로 딸 자격증의 자리를 미리 만들어 두고, 준비 과정과 결과를 차곡차곡 기록합니다.",
+    certificates: [
+      { name: "한식조리기능사", status: "필기 준비 중", when: "겨울방학 필기 준비", memo: "필기 합격 후 실기 도전 예정" },
+      { name: "제과기능사", status: "예정", when: "추후 기록", memo: "파티셰를 향한 핵심 자격증" },
+      { name: "제빵기능사", status: "예정", when: "추후 기록", memo: "파티셰를 향한 핵심 자격증" },
+      { name: "양식조리기능사", status: "예정", when: "추후 기록", memo: "앞으로 채워 갈 자격증 자리" }
+    ],
+
+    /* ── 대회·수상 기록 (참가·수상 이력이 생기면 한 줄씩 추가) ── */
+    competitionsTitle: "대회·수상 기록",
+    competitionsEmptyTitle: "첫 대회·수상 기록을 기다리는 중",
+    competitionsEmptyDesc: "참가한 대회와 수상 이력을 실제 자료로 확인한 뒤 이곳에 기록합니다.",
+    /* 예시: { name: "…", organizer: "…", date: "2027-05-00", prep: "…", result: "…", review: "…" } */
+    competitions: []
   },
 
   /* ───────────── 10. 성장 기록 ───────────── */

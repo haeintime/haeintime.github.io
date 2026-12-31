@@ -122,6 +122,18 @@
     }).slice(0, n);
   }
 
+  function latestByKey(list, n, key) {
+    return (list || []).slice().sort(function (a, b) {
+      return String(b[key] || '').localeCompare(String(a[key] || ''));
+    }).slice(0, n);
+  }
+
+  function plainLead(lead) {
+    return Array.isArray(lead) ? lead.join(' ') : (lead || '');
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
   function moreLink(href, label) {
     return '<a class="more-link" href="' + href + '">' + label + ' <span class="arrow" aria-hidden="true">&rarr;</span></a>';
   }
@@ -301,27 +313,205 @@
     '</section>';
   }
 
-  function homeExplore() {
-    var h = D.home;
-    var ids = ['reading', 'bakery', 'schools', 'challenge'];
-    var rows = ids.map(function (id) {
-      var m = navMeta(id), p = D[id];
-      var lead = Array.isArray(p.lead) ? p.lead[0] : (p.lead || '');
-      return '<li><a class="lb-index-row" href="#' + id + '">' +
-        '<span class="lb-index-no" aria-hidden="true">' + CHAPTER[id] + '</span>' +
-        '<span class="lb-index-main"><span class="lb-index-ko">' + m.label + '</span><span class="lb-index-en">' + (m.en || '') + '</span></span>' +
-        '<span class="lb-index-desc">' + lead + '</span>' +
-        '<span class="lb-index-arrow" aria-hidden="true">&rarr;</span>' +
-      '</a></li>';
-    }).join('');
-    return '<section class="lb lb-explore" aria-labelledby="homeExploreTitle">' +
+  /* ───────────── 자격증 로드맵 (홈 · 대회·자격증 페이지 공용) ───────────── */
+  function certStatusClass(status) {
+    if (status === '취득 완료') return 'is-done';
+    if (status === '필기 합격') return 'is-passed';
+    if (String(status || '').indexOf('준비') !== -1) return 'is-prep';
+    return 'is-planned';
+  }
+
+  function certSummary(certs) {
+    var s = { prep: 0, passed: 0, planned: 0, done: 0 };
+    (certs || []).forEach(function (c) {
+      var k = certStatusClass(c.status);
+      if (k === 'is-done') s.done++;
+      else if (k === 'is-passed') s.passed++;
+      else if (k === 'is-prep') s.prep++;
+      else s.planned++;
+    });
+    return s;
+  }
+
+  function certSummaryBar(certs) {
+    var s = certSummary(certs);
+    var parts = [
+      { key: 'prep', label: '준비 중', n: s.prep },
+      { key: 'passed', label: '필기 합격', n: s.passed },
+      { key: 'planned', label: '예정', n: s.planned },
+      { key: 'done', label: '취득', n: s.done }
+    ].filter(function (p) { return p.key !== 'passed' || p.n > 0; });
+    return '<div class="cert-summary" role="group" aria-label="자격증 현황 요약">' +
+      '<span class="cert-summary-title">자격증 현황</span>' +
+      '<ul class="cert-summary-list">' +
+        parts.map(function (p) {
+          return '<li class="cert-summary-item is-' + p.key + '"><span class="cert-summary-label">' + p.label + '</span><span class="cert-summary-num">' + p.n + '</span></li>';
+        }).join('') +
+      '</ul>' +
+    '</div>';
+  }
+
+  function certCard(c, i) {
+    var st = certStatusClass(c.status);
+    var hasRecord = !!(c.acquired || c.licenseNo);
+    var rec = hasRecord ? [c.acquired, c.licenseNo].filter(Boolean).join(' · ') : '취득 후 기록';
+    return '<li class="cert-card ' + st + '">' +
+      '<div class="cert-card-top">' +
+        '<span class="cert-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+        '<span class="cert-status ' + st + '">' + (c.status || '예정') + '</span>' +
+      '</div>' +
+      '<h3 class="cert-name">' + c.name + '</h3>' +
+      (c.when ? '<p class="cert-when"><span class="cert-label">목표·시기</span><span class="cert-when-val">' + c.when + '</span></p>' : '') +
+      (c.memo ? '<p class="cert-memo">' + c.memo + '</p>' : '') +
+      '<p class="cert-record"><span class="cert-label">취득일 / 자격번호</span><span class="cert-record-slot' + (hasRecord ? '' : ' is-empty') + '">' + rec + '</span></p>' +
+    '</li>';
+  }
+
+  function certBoard(certs, variant) {
+    return '<ol class="cert-board cert-board--' + variant + '">' + (certs || []).map(certCard).join('') + '</ol>';
+  }
+
+  function homeCerts() {
+    var p = D.challenge;
+    var certs = p.certificates || [];
+    return '<section class="lb lb-certs" aria-labelledby="homeCertsTitle">' +
       '<div class="wrap">' +
-        chapterLine('Chapter 05 – 08', 'Explore') +
-        '<div class="lb-explore-head">' +
-          '<p class="lb-explore-eyebrow">' + h.explore.eyebrow + '</p>' +
-          '<h2 class="display lb-title" id="homeExploreTitle"><span>' + h.explore.title + '</span></h2>' +
+        '<div class="lb-certs-head">' +
+          '<div class="lb-certs-copy">' +
+            chapterLine('Chapter 08', 'Certificates &amp; Challenge') +
+            '<h2 class="display lb-title" id="homeCertsTitle"><span>' + p.homeTitle + '</span></h2>' +
+            '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
+          '</div>' +
+          certSummaryBar(certs) +
         '</div>' +
-        '<ul class="lb-index">' + rows + '</ul>' +
+        certBoard(certs, 'home') +
+        '<div class="lb-certs-foot">' + moreLink('#challenge', '대회·자격증 전체 보기') + '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ───────────── Chapter 05 · 독서 기록 (나의 책장) ───────────── */
+  function homeReading() {
+    var p = D.reading;
+    var items = latestByKey(p.items, 3, 'period');
+    var body;
+    if (items.length) {
+      body = '<ol class="shelf">' + items.map(function (it, i) {
+        return '<li class="shelf-slot is-filled">' +
+          '<span class="shelf-slot-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+          '<h3 class="shelf-book-title">' + (it.title || '책') + '</h3>' +
+          '<p class="shelf-book-meta">' + [it.author, it.period].filter(Boolean).join(' · ') + '</p>' +
+          (it.summary ? '<p class="shelf-book-note">' + it.summary + '</p>' : '') +
+        '</li>';
+      }).join('') + '</ol>';
+    } else {
+      body = '<ol class="shelf" aria-label="' + p.homeLabel + '">' + (p.emptySlots || []).map(function (s, i) {
+        return '<li class="shelf-slot">' +
+          '<span class="shelf-slot-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+          '<span class="shelf-slot-icon" aria-hidden="true">' + icon('book') + '</span>' +
+          '<span class="shelf-slot-label">' + s + '</span>' +
+        '</li>';
+      }).join('') + '</ol>';
+    }
+    return '<section class="lb lb-reading" aria-labelledby="homeReadingTitle">' +
+      '<div class="wrap">' +
+        '<div class="lb-split">' +
+          '<div class="lb-split-copy">' +
+            chapterLine('Chapter 05', 'Reading Notes') +
+            '<h2 class="display lb-title" id="homeReadingTitle">' + lines(p.title) + '</h2>' +
+            '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
+            moreLink('#reading', '독서 기록 전체 보기') +
+          '</div>' +
+          '<div class="lb-split-body">' +
+            '<p class="lb-mini-label">' + p.homeLabel + '</p>' +
+            body +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ───────────── Chapter 06 · 베이커리 탐방 (탐방 노트) ───────────── */
+  function homeBakery() {
+    var p = D.bakery;
+    var items = latestByDate(p.items, 3);
+    var body;
+    if (items.length) {
+      body = '<ol class="note-slots">' + items.map(function (it, i) {
+        return '<li class="note-slot is-filled">' +
+          '<div class="note-slot-top"><span class="note-slot-no" aria-hidden="true">' + pad2(i + 1) + '</span>' + (it.date ? '<span class="note-slot-date">' + it.date + '</span>' : '') + '</div>' +
+          '<h3 class="note-slot-title">' + (it.name || '탐방 기록') + '</h3>' +
+          (it.menu ? '<p class="note-slot-row"><strong>선택한 메뉴</strong> ' + it.menu + '</p>' : '') +
+          (it.taste || it.found ? '<p class="note-slot-note">' + (it.found || it.taste) + '</p>' : '') +
+        '</li>';
+      }).join('') + '</ol>';
+    } else {
+      var hint = (p.form && p.form[0] && p.form[0].desc) || '';
+      body = '<ol class="note-slots">' + (p.emptySlots || []).map(function (s, i) {
+        return '<li class="note-slot">' +
+          '<div class="note-slot-top"><span class="note-slot-no" aria-hidden="true">' + pad2(i + 1) + '</span><span class="note-slot-icon" aria-hidden="true">' + icon('pin') + '</span></div>' +
+          '<span class="note-slot-label">' + s + '</span>' +
+          (hint ? '<span class="note-slot-hint">' + hint + '</span>' : '') +
+        '</li>';
+      }).join('') + '</ol>';
+    }
+    return '<section class="lb lb-bakery" aria-labelledby="homeBakeryTitle">' +
+      '<div class="wrap">' +
+        '<div class="lb-wide-head">' +
+          chapterLine('Chapter 06', 'Bakery Tour') +
+          '<h2 class="display lb-title" id="homeBakeryTitle">' + lines(p.title) + '</h2>' +
+          '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
+        '</div>' +
+        '<p class="lb-mini-label">' + p.homeLabel + '</p>' +
+        body +
+        '<div class="lb-wide-foot">' + moreLink('#bakery', '베이커리 탐방 전체 보기') + '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ───────────── Chapter 07 · 대학·유학 탐색 (비교 자리) ───────────── */
+  function homeSchools() {
+    var p = D.schools;
+    var items = latestByKey(p.items, 2, 'checked');
+    var criteria = (p.form || []).map(function (f) { return f.label; });
+    var body;
+    if (items.length) {
+      body = '<div class="compare-grid">' + items.map(function (it, i) {
+        var rows = [
+          ['국내/해외', it.country], ['과정', it.program], ['알아본 내용', it.notes],
+          ['나의 판단', it.judgment], ['확인일', it.checked]
+        ].filter(function (r) { return r[1]; });
+        return '<article class="compare-slot is-filled">' +
+          '<div class="compare-slot-head"><span class="compare-no" aria-hidden="true">' + pad2(i + 1) + '</span><h3 class="compare-title">' + (it.name || '탐색 기록') + '</h3></div>' +
+          '<dl class="compare-rows">' + rows.map(function (r) {
+            return '<div class="compare-row"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>';
+          }).join('') + '</dl>' +
+        '</article>';
+      }).join('') + '</div>';
+    } else {
+      body = '<div class="compare-grid">' + (p.emptySlots || []).map(function (s, i) {
+        return '<article class="compare-slot">' +
+          '<div class="compare-slot-head"><span class="compare-no" aria-hidden="true">' + pad2(i + 1) + '</span><span class="compare-title">' + s + '</span></div>' +
+          '<ul class="compare-rows">' + criteria.map(function (c) {
+            return '<li class="compare-row"><span class="compare-key">' + c + '</span><span class="compare-blank" aria-hidden="true"></span></li>';
+          }).join('') + '</ul>' +
+        '</article>';
+      }).join('') + '</div>';
+    }
+    return '<section class="lb lb-schools" aria-labelledby="homeSchoolsTitle">' +
+      '<div class="wrap">' +
+        '<div class="lb-split">' +
+          '<div class="lb-split-copy">' +
+            chapterLine('Chapter 07', 'Career &amp; Schools') +
+            '<h2 class="display lb-title" id="homeSchoolsTitle">' + lines(p.title) + '</h2>' +
+            '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
+            moreLink('#schools', '대학·유학 탐색 전체 보기') +
+          '</div>' +
+          '<div class="lb-split-body">' +
+            '<p class="lb-mini-label">' + p.homeLabel + '</p>' +
+            body +
+          '</div>' +
+        '</div>' +
       '</div>' +
     '</section>';
   }
@@ -356,9 +546,12 @@
 
       homeAbout() +
       homeGrowth() +
+      homeCerts() +
       homeDream() +
       homeWorks() +
-      homeExplore() +
+      homeReading() +
+      homeBakery() +
+      homeSchools() +
     '</div>';
   }
 
@@ -549,6 +742,50 @@
     '</div>';
   }
 
+  /* ───────────── 9. 대회·자격증 (자격증 로드맵이 먼저, 그 밑에 대회·수상 기록) ───────────── */
+  function competitionSection() {
+    var p = D.challenge;
+    var items = p.competitions || [];
+    if (!items.length) return emptyState(p.competitionsEmptyTitle, p.competitionsEmptyDesc, 'medal');
+    var fields = RECORD_FIELDS.challenge;
+    return '<div class="work-grid">' + items.map(function (it) {
+      var rows = fields.slice(1).filter(function (f) { return it[f[0]]; });
+      return '<article class="work-card"><div class="work-body">' +
+        '<span class="badge">' + fields[0][1] + '</span>' +
+        '<h3 class="work-title">' + (it.name || '기록') + '</h3>' +
+        rows.map(function (f) { return '<p class="work-row"><strong>' + f[1] + '</strong> ' + it[f[0]] + '</p>'; }).join('') +
+      '</div></article>';
+    }).join('') + '</div>';
+  }
+
+  function renderChallenge() {
+    var p = D.challenge;
+    var certs = p.certificates || [];
+    return '<div class="page">' +
+      pageHero(p, 'medal', CHAPTER.challenge) +
+      '<section class="block cert-block">' +
+        '<div class="wrap">' +
+          '<div class="cert-head-row">' +
+            '<div class="section-head cert-head">' +
+              '<p class="eyebrow">Certificates</p>' +
+              '<h2 class="section-title">' + p.certificatesTitle + '</h2>' +
+              (p.certificatesLead ? '<p class="cert-intro">' + p.certificatesLead + '</p>' : '') +
+            '</div>' +
+            certSummaryBar(certs) +
+          '</div>' +
+          certBoard(certs, 'page') +
+        '</div>' +
+      '</section>' +
+      '<section class="block">' +
+        '<div class="wrap">' +
+          '<div class="section-head"><p class="eyebrow">Competitions &amp; Awards</p><h2 class="section-title">' + p.competitionsTitle + '</h2></div>' +
+          competitionSection() +
+        '</div>' +
+      '</section>' +
+      formSection(p.formTitle, p.form) +
+    '</div>';
+  }
+
   /* ───────────── 10. 성장 기록 ───────────── */
   function renderGrowth() {
     var p = D.growth;
@@ -603,7 +840,7 @@
     reading: function () { return renderRecordPage('reading', 'book'); },
     bakery: function () { return renderRecordPage('bakery', 'pin'); },
     schools: function () { return renderRecordPage('schools', 'cap'); },
-    challenge: function () { return renderRecordPage('challenge', 'medal'); },
+    challenge: renderChallenge,
     growth: renderGrowth
   };
 

@@ -727,8 +727,9 @@ a:focus-visible, button:focus-visible {
 
 /* =========================================================
    Home — one-scroll magazine lookbook sections
-   Chapter 01 About · Chapter 09 Growth · Chapter 02 Dream
-   Chapter 03·04 Works & Journal · Chapter 05–08 Explore
+   Chapter 01 About · Chapter 09 Growth · Chapter 08 Certs
+   Chapter 02 Dream · Chapter 03·04 Works & Journal
+   Chapter 05 Reading · Chapter 06 Bakery · Chapter 07 Schools
    ========================================================= */
 .tl-year-line { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .tl-year-line .tl-year { margin-bottom: 0; }
@@ -927,51 +928,222 @@ a:focus-visible, button:focus-visible {
 }
 .lb-flow-arrow { font-family: var(--serif-en); font-size: 1.1rem; color: var(--ink-3); opacity: .7; }
 
-/* Chapter 05–08 · Explore index */
-.lb-explore-head { margin-bottom: clamp(24px, 3.4vw, 40px); }
-.lb-explore-eyebrow {
-  margin: 0 0 12px; font-family: var(--sans); font-size: .68rem; font-weight: 500;
-  letter-spacing: .28em; text-transform: uppercase; color: var(--ink-3);
+/* ───────────── Lookbook: split & wide heads (Ch 05–08) ───────────── */
+.lb-split {
+  display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: clamp(32px, 5.5vw, 84px); align-items: start;
 }
-.lb-index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
-.lb-index li { border-bottom: 1px solid var(--rule); }
-.lb-index-row {
-  display: grid; grid-template-columns: 44px 230px minmax(0, 1fr) 30px;
-  align-items: center; column-gap: 20px; padding: 22px 6px; text-decoration: none;
-  transition: background .25s ease;
+.lb-split-copy .more-link { margin-top: 30px; }
+.lb-wide-head { max-width: 680px; margin-bottom: clamp(24px, 3.4vw, 38px); }
+.lb-wide-foot .more-link { margin-top: 30px; }
+
+/* Chapter 05 · Reading shelf */
+.shelf {
+  list-style: none; margin: 0; padding: 0 2px 16px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  border-bottom: 2px solid var(--ink);
 }
-.lb-index-row:hover, .lb-index-row:focus-visible { background: rgba(220, 233, 243, .28); }
-.lb-index-no {
-  font-family: var(--serif-en); font-style: italic; font-weight: 400;
-  font-size: 1.12rem; line-height: 1; color: var(--cherry);
+.shelf-slot {
+  position: relative; min-height: 216px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 16px 12px 18px; text-align: center;
+  border: 1px dashed var(--sky); background: rgba(220, 233, 243, .16);
 }
-.lb-index-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lb-index-ko {
-  font-family: var(--serif-ko); font-weight: 500; font-size: 1.28rem;
-  letter-spacing: -0.02em; color: var(--ink); line-height: 1.4;
+.shelf-slot.is-filled {
+  align-items: flex-start; justify-content: flex-start; text-align: left;
+  border-style: solid; border-color: var(--rule); background: #FFFFFF;
 }
-.lb-index-en {
-  font-family: var(--serif-en); font-style: italic; font-weight: 400;
-  font-size: 1rem; letter-spacing: .03em; color: var(--ink-3); line-height: 1.3;
+.shelf-slot-no {
+  align-self: flex-start; font-family: var(--serif-en); font-style: italic; font-weight: 400;
+  font-size: 1.28rem; line-height: 1; color: var(--ink-3);
 }
-.lb-index-desc { font-size: .9rem; line-height: 1.68; color: var(--ink-2); }
-.lb-index-arrow {
-  justify-self: end; font-family: var(--serif-en); font-size: 1.22rem; line-height: 1;
-  color: var(--ink); transition: transform .25s ease, color .25s ease;
+.shelf-slot.is-filled .shelf-slot-no { color: var(--cherry); }
+.shelf-slot-icon { display: inline-flex; color: var(--ink-3); opacity: .75; margin: auto 0; }
+.shelf-slot-icon .icon { width: 26px; height: 26px; stroke-width: 1.1; }
+.shelf-slot-label {
+  font-family: var(--serif-ko); font-weight: 500; font-size: .95rem;
+  line-height: 1.5; letter-spacing: -0.01em; color: var(--ink);
 }
-.lb-index-row:hover .lb-index-arrow, .lb-index-row:focus-visible .lb-index-arrow {
-  transform: translateX(5px); color: var(--cherry);
+.shelf-book-title {
+  margin: 18px 0 6px; font-family: var(--serif-ko); font-weight: 500;
+  font-size: 1.06rem; line-height: 1.45; letter-spacing: -0.02em; color: var(--ink);
+}
+.shelf-book-meta { margin: 0; font-size: .82rem; color: var(--ink-3); }
+.shelf-book-note {
+  margin: 8px 0 0; font-size: .86rem; line-height: 1.65; color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 
+/* Chapter 06 · Bakery note slots */
+.note-slots {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 22px);
+}
+.note-slot {
+  display: flex; flex-direction: column; min-height: 190px;
+  padding: 22px 24px 24px; border: 1px dashed var(--sky);
+  background: rgba(220, 233, 243, .16);
+}
+.note-slot.is-filled { border-style: solid; border-color: var(--rule); background: #FFFFFF; }
+.note-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.note-slot-no {
+  font-family: var(--serif-en); font-style: italic; font-weight: 400;
+  font-size: 1.44rem; line-height: 1; color: var(--ink-3);
+}
+.note-slot.is-filled .note-slot-no { color: var(--cherry); }
+.note-slot-icon { display: inline-flex; color: var(--ink-3); opacity: .8; }
+.note-slot-icon .icon { width: 20px; height: 20px; }
+.note-slot-label {
+  font-family: var(--serif-ko); font-weight: 500; font-size: 1.08rem;
+  line-height: 1.45; letter-spacing: -0.02em; color: var(--ink);
+}
+.note-slot-hint { margin-top: auto; padding-top: 14px; font-size: .84rem; line-height: 1.6; color: var(--ink-3); }
+.note-slot-date { font-family: var(--serif-en); font-style: italic; font-size: 1rem; color: var(--ink-3); }
+.note-slot-title {
+  margin: 0; font-family: var(--serif-ko); font-weight: 500; font-size: 1.14rem;
+  line-height: 1.45; letter-spacing: -0.02em; color: var(--ink);
+}
+.note-slot-row { margin: 8px 0 0; font-size: .88rem; line-height: 1.65; }
+.note-slot-row strong { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.note-slot-note {
+  margin: 8px 0 0; font-size: .86rem; line-height: 1.65; color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Chapter 07 · Schools compare slots */
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 22px); }
+.compare-slot {
+  display: flex; flex-direction: column; padding: 22px 24px 20px;
+  border: 1px dashed var(--sky); background: rgba(220, 233, 243, .16);
+}
+.compare-slot.is-filled { border-style: solid; border-color: var(--rule); background: #FFFFFF; }
+.compare-slot-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.compare-no {
+  font-family: var(--serif-en); font-style: italic; font-weight: 400;
+  font-size: 1.32rem; line-height: 1; color: var(--cherry); flex: 0 0 auto;
+}
+.compare-title {
+  margin: 0; font-family: var(--serif-ko); font-weight: 500; font-size: 1.04rem;
+  line-height: 1.45; letter-spacing: -0.02em; color: var(--ink);
+}
+.compare-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.compare-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid rgba(207, 220, 231, .6);
+}
+.compare-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.compare-key { font-family: var(--serif-ko); font-weight: 500; font-size: .92rem; color: var(--ink-2); white-space: nowrap; }
+.compare-blank { flex: 1; height: 1px; border-bottom: 1px dotted var(--sky); transform: translateY(-4px); }
+.compare-row dt { font-family: var(--serif-ko); font-weight: 600; font-size: .86rem; color: var(--ink); white-space: nowrap; flex: 0 0 auto; }
+.compare-row dd { margin: 0; font-size: .87rem; line-height: 1.6; color: var(--ink-2); text-align: right; }
+
+/* =========================================================
+   Chapter 08 — Certificates roadmap & Challenge
+   ========================================================= */
+.cert-head-row {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px 40px; flex-wrap: wrap; margin-bottom: clamp(24px, 3.2vw, 36px);
+}
+.cert-head { margin: 0; }
+.cert-intro { margin: 14px 0 0; max-width: 620px; font-size: 15px; line-height: 1.8; color: var(--ink-2); }
+
+.cert-summary {
+  display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 12px 22px; border: 1px solid var(--rule); background: var(--bg-alt);
+}
+.cert-summary-title {
+  font-family: var(--sans); font-size: .66rem; font-weight: 500;
+  letter-spacing: .24em; text-transform: uppercase; color: var(--ink-3);
+}
+.cert-summary-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; align-items: baseline; flex-wrap: wrap;
+}
+.cert-summary-item { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.cert-summary-item + .cert-summary-item::before { content: "·"; margin: 0 11px; color: var(--ink-3); }
+.cert-summary-label {
+  font-family: var(--serif-ko); font-weight: 500; font-size: .9rem;
+  letter-spacing: -0.01em; color: var(--ink-2);
+}
+.cert-summary-num {
+  font-family: var(--serif-en); font-style: italic; font-weight: 500;
+  font-size: 1.3rem; line-height: 1; color: var(--ink);
+}
+.cert-summary-item.is-prep .cert-summary-num { color: var(--cherry); }
+.cert-summary-item.is-planned .cert-summary-num { color: var(--ink-3); }
+
+.cert-board {
+  list-style: none; margin: 0; padding: 0;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule);
+}
+.cert-board .cert-card { display: flex; flex-direction: column; }
+.cert-board--page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cert-board--page .cert-card { padding: 30px 34px 32px; }
+.cert-board--page .cert-card:nth-child(even) { border-left: 1px solid var(--rule); }
+.cert-board--page .cert-card:nth-child(n+3) { border-top: 1px solid var(--rule); }
+.cert-board--home { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cert-board--home .cert-card { padding: 26px 24px 26px; }
+.cert-board--home .cert-card + .cert-card { border-left: 1px solid var(--rule); }
+
+.cert-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.cert-no {
+  font-family: var(--serif-en); font-style: italic; font-weight: 400;
+  font-size: 1.5rem; line-height: 1; color: var(--cherry);
+}
+.cert-board--home .cert-no { font-size: 1.36rem; }
+.cert-status {
+  font-family: var(--sans); font-size: .72rem; font-weight: 500; letter-spacing: .04em;
+  border-radius: 999px; padding: 3px 12px; line-height: 1.65; white-space: nowrap;
+  border: 1px solid var(--rule); color: var(--ink-2); background: transparent;
+}
+.cert-status.is-prep { color: var(--cherry); border-color: rgba(180, 83, 77, .5); background: rgba(180, 83, 77, .06); }
+.cert-status.is-planned { color: var(--ink-3); border-style: dashed; border-color: var(--sky); background: rgba(220, 233, 243, .22); }
+.cert-status.is-passed { color: var(--ink); border-color: var(--ink-2); background: var(--sky-soft); }
+.cert-status.is-done { color: var(--bg); border-color: var(--ink); background: var(--ink); }
+
+.cert-name {
+  margin: 0 0 12px; font-family: var(--serif-ko); font-weight: 600;
+  font-size: 1.3rem; line-height: 1.4; letter-spacing: -0.02em; color: var(--ink);
+}
+.cert-board--home .cert-name { font-size: 1.2rem; }
+.cert-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
+.cert-label {
+  font-family: var(--sans); font-size: .7rem; font-weight: 500;
+  letter-spacing: .06em; color: var(--ink-3);
+}
+.cert-when-val {
+  font-family: var(--serif-ko); font-weight: 500; font-size: .96rem;
+  line-height: 1.5; letter-spacing: -0.01em; color: var(--ink);
+}
+.cert-memo { margin: 8px 0 18px; font-size: .9rem; line-height: 1.7; color: var(--ink-2); }
+.cert-record {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--rule);
+}
+.cert-record-slot { font-family: var(--serif-ko); font-size: .84rem; color: var(--ink-2); }
+.cert-record-slot.is-empty {
+  font-family: var(--serif-en); font-style: italic; font-size: .92rem; color: var(--ink-3);
+  border-bottom: 1px dotted var(--sky); line-height: 1.4;
+}
+
+.lb-certs-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px 48px; flex-wrap: wrap; margin-bottom: clamp(26px, 3.2vw, 38px);
+}
+.lb-certs-copy { max-width: 640px; }
+.lb-certs-foot .more-link { margin-top: 26px; }
+
 /* ───────────── Responsive: lookbook ≤ 860 ───────────── */
+@media (max-width: 1040px) {
+  .cert-board--home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cert-board--home .cert-card + .cert-card { border-left: 0; }
+  .cert-board--home .cert-card:nth-child(even) { border-left: 1px solid var(--rule); }
+  .cert-board--home .cert-card:nth-child(n+3) { border-top: 1px solid var(--rule); }
+}
 @media (max-width: 860px) {
-  .lb-about-grid, .lb-growth-grid { grid-template-columns: 1fr; gap: 36px; }
+  .lb-about-grid, .lb-growth-grid, .lb-split { grid-template-columns: 1fr; gap: 36px; }
   .lb-works-grid { grid-template-columns: 1fr; }
-  .lb-index-row { grid-template-columns: 30px minmax(0, 1fr) 24px; row-gap: 4px; column-gap: 12px; padding: 19px 2px; }
-  .lb-index-no { grid-column: 1; grid-row: 1; align-self: start; padding-top: 5px; }
-  .lb-index-main { grid-column: 2; grid-row: 1; }
-  .lb-index-arrow { grid-column: 3; grid-row: 1; }
-  .lb-index-desc { grid-column: 2 / 4; grid-row: 2; }
+  .cert-head-row { align-items: flex-start; }
 }
 
 /* ───────────── Responsive: lookbook ≤ 640 ───────────── */
@@ -1001,8 +1173,25 @@ a:focus-visible, button:focus-visible {
   .lb-flow-arrow { display: none; }
   .lb-flow-no { font-size: 1.32rem; }
   .lb-flow-name { font-size: 1.02rem; }
-  .lb-explore-head { margin-bottom: 22px; }
-  .lb-index-ko { font-size: 1.16rem; }
-  .lb-index-en { font-size: .94rem; }
-  .lb-index-desc { font-size: .87rem; }
+  .lb-split-copy .more-link, .lb-wide-foot .more-link { margin-top: 24px; }
+  .note-slots { grid-template-columns: 1fr; }
+  .note-slot { min-height: 0; padding: 20px 20px 22px; }
+  .note-slot-hint { padding-top: 12px; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .shelf { gap: 8px; padding-bottom: 12px; }
+  .shelf-slot { min-height: 170px; padding: 12px 6px 14px; }
+  .shelf-slot-label { font-size: .82rem; }
+  .shelf-slot-icon .icon { width: 21px; height: 21px; }
+  .cert-head-row { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .cert-summary { padding: 10px 16px; gap: 8px 14px; }
+  .cert-summary-item + .cert-summary-item::before { margin: 0 8px; }
+  .cert-board--page, .cert-board--home { grid-template-columns: 1fr; }
+  .cert-board--page .cert-card, .cert-board--home .cert-card { padding: 24px 4px 26px; }
+  .cert-board--page .cert-card:nth-child(even),
+  .cert-board--home .cert-card:nth-child(even),
+  .cert-board--home .cert-card + .cert-card { border-left: 0; }
+  .cert-board--page .cert-card:nth-child(n+2),
+  .cert-board--home .cert-card:nth-child(n+2) { border-top: 1px solid var(--rule); }
+  .cert-name, .cert-board--home .cert-name { font-size: 1.16rem; }
+  .lb-certs-foot .more-link { margin-top: 22px; }
 }
