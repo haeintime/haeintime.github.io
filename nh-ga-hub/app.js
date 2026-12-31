@@ -93,7 +93,10 @@
     sales: '<svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 7.5l3 3"/></svg>',
     external: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10.5 13.5"/><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg>',
     refresh: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.6L20 16"/><path d="M20 20v-4h-4"/></svg>',
-    lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>'
+    lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+    chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
   };
   var ROLE_ICONS = {
     branch: ICONS.branch,
@@ -105,6 +108,7 @@
   /* ---------- 탭 정의 (4역할 모두 공통 5탭) ---------- */
   var TABS = [
     { id: 'home', label: '홈', icon: ICONS.home },
+    { id: 'schedule', label: '일정', icon: ICONS.cal },
     { id: 'agencies', label: '대리점', icon: ICONS.store },
     { id: 'visit', label: '방문일지', icon: ICONS.clipboard },
     { id: 'resources', label: '자료실', icon: ICONS.folder },
@@ -114,7 +118,8 @@
   var VISIT_TYPES = {
     visit: { label: '방문·출근', badge: 'badge-blue' },
     move: { label: '이동', badge: 'badge-yellow' },
-    leave: { label: '퇴근', badge: 'badge-dark' }
+    leave: { label: '퇴근', badge: 'badge-dark' },
+    followup: { label: '후속 조치', badge: 'badge-red' }
   };
 
   var AMOUNT_FILTERS = [
@@ -163,6 +168,13 @@
     salesFilter: 'all',
     agencyTabFilter: 'all',
     schedFilter: 'all',
+    schedView: 'month',
+    schedType: 'all',
+    schedAssignee: 'all',
+    schedAnchor: null,
+    integQuery: '',
+    integCat: 'all',
+    visitForm: { q: '', branchId: '', type: 'visit', memo: '', nextVisit: false },
     resQuery: '',
     resCat: 'all',
     codeQuery: '',
@@ -696,6 +708,7 @@
       '<span class="tl-dot"></span>' +
       '<div class="tl-body">' +
         '<div class="tl-top"><b>' + esc(timeLbl) + '</b><span class="badge ' + t.badge + '">' + t.label + '</span>' +
+          (v.nextVisit ? '<span class="badge badge-next">다음 방문</span>' : '') +
           (canDel ? '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="기록 삭제">×</button>' : '') + '</div>' +
         '<p>' + (detail ? esc(detail) : '메모 없음') + '</p>' +
       '</div>' +
@@ -720,7 +733,7 @@
     var wb = weekBounds();
     var weekList = state.visits.filter(function (v) { return v.date >= wb.start && v.date <= wb.end; })
       .sort(function (a, b) { return b.ts.localeCompare(a.ts); });
-    var counts = { visit: 0, move: 0, leave: 0 };
+    var counts = { visit: 0, move: 0, leave: 0, followup: 0 };
     weekList.forEach(function (v) { if (counts[v.type] != null) counts[v.type]++; });
 
     var h = pageHead('방문일지', fmtDateKr(now) + ' · ' + ROLE_META[state.role].label + ' 공통');
@@ -758,6 +771,7 @@
         '<div class="week-count"><b>' + counts.visit + '</b><span>방문·출근</span></div>' +
         '<div class="week-count"><b>' + counts.move + '</b><span>이동</span></div>' +
         '<div class="week-count"><b>' + counts.leave + '</b><span>퇴근</span></div>' +
+        '<div class="week-count"><b>' + counts.followup + '</b><span>후속 조치</span></div>' +
       '</div>' +
       (weekList.length
         ? '<div class="card visit-card" style="margin-top:8px;"><div class="timeline">' + weekList.map(function (v) { return tlItemHtml(v, true); }).join('') + '</div></div>'
@@ -1598,6 +1612,351 @@
     return h;
   }
 
+  /* =====================================================================
+     2단계 — 통합 검색 · 이번 주 방문 현황 · 일정(월/주/일) · 지사 [지도][상세][실적]
+     ===================================================================== */
+  var ASSIGNEE_COLORS = ['#005EB8', '#0E8A6B', '#C2185B', '#6D4C9F', '#B26A00', '#2E7D32', '#00838F', '#8E5A2B', '#37474F'];
+  function assigneeColor(name) {
+    var s = String(name || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973;
+    return ASSIGNEE_COLORS[h % ASSIGNEE_COLORS.length];
+  }
+  function assigneeChipHtml(name, cls) {
+    if (!name) return '';
+    var c = assigneeColor(name);
+    return '<span class="as-chip' + (cls ? ' ' + cls : '') + '" style="--as:' + c + '"><i style="background:' + c + '"></i>' + esc(name) + '</span>';
+  }
+
+  /* ---------- 통합 검색 (지사명 · 본점명 · 일정 · 자료실 · 질병코드) ---------- */
+  function integSearchHtml() {
+    return '<section class="section integ-sec">' +
+      '<div class="search-box integ-box">' + ICONS.search +
+      '<input id="integ-search" type="search" placeholder="통합 검색 · 지사명 · 본점명 · 일정 · 자료실 · 질병코드" value="' + esc(state.integQuery) + '" autocomplete="off"></div>' +
+      '<div id="integ-results"></div>' +
+    '</section>';
+  }
+  function integCounts(q) {
+    var s = String(q || '').trim().toLowerCase();
+    if (!s) return null;
+    var nb = state.branches.filter(function (b) {
+      return String(b.name || '').toLowerCase().indexOf(s) > -1 || String(b.hqName || '').toLowerCase().indexOf(s) > -1 || String(b.code || '').toLowerCase().indexOf(s) > -1;
+    });
+    var ns = (state.calendar || []).filter(function (c) {
+      return String(c.title || '').toLowerCase().indexOf(s) > -1 || String(c.assignee || '').toLowerCase().indexOf(s) > -1 || String(c.place || '').toLowerCase().indexOf(s) > -1;
+    });
+    var nr = (state.resources || []).filter(function (r) {
+      return (String(r.title || '') + ' ' + String(r.summary || '') + ' ' + (r.tags || []).join(' ') + ' ' + String(r.category || '')).toLowerCase().indexOf(s) > -1;
+    });
+    var nc = (state.diseases || []).filter(function (c) {
+      return (String(c.code || '') + ' ' + String(c.ko || '') + ' ' + String(c.en || '') + ' ' + String(c.cat || '')).toLowerCase().indexOf(s) > -1;
+    });
+    return { q: q, branches: nb, schedules: ns, resources: nr, diseases: nc };
+  }
+  function renderIntegResults() {
+    var el = document.getElementById('integ-results');
+    if (!el) return;
+    var r = integCounts(state.integQuery);
+    if (!r) { el.innerHTML = ''; return; }
+    var total = r.branches.length + r.schedules.length + r.resources.length + r.diseases.length;
+    var cats = [
+      { id: 'all', label: '전체', n: total },
+      { id: 'branches', label: '지사', n: r.branches.length },
+      { id: 'schedules', label: '일정', n: r.schedules.length },
+      { id: 'resources', label: '자료실', n: r.resources.length },
+      { id: 'diseases', label: '질병코드', n: r.diseases.length }
+    ];
+    var h = '<div class="pills integ-pills">' + cats.map(function (c) {
+      return '<button type="button" class="pill' + (state.integCat === c.id ? ' active' : '') + '" data-action="integ-cat" data-value="' + c.id + '">' + c.label + ' ' + c.n + '</button>';
+    }).join('') + '</div>';
+    if (!total) { el.innerHTML = h + '<div class="empty">검색 결과가 없습니다.<br>다른 키워드로 찾아보세요.</div>'; return; }
+    var cat = state.integCat;
+    function block(title, count, catId, rows) {
+      if (!count) return '';
+      return '<div class="integ-block"><div class="integ-head"><b>' + title + '</b><span>' + count + '건</span>' +
+        '<button type="button" class="mini-link" data-action="integ-goto" data-cat="' + catId + '">전체 보기 ›</button></div>' + rows + '</div>';
+    }
+    if (cat === 'all' || cat === 'branches') {
+      var bl = r.branches.slice(0, 4).map(function (b) {
+        return '<button type="button" class="integ-row" data-action="open-agency" data-id="' + esc(b.agencyId) + '"><span class="ir-ic">' + ICONS.store + '</span><span class="ir-main"><b>' + esc(b.name) + '</b><span>' + esc(b.hqName || '') + ' · ' + esc(b.code || '') + '</span></span>' + CHEV + '</button>';
+      }).join('');
+      h += block('지사', r.branches.length, 'branches', bl);
+    }
+    if (cat === 'all' || cat === 'schedules') {
+      var sl = r.schedules.slice(0, 4).map(function (c) {
+        return '<button type="button" class="integ-row" data-action="jump-schedule" data-date="' + esc(c.date) + '"><span class="ir-ic">' + ICONS.cal + '</span><span class="ir-main"><b>' + esc(c.title) + '</b><span>' + esc(c.date) + ' · ' + esc(c.allDay ? '종일' : c.time) + (c.assignee ? ' · ' + esc(c.assignee) : '') + '</span></span>' + CHEV + '</button>';
+      }).join('');
+      h += block('일정', r.schedules.length, 'schedules', sl);
+    }
+    if (cat === 'all' || cat === 'resources') {
+      var rl = r.resources.slice(0, 4).map(function (res) {
+        return '<button type="button" class="integ-row" data-action="open-resource" data-id="' + esc(res.id) + '"><span class="ir-ic">' + ICONS.folder + '</span><span class="ir-main"><b>' + esc(res.title) + '</b><span>' + esc(res.category) + (res.date ? ' · ' + esc(res.date) : '') + '</span></span>' + CHEV + '</button>';
+      }).join('');
+      h += block('자료실', r.resources.length, 'resources', rl);
+    }
+    if (cat === 'all' || cat === 'diseases') {
+      var dl = r.diseases.slice(0, 4).map(function (c) {
+        return '<div class="integ-row is-static"><span class="ir-ic">' + ICONS.searchPlus + '</span><span class="ir-main"><b>' + esc(c.code) + ' ' + esc(c.ko) + '</b><span>' + esc(c.cat) + '</span></span></div>';
+      }).join('');
+      h += block('질병코드', r.diseases.length, 'diseases', dl);
+    }
+    el.innerHTML = h;
+  }
+  function integGoto(cat) {
+    var q = state.integQuery;
+    if (cat === 'branches') { state.branchQuery = q; state.agencyTabFilter = 'all'; gotoTab('agencies'); }
+    else if (cat === 'schedules') { gotoTab('schedule'); }
+    else if (cat === 'resources') { state.resQuery = q; state.resCat = 'all'; gotoTab('resources'); }
+    else if (cat === 'diseases') { state.codeQuery = q; gotoTab('disease'); setTimeout(function () { if (state.tab === 'disease') setCodeQuery(q); }, 0); }
+  }
+
+  /* ---------- 이번 주 방문 현황 4칸 (visit_logs + 권한 내 branches) ---------- */
+  function weekVisitStats() {
+    var wb = weekBounds();
+    var weekLogs = state.visits.filter(function (v) { return v.date >= wb.start && v.date <= wb.end && v.status !== 'draft'; });
+    function distinct(list) {
+      var m = {};
+      list.forEach(function (v) { if (v.place) m[v.place] = 1; });
+      return Object.keys(m).length;
+    }
+    var visitLogs = weekLogs.filter(function (v) { return v.type === 'visit' || v.type === 'followup'; });
+    var visited = distinct(visitLogs);
+    var followups = weekLogs.filter(function (v) { return v.type === 'followup'; });
+    var nextCands = weekLogs.filter(function (v) { return v.nextVisit; });
+    return {
+      weekStart: wb.start, weekEnd: wb.end, total: state.branches.length,
+      visited: visited, notVisited: Math.max(state.branches.length - visited, 0),
+      followup: distinct(followups), nextCand: distinct(nextCands),
+      visitLogCount: visitLogs.length, followupCount: followups.length, nextCount: nextCands.length
+    };
+  }
+  function weekVisitSectionHtml() {
+    var s = weekVisitStats();
+    return '<section class="section vw-sec">' +
+      '<div class="section-head"><h2 class="section-title">이번 주 방문 현황</h2><span class="section-sub">' + esc(dateShort(s.weekStart)) + ' ~ ' + esc(dateShort(s.weekEnd)) + ' · 권한 내 지사 ' + s.total + '곳</span></div>' +
+      '<div class="vw-grid">' +
+        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">✓</i>방문 완료</span><b>' + s.visited + '<small>곳</small></b></div>' +
+        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">◷</i>미방문·미확인</span><b>' + s.notVisited + '<small>곳</small></b></div>' +
+        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">↪</i>후속 조치</span><b>' + s.followup + '<small>곳</small></b></div>' +
+        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">✚</i>다음 방문 후보</span><b>' + s.nextCand + '<small>곳</small></b></div>' +
+      '</div>' +
+      '<button type="button" class="vw-report-btn" data-action="open-visit-sheet">방문·이동·퇴근 보고</button>' +
+    '</section>';
+  }
+
+  /* ---------- 일정 탭 (TimeTree 동기화 · 월별/주별/일별 · 교육/휴무 · 담당자 칩) ---------- */
+  function schedTypeOf(c) { return c.calendarType === 'holiday' ? 'holiday' : 'education'; }
+  function schedKindLabel(c) {
+    if (schedTypeOf(c) !== 'holiday') return '교육';
+    var t = String(c.title || '');
+    if (/생일|birthday/i.test(t)) return '생일';
+    if (/월차|반차|반휴|휴가|휴무|연차/.test(t)) return '휴무';
+    return '공휴일';
+  }
+  function scheduleAssignees() {
+    var m = {};
+    (state.calendar || []).forEach(function (c) { if (c.assignee) m[c.assignee] = (m[c.assignee] || 0) + 1; });
+    return Object.keys(m).map(function (k) { return { name: k, n: m[k] }; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function filteredSchedules() {
+    return (state.calendar || []).filter(function (c) {
+      if (state.schedType !== 'all' && schedTypeOf(c) !== state.schedType) return false;
+      if (state.schedAssignee !== 'all' && (c.assignee || '') !== state.schedAssignee) return false;
+      return true;
+    });
+  }
+  function schedAnchorDate() {
+    var a = state.schedAnchor ? new Date(state.schedAnchor + 'T00:00:00') : new Date();
+    a.setHours(0, 0, 0, 0);
+    return a;
+  }
+  function schedBuckets() {
+    var a = schedAnchorDate();
+    var unit = state.schedView;
+    var start, end, label;
+    if (unit === 'month') {
+      start = new Date(a.getFullYear(), a.getMonth(), 1);
+      end = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+      label = a.getFullYear() + '년 ' + (a.getMonth() + 1) + '월';
+    } else if (unit === 'week') {
+      var mon = new Date(a); mon.setDate(a.getDate() - ((a.getDay() + 6) % 7));
+      start = mon; end = new Date(mon); end.setDate(mon.getDate() + 6);
+      label = (start.getMonth() + 1) + '/' + start.getDate() + ' ~ ' + (end.getMonth() + 1) + '/' + end.getDate();
+    } else {
+      start = a; end = a;
+      label = (a.getMonth() + 1) + '월 ' + a.getDate() + '일 (' + DOW[a.getDay()] + ')';
+    }
+    var sKey = dateKey(start), eKey = dateKey(end);
+    var items = filteredSchedules().filter(function (c) { return c.date >= sKey && c.date <= eKey; });
+    return { start: start, end: end, label: label, items: items };
+  }
+  function schedMove(unit, dir) {
+    var a = schedAnchorDate();
+    if (unit === 'month') a.setMonth(a.getMonth() + dir);
+    else if (unit === 'week') a.setDate(a.getDate() + 7 * dir);
+    else a.setDate(a.getDate() + dir);
+    state.schedAnchor = dateKey(a);
+    rerenderKeepScroll();
+  }
+  function schedRowHtml(c) {
+    var isHol = schedTypeOf(c) === 'holiday';
+    var timeTxt = c.allDay ? '종일' : (hhmm(c.startsAt) + (c.endsAt ? '–' + hhmm(c.endsAt) : ''));
+    return '<div class="sc-row' + (isHol ? ' sc-hol' : '') + '">' +
+      '<div class="sc-time"><b>' + esc(timeTxt) + '</b></div>' +
+      '<div class="sc-main"><b class="sc-title">' + esc(c.title) + '</b>' +
+        '<span class="sc-meta"><span class="badge ' + (isHol ? 'badge-hol' : 'badge-blue') + '">' + esc(schedKindLabel(c)) + '</span>' + assigneeChipHtml(c.assignee || '') + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+  function schedGroupsHtml(items, kind) {
+    var byDate = {};
+    items.forEach(function (c) { if (!byDate[c.date]) byDate[c.date] = []; byDate[c.date].push(c); });
+    return Object.keys(byDate).sort().map(function (d) {
+      var list = byDate[d].slice().sort(function (x, y) { return String(x.startsAt).localeCompare(String(y.startsAt)); });
+      if (state.schedType === 'all' && kind) list = list.filter(function (c) { return schedTypeOf(c) === kind; });
+      if (!list.length) return '';
+      var dd = new Date(d + 'T00:00:00');
+      return '<div class="sc-day-head"><b>' + (dd.getMonth() + 1) + '/' + dd.getDate() + '</b><span>' + DOW[dd.getDay()] + '요일 · ' + list.length + '건</span></div>' +
+        '<div class="sc-day-body">' + list.map(schedRowHtml).join('') + '</div>';
+    }).join('');
+  }
+  function viewSchedule() {
+    var isReal = state.mode === 'real';
+    var h = pageHead('일정', isReal ? 'TimeTree 충청GA 교육 및 전체일정 · 휴무스케줄 동기화 · 월별/주별/일별' : '샘플 모드 — 일정 달력은 로그인 후 표시됩니다');
+    if (!isReal) {
+      h += '<div class="empty">로그인하면 TimeTree에서 동기화된 충청GA 교육·휴무 일정을 월별·주별·일별로 볼 수 있습니다.</div>';
+      return h;
+    }
+    var views = [['month', '월별'], ['week', '주별'], ['day', '일별']];
+    h += '<div class="pills seg-pills">' + views.map(function (v) {
+      return '<button type="button" class="pill' + (state.schedView === v[0] ? ' active' : '') + '" data-action="sched-view" data-value="' + v[0] + '">' + v[1] + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="pills">' + [['all', '전체'], ['education', '교육'], ['holiday', '휴무·생일']].map(function (f) {
+      return '<button type="button" class="pill' + (state.schedType === f[0] ? ' active' : '') + '" data-action="sched-type" data-value="' + f[0] + '">' + f[1] + '</button>';
+    }).join('') + '</div>';
+    var as = scheduleAssignees();
+    h += '<div class="as-pills">' +
+      '<button type="button" class="as-pill as-pill-all' + (state.schedAssignee === 'all' ? ' active' : '') + '" data-action="sched-assignee" data-value="all">전체 담당자</button>' +
+      as.map(function (a) {
+        var c = assigneeColor(a.name);
+        return '<button type="button" class="as-pill' + (state.schedAssignee === a.name ? ' active' : '') + '" style="--as:' + c + '" data-action="sched-assignee" data-value="' + esc(a.name) + '"><i style="background:' + c + '"></i>' + esc(a.name) + ' <small>' + a.n + '</small></button>';
+      }).join('') + '</div>';
+    var b = schedBuckets();
+    var unit = state.schedView;
+    var navUnit = unit === 'month' ? 'month' : unit === 'week' ? 'week' : 'day';
+    h += '<div class="sched-nav">' +
+      '<button type="button" class="sched-nav-btn" data-action="sched-move" data-unit="' + navUnit + '" data-dir="-1" aria-label="이전">‹</button>' +
+      '<b class="sched-nav-label">' + esc(b.label) + '</b>' +
+      '<button type="button" class="sched-nav-btn" data-action="sched-move" data-unit="' + navUnit + '" data-dir="1" aria-label="다음">›</button>' +
+      '<button type="button" class="sched-today-btn" data-action="sched-today">오늘</button>' +
+    '</div>';
+    var eduItems = b.items.filter(function (c) { return schedTypeOf(c) === 'education'; });
+    var holItems = b.items.filter(function (c) { return schedTypeOf(c) === 'holiday'; });
+    if (state.schedType !== 'holiday') {
+      h += '<div class="sched-part-head"><h3>교육 일정</h3><span>' + eduItems.length + '건</span></div>';
+      h += eduItems.length ? '<div class="sc-list">' + schedGroupsHtml(b.items, 'education') + '</div>' : '<div class="empty">이 기간에 교육 일정이 없습니다.</div>';
+    }
+    if (state.schedType !== 'education') {
+      h += '<div class="sched-part-head hol"><h3>휴무 · 생일</h3><span>' + holItems.length + '건</span></div>';
+      h += holItems.length ? '<div class="sc-list">' + schedGroupsHtml(b.items, 'holiday') + '</div>' : '<div class="empty">이 기간에 휴무·생일 일정이 없습니다.</div>';
+    }
+    h += '<p class="sched-src-note">출처 · TimeTree 「충청GA 교육 및 전체일정」·「충청GA 휴무스케줄」 읽기 전용 동기화</p>';
+    return h;
+  }
+
+  /* ---------- 지사 [실적] 상세 시트 ---------- */
+  function openBranchPerf(branchId) {
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
+    if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
+    function won0(v) { return Number(v || 0).toLocaleString('ko-KR') + '원'; }
+    function pct(v) { return v == null ? '–' : ((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(2) + '%'); }
+    var amount09 = b.amount09 || 0, amount10 = b.prev || 0, amount11 = b.amount || 0;
+    var rate10 = amount09 > 0 ? (amount10 - amount09) / amount09 : null;
+    var rate11 = b.deltaRate;
+    var h = '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">' + esc(b.code || '') + (b.regionName ? ' · ' + esc(b.regionName) : '') + '</span><h3 class="sheet-title">' + esc(b.name) + '</h3></div>' +
+      '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
+      '<div class="sheet-badges"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
+        (b.active ? '<span class="badge badge-on">가동</span>' : '<span class="badge badge-off">미가동</span>') +
+      '</div>' +
+      (b.address ? '<p class="bp-addr">' + esc(b.address) + '</p>' : '') +
+      '<div class="sheet-section-title">최근 3개월 순실적 <small>2026년 9~11월</small></div>' +
+      '<div class="bp-months">' +
+        '<div class="bp-m"><span>9월</span><b>' + esc(won0(amount09)) + '</b></div>' +
+        '<div class="bp-m"><span>10월</span><b>' + esc(won0(amount10)) + '</b><em class="' + deltaCls(amount10 - amount09) + '">' + esc(rate10 == null ? '–' : pct(rate10)) + '</em></div>' +
+        '<div class="bp-m"><span>11월</span><b>' + esc(won0(amount11)) + '</b><em class="' + (rate11 == null ? (amount11 - amount10 >= 0 ? 'up' : 'down') : (rate11 > 0 ? 'up' : rate11 < 0 ? 'down' : 'flat')) + '">' + esc(rate11 != null ? pct(rate11) : (b.deltaNote || '–')) + '</em></div>' +
+      '</div>' +
+      '<div class="drill-stats">' +
+        '<div><span>11월 양수 가동</span><b>' + (b.activePeople == null ? '–' : b.activePeople + '명') + '</b></div>' +
+        '<div><span>10만원 이상</span><b>' + (b.active10 == null ? '–' : b.active10 + '명') + '</b></div>' +
+        '<div><span>P/F (11월)</span><b>' + (b.pf == null ? '–' : (b.pf * 100).toFixed(2) + '%') + '</b></div>' +
+      '</div>' +
+      '<div class="drill-stats">' +
+        '<div><span>10만원 신규 진입</span><b>' + (b.newEntrants == null ? '–' : b.newEntrants + '명') + '</b></div>' +
+        '<div><span>10만원 이탈</span><b>' + (b.churned == null ? '–' : b.churned + '명') + '</b></div>' +
+        '<div><span>전월 대비 증감</span><b class="' + deltaCls(b.delta) + '">' + esc(deltaLabel(b.delta)) + '</b></div>' +
+      '</div>' +
+      '<p class="sheet-note">2026년 11월 기준 · 18영업일 누계 · Supabase 실데이터</p>';
+    var sheet = document.getElementById('agency-sheet');
+    sheet.innerHTML = h;
+    openSheet(sheet);
+    sheet.scrollTop = 0;
+  }
+
+  /* ---------- 방문·이동·퇴근 간편 보고 시트 ---------- */
+  function visitBranchOptionsHtml() {
+    var q = String(state.visitForm.q || '').trim();
+    var list = state.branches.filter(function (b) { return branchMatchesQuery(b, q); });
+    return '<option value="">지사 선택 안 함</option>' + list.map(function (b) {
+      return '<option value="' + esc(b.id) + '"' + (state.visitForm.branchId === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(b.hqName || '') + '</option>';
+    }).join('');
+  }
+  function renderVisitSheet() {
+    var sheet = document.getElementById('agency-sheet');
+    var f = state.visitForm;
+    var types = [['visit', '방문'], ['move', '이동'], ['leave', '퇴근'], ['followup', '후속']];
+    sheet.innerHTML =
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">간편 보고</span><h3 class="sheet-title">방문·이동·퇴근 보고</h3></div>' +
+        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
+      '<div class="vs-field"><label class="field-label" for="vs-search">지사명 검색</label>' +
+        '<input id="vs-search" class="field-input" type="search" placeholder="지사명 · 본점명 · 지사코드" value="' + esc(f.q) + '" autocomplete="off"></div>' +
+      '<div class="vs-field"><label class="field-label" for="vs-branch">지사 선택</label>' +
+        '<select id="vs-branch" class="field-select">' + visitBranchOptionsHtml() + '</select></div>' +
+      '<div class="vs-field"><span class="field-label">유형</span><div class="pills vs-types">' +
+        types.map(function (t) { return '<button type="button" class="pill' + (f.type === t[0] ? ' active' : '') + '" data-action="vs-type" data-value="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
+      '</div></div>' +
+      '<div class="vs-field"><label class="field-label" for="vs-memo">한 줄 메모 (선택)</label>' +
+        '<input id="vs-memo" class="field-input" type="text" maxlength="60" placeholder="예: 신담보 안내 방문" value="' + esc(f.memo) + '" autocomplete="off"></div>' +
+      '<label class="vs-next" for="vs-next"><input type="checkbox" id="vs-next"' + (f.nextVisit ? ' checked' : '') + '><span>다음 방문 후보로 표시</span></label>' +
+      '<button type="button" class="vs-submit" data-action="vs-submit">보고 저장</button>' +
+      '<p class="sheet-note">저장 · Supabase visit_logs (내 계정 · 권한 내 지사)</p>';
+    sheet.scrollTop = 0;
+  }
+  function openVisitSheet() {
+    if (state.mode !== 'real' || !state.profile) { toast('로그인 후 사용할 수 있어요'); return; }
+    state.visitForm = { q: '', branchId: '', type: 'visit', memo: '', nextVisit: false };
+    renderVisitSheet();
+    openSheet(document.getElementById('agency-sheet'));
+  }
+  function submitVisitSheet() {
+    var f = state.visitForm;
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === f.branchId) { b = state.branches[i]; break; } }
+    if (!b) { toast('지사를 먼저 선택해 주세요'); return; }
+    if (state.mode !== 'real') return;
+    REAL.insertVisit({
+      type: f.type, place: b.name, memo: (f.memo || '').trim(),
+      regionId: state.profile.region_id || null, branchId: b.id, nextVisit: !!f.nextVisit
+    }).then(function () { return reloadRealVisits(); }).then(function () {
+      closeSheets();
+      rerenderKeepScroll();
+      var lbl = (VISIT_TYPES[f.type] || VISIT_TYPES.visit).label;
+      toast(lbl + ' 보고 완료 · ' + b.name + (f.nextVisit ? ' · 다음 방문 후보' : ''));
+    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
+  }
+
   function viewRealHome() {
     var p = state.profile || {};
     var roleLabel = DB_ROLE_LABEL[p.role] || '';
@@ -1605,6 +1964,7 @@
     var scopeTxt = profileScopeLabel(p);
     var homeDesc = state.isAdmin ? '개발자(관리자) 계정 — 전체 구역을 보고, 상단 구역 필터로 구역별 화면을 점검합니다.' : (REAL_ROLE_DESC[p.role] || meta.desc);
     var h = scopeCardHtml({ scope: roleLabel + (scopeTxt ? ' · ' + scopeTxt : ''), desc: homeDesc }, personGreeting(p));
+    h += integSearchHtml();
     h += calcCtaHtml();
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
     if (latest) {
@@ -1628,9 +1988,11 @@
     var cal = sortedSchedules();
     var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
     var weekCount = cal.filter(function (c) { return c.offset > 0 && c.offset <= 7; }).length;
+    h += weekVisitSectionHtml();
     h += '<section class="section">' +
       '<div class="section-head"><h2 class="section-title">전체 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건 · 이번 주 ' + weekCount + '건</span></div>' +
       realScheduleCardHtml(cal) +
+      '<button type="button" class="shortcut-btn sched-more-btn" data-action="goto-tab" data-tab="schedule">' + ICONS.cal + '월별 · 주별 · 일별 일정 보기</button>' +
     '</section>';
 
     var ranks = rankMapOf(state.branches);
@@ -1651,22 +2013,33 @@
     return h;
   }
 
-  /* ---------- 실데이터 지사 카드 (2027-01-01: 지사명 메인 · 본점명은 작은 배지) ---------- */
+  /* ---------- 실데이터 지사 카드 (2027-01-01: 지사명 메인 · 본점명은 작은 배지 · [지도][상세][실적]) ---------- */
   function realBranchCardHtml(b, rank) {
     var cls = deltaCls(b.delta);
     var rankCls = rank && rank <= 3 ? ' rank-' + rank : '';
-    return '<button type="button" class="agency-card branch-card' + (b.active ? '' : ' is-off') + '" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '">' +
-      '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
-      '<span class="agency-main">' +
-        '<span class="agency-top"><b class="agency-name">' + esc(b.name) + '</b>' +
-          '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' +
-        '<span class="branch-sub-line"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
-          '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 양수 ' + b.activePeople + '명' + (b.active10 ? ' · 10만↑ ' + b.active10 + '명' : '') + '</span></span>' +
-        '<span class="agency-delta ' + cls + '">' + esc(deltaLabel(b.delta)) + (b.deltaRate != null ? ' (' + esc(fmtRate(b.deltaRate)) + ')' : '') + '</span>' +
-      '</span>' +
-      '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small></span>' +
-      CHEV +
-    '</button>';
+    var mapUrl = b.address ? ('https://map.naver.com/p/search/' + encodeURIComponent(b.address)) : '';
+    var mapBtn = mapUrl
+      ? '<a class="bc-act bc-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.pin + '지도</a>'
+      : '<button type="button" class="bc-act bc-map is-off" data-action="no-map" data-name="' + esc(b.name) + '">' + ICONS.pin + '지도</button>';
+    return '<div class="agency-card branch-card' + (b.active ? '' : ' is-off') + '">' +
+      '<button type="button" class="bc-main" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '">' +
+        '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
+        '<span class="agency-main">' +
+          '<span class="agency-top"><b class="agency-name">' + esc(b.name) + '</b>' +
+            '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' +
+          '<span class="branch-sub-line"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
+            '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 양수 ' + b.activePeople + '명' + (b.active10 ? ' · 10만↑ ' + b.active10 + '명' : '') + '</span></span>' +
+          '<span class="agency-delta ' + cls + '">' + esc(deltaLabel(b.delta)) + (b.deltaRate != null ? ' (' + esc(fmtRate(b.deltaRate)) + ')' : '') + '</span>' +
+        '</span>' +
+        '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small></span>' +
+        CHEV +
+      '</button>' +
+      '<div class="bc-acts">' + mapBtn +
+        '<button type="button" class="bc-act" data-action="open-agency" data-id="' + esc(b.agencyId) + '">' + ICONS.store + '상세</button>' +
+        '<button type="button" class="bc-act bc-perf" data-action="open-branch-perf" data-branch="' + esc(b.id) + '">' + ICONS.chart + '실적</button>' +
+        (b.address ? '<span class="bc-addr">' + esc(b.address) + '</span>' : '<span class="bc-addr is-off">도로명 주소 없음</span>') +
+      '</div>' +
+    '</div>';
   }
 
   function branchMatchesQuery(b, q) {
@@ -1889,6 +2262,7 @@
       var rhtml = '';
       switch (state.tab) {
         case 'home': rhtml = viewRealHome(); break;
+        case 'schedule': rhtml = viewSchedule(); break;
         case 'agencies': rhtml = viewRealAgencies(); break;
         case 'visit': rhtml = viewVisit(); break;
         case 'resources': rhtml = viewResources(); break;
@@ -1897,6 +2271,7 @@
         default: rhtml = viewRealHome();
       }
       main.innerHTML = rhtml + footerHtmlReal();
+      if (state.tab === 'home') renderIntegResults();
       if (state.tab === 'resources') renderResList();
       if (state.tab === 'disease') { renderCodeChips(); runCodeSearch(); renderCodeList(); }
       if (doScroll) window.scrollTo(0, 0);
@@ -1910,6 +2285,7 @@
     var html = '';
     switch (state.tab) {
       case 'home': html = viewHome(); break;
+      case 'schedule': html = viewSchedule(); break;
       case 'agencies': html = viewAgencies(); break;
       case 'visit': html = viewVisit(); break;
       case 'resources': html = viewResources(); break;
@@ -2143,11 +2519,15 @@
     var now = new Date();
     if (state.mode === 'real') {
       if (!state.profile) return;
+      var matchB = null;
+      for (var bi = 0; bi < state.branches.length; bi++) { if (state.branches[bi].name === place) { matchB = state.branches[bi]; break; } }
       REAL.insertVisit({
         type: type,
         place: place,
         memo: memo,
-        regionId: state.profile.region_id || null
+        regionId: state.profile.region_id || null,
+        branchId: matchB ? matchB.id : null,
+        nextVisit: false
       }).then(function () {
         return reloadRealVisits();
       }).then(function () {
@@ -2226,6 +2606,19 @@
       case 'calc-toggle-rider': calcToggleRider(el.getAttribute('data-code'), el.checked); break;
       case 'calc-toggle-sun': calcToggleSun(); break;
       case 'calc-retry': state.calc.error = ''; state.calc.loaded = false; ensureCalcLoaded(); renderMain(); break;
+      case 'integ-cat': state.integCat = el.getAttribute('data-value'); renderIntegResults(); break;
+      case 'integ-goto': integGoto(el.getAttribute('data-cat')); break;
+      case 'jump-schedule': state.schedAnchor = el.getAttribute('data-date'); state.tab = 'schedule'; renderNav(); renderMain(true); break;
+      case 'open-visit-sheet': openVisitSheet(); break;
+      case 'vs-type': state.visitForm.type = el.getAttribute('data-value'); renderVisitSheet(); break;
+      case 'vs-submit': submitVisitSheet(); break;
+      case 'sched-view': state.schedView = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'sched-type': state.schedType = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'sched-assignee': state.schedAssignee = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'sched-move': schedMove(el.getAttribute('data-unit'), Number(el.getAttribute('data-dir'))); break;
+      case 'sched-today': state.schedAnchor = null; rerenderKeepScroll(); break;
+      case 'open-branch-perf': openBranchPerf(el.getAttribute('data-branch')); break;
+      case 'no-map': toast((el.getAttribute('data-name') || '이 지사') + '는 등록된 도로명 주소가 없어요'); break;
       default: break;
     }
   });
@@ -2236,6 +2629,16 @@
     if (t.id === 'res-search') {
       state.resQuery = t.value;
       renderResList();
+    } else if (t.id === 'integ-search') {
+      state.integQuery = t.value;
+      state.integCat = 'all';
+      renderIntegResults();
+    } else if (t.id === 'vs-search') {
+      state.visitForm.q = t.value;
+      var sel = document.getElementById('vs-branch');
+      if (sel) sel.innerHTML = visitBranchOptionsHtml();
+    } else if (t.id === 'vs-memo') {
+      state.visitForm.memo = t.value;
     } else if (t.id === 'branch-search') {
       state.branchQuery = t.value;
       renderBranchList();
@@ -2255,6 +2658,10 @@
     var t = e.target;
     if (t && t.id === 'calc-age' && state.calc) {
       calcSet('age', Number(t.value));
+    } else if (t && t.id === 'vs-branch') {
+      state.visitForm.branchId = t.value;
+    } else if (t && t.id === 'vs-next') {
+      state.visitForm.nextVisit = !!t.checked;
     }
   });
 

@@ -525,6 +525,9 @@ window.GA_SUPABASE = {
         place: s.location || '',
         calendarType: s.calendar_type,
         source: s.source,
+        assignee: s.assignee || '',
+        assignees: s.assignees || '',
+        externalId: s.external_id || null,
         tag: SCHED_TAG[s.calendar_type] || '일정',
         regionId: s.region_id || null,
         regionName: s.region_id ? (regionNameById[s.region_id] || null) : null,
@@ -558,7 +561,9 @@ window.GA_SUPABASE = {
         authorId: v.author_id,
         authorName: authorName,
         agencyId: v.agency_id || null,
+        branchId: v.branch_id || null,
         regionId: v.region_id || null,
+        nextVisit: !!v.next_visit,
         isCommon: v.is_common !== false
       };
     });
@@ -620,6 +625,9 @@ window.GA_SUPABASE = {
     var regionNameById = {};
     (raw.regions || []).forEach(function (r) { regionNameById[r.id] = r.name; });
 
+    var addressByCode = {};
+    (raw.mappings || []).forEach(function (m) { if (m.branch_code) addressByCode[m.branch_code] = m.address || ''; });
+
     var branchesByAgency = {};
     (raw.branches || []).forEach(function (b) {
       if (!branchesByAgency[b.agency_id]) branchesByAgency[b.agency_id] = [];
@@ -645,6 +653,7 @@ window.GA_SUPABASE = {
           id: b.id,
           code: b.branch_code,
           name: b.branch_name,
+          address: addressByCode[b.branch_code] || '',
           agencyId: a.id,
           hqName: a.agency_name,
           hqCode: a.agency_code,
@@ -775,7 +784,8 @@ window.GA_SUPABASE = {
       c.from('resources').select('id, category, title, summary, body, tags, pages, file_url, published_date').order('published_date', { ascending: false, nullsFirst: false }),
       c.from('disease_codes').select('code, ko, en, category').order('code', { ascending: true }).limit(1000),
       c.from('profiles').select('id, role, region_id, manager_name, display_name, is_admin'),
-      c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true })
+      c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true }),
+      c.from('branch_mappings').select('branch_code, address')
     ]).then(function (res) {
       return {
         summary: unwrap(res[0], 'branch_monthly_summary'),
@@ -786,7 +796,8 @@ window.GA_SUPABASE = {
         resources: unwrap(res[5], 'resources'),
         diseases: unwrap(res[6], 'disease_codes'),
         profiles: unwrap(res[7], 'profiles'),
-        regions: unwrap(res[8], 'regions')
+        regions: unwrap(res[8], 'regions'),
+        mappings: unwrap(res[9], 'branch_mappings')
       };
     });
   }
@@ -799,7 +810,9 @@ window.GA_SUPABASE = {
       log_type: payload.type,
       place: payload.place || null,
       memo: payload.memo || null,
-      region_id: payload.regionId || null
+      region_id: payload.regionId || null,
+      branch_id: payload.branchId || null,
+      next_visit: !!payload.nextVisit
     }).select('id').single().then(function (r) { return unwrap(r, 'visit_logs.insert'); });
   }
   function deleteVisit(id) {
@@ -908,7 +921,8 @@ window.GA_SUPABASE = {
     });
     return buildModel({
       summary: raw.summary, agencies: agencies, branches: branches, schedules: raw.schedules,
-      visits: visits, resources: raw.resources, diseases: raw.diseases, profiles: raw.profiles, regions: raw.regions
+      visits: visits, resources: raw.resources, diseases: raw.diseases, profiles: raw.profiles, regions: raw.regions,
+      mappings: raw.mappings
     }, profile);
   }
 
