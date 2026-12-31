@@ -1947,6 +1947,6 @@ a.school-tel:hover, a.school-tel:focus-visible { color: #1D4B73; border-color: #
 }
 .cheers-status.is-ok::before { color: #A67F42; }
 .cert-summary-item.is-prep .cert-summary-num { color: #A67F42; }
-.compare-no { color: #A67F42; }
+.compare-no, .form-no { color: #A67F42; }
 .school-mini-badge { color: #2F6E9F; }
 .compare-slot { border-color: #CFE5F5; }
