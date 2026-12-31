@@ -111,28 +111,224 @@
     '</section>';
   }
 
-  /* ───────────── 1. 홈 (매거진 커버) ───────────── */
-  function renderHome() {
-    var h = D.home;
-    var cards = h.explore.cards.map(function (c, i) {
-      var meta = INDEX_META[i] || { no: '0' + (i + 1), en: '' };
-      var links = c.links.map(function (l) {
-        return '<a class="card-link" href="#' + l.route + '">' + l.label + '</a>';
-      }).join('<span class="card-sep" aria-hidden="true">·</span>');
-      return '<article class="explore-card">' +
-        '<div class="index-top"><span class="index-no">' + meta.no + '</span><span class="index-en">' + meta.en + '</span></div>' +
-        '<span class="icon-tile">' + icon(c.icon) + '</span>' +
-        '<p class="card-tag">' + c.tag + '</p>' +
-        '<h3 class="card-title">' + links + '</h3>' +
-        '<p class="card-desc">' + c.desc + '</p>' +
+  /* ───────────── 1. 홈 (원스크롤 매거진 룩북) ───────────── */
+  function navMeta(id) {
+    return D.nav.filter(function (n) { return n.id === id; })[0] || { label: id, en: '' };
+  }
+
+  function latestByDate(list, n) {
+    return (list || []).slice().sort(function (a, b) {
+      return String(b.date || '').localeCompare(String(a.date || ''));
+    }).slice(0, n);
+  }
+
+  function moreLink(href, label) {
+    return '<a class="more-link" href="' + href + '">' + label + ' <span class="arrow" aria-hidden="true">&rarr;</span></a>';
+  }
+
+  function chapterLine(chapter, en) {
+    return '<p class="chapter-line"><span class="chapter">' + chapter + '</span><span class="chapter-rule" aria-hidden="true"></span><span class="eyebrow-en">' + en + '</span></p>';
+  }
+
+  function timelineItems(timeline, markLatest) {
+    var total = timeline.length;
+    return timeline.map(function (t, i) {
+      var latest = markLatest && i === total - 1 && total > 1;
+      return '<li class="tl-item' + (latest ? ' is-latest' : '') + '">' +
+        '<div class="tl-rail"><span class="tl-no" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span><span class="tl-dot" aria-hidden="true"></span></div>' +
+        '<div class="tl-content">' +
+          '<span class="tl-year-line"><span class="tl-year">' + t.year + '</span>' + (latest ? '<span class="tl-flag">Latest</span>' : '') + '</span>' +
+          '<h3>' + t.title + '</h3>' +
+          '<p>' + t.desc + '</p>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+  }
+
+  function homeAbout() {
+    var p = D.about;
+    var milestone = (p.desc && p.desc.length)
+      ? '<p class="lb-milestone"><span class="lb-milestone-mark" aria-hidden="true"></span><span>' + p.desc.join(' · ') + '</span></p>'
+      : '';
+    var core = p.cards.filter(function (c) { return c.icon === 'whisk'; })[0] || p.cards[0];
+    var glance = p.cards.map(function (c, i) {
+      return '<li>' +
+        '<span class="g-no">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<span class="icon-tile g-icon">' + icon(c.icon) + '</span>' +
+        '<span class="g-title">' + c.title + '</span>' +
+      '</li>';
+    }).join('');
+    return '<section class="lb lb-about" aria-labelledby="homeAboutTitle">' +
+      '<div class="wrap">' +
+        chapterLine('Chapter 01', 'About Seoyul') +
+        '<div class="lb-about-grid">' +
+          '<div class="lb-about-copy">' +
+            '<h2 class="display lb-title" id="homeAboutTitle">' + lines(p.title) + '</h2>' +
+            '<p class="lb-lead">' + p.lead + '</p>' +
+            milestone +
+            (core && core.desc ? '<p class="lb-body">' + core.desc + '</p>' : '') +
+            moreLink('#about', '서율 소개 전체 보기') +
+          '</div>' +
+          '<aside class="lb-about-aside" aria-label="한서율 한눈에 보기">' +
+            '<p class="lb-aside-label">Seoyul at a glance</p>' +
+            '<ul class="lb-glance">' + glance + '</ul>' +
+          '</aside>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function homeGrowth() {
+    var p = D.growth;
+    return '<section class="lb lb-growth" aria-labelledby="homeGrowthTitle">' +
+      '<div class="wrap">' +
+        '<div class="lb-growth-grid">' +
+          '<div class="lb-growth-copy">' +
+            chapterLine('Chapter 09', 'My Growth') +
+            '<h2 class="display lb-title" id="homeGrowthTitle">' + lines(p.title) + '</h2>' +
+            '<p class="lb-lead">' + p.lead + '</p>' +
+            moreLink('#growth', '성장 기록 더 보기') +
+          '</div>' +
+          '<div class="lb-growth-tl">' +
+            '<p class="lb-mini-label">' + p.timelineTitle + '</p>' +
+            '<ol class="growth-timeline lb-timeline">' + timelineItems(p.timeline, true) + '</ol>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function homeDream() {
+    var p = D.dream;
+    var steps = p.steps.map(function (s) {
+      return '<article class="step-card">' +
+        '<span class="step-no">' + s.no + '</span>' +
+        '<h3>' + s.title + '</h3>' +
+        '<p>' + s.desc + '</p>' +
       '</article>';
     }).join('');
+    return '<section class="lb lb-dream" aria-labelledby="homeDreamTitle">' +
+      '<div class="wrap">' +
+        '<div class="lb-center-head">' +
+          chapterLine('Chapter 02', 'My Dream') +
+          '<h2 class="display lb-title" id="homeDreamTitle">' + lines(p.title) + '</h2>' +
+          '<p class="lb-lead">' + p.lead + '</p>' +
+        '</div>' +
+        '<div class="dream-steps lb-dream-steps">' + steps + '</div>' +
+        '<div class="lb-center-foot">' + moreLink('#dream', '나의 꿈 자세히') + '</div>' +
+      '</div>' +
+    '</section>';
+  }
 
-    var flow = h.waiting.flow.map(function (s) {
-      return '<li>' + s + '</li>';
+  function homeGalleryPreview() {
+    var p = D.gallery;
+    var items = latestByDate(p.items, 2);
+    if (!items.length) {
+      return '<div class="lb-empty">' + emptyArt('cake') +
+        '<h4 class="empty-title">' + p.emptyTitle + '</h4>' +
+        '<p class="empty-desc">' + p.emptyDesc + '</p></div>';
+    }
+    return '<div class="lb-mini-list">' + items.map(function (it) {
+      return '<a class="lb-mini" href="#gallery">' +
+        '<span class="lb-mini-thumb">' + (it.image
+          ? '<img src="' + it.image + '" alt="" loading="lazy">'
+          : '<span class="work-thumb-empty">' + icon('cake') + '</span>') + '</span>' +
+        '<span class="lb-mini-body">' +
+          '<span class="work-meta"><span class="badge">' + (it.category || '작품') + '</span><span class="work-date">' + (it.date || '') + '</span></span>' +
+          '<span class="lb-mini-title">' + (it.title || '작품') + '</span>' +
+          (it.intent || it.observation ? '<span class="lb-mini-desc">' + (it.intent || it.observation) + '</span>' : '') +
+        '</span>' +
+      '</a>';
+    }).join('') + '</div>';
+  }
+
+  function homeJournalPreview() {
+    var p = D.journal;
+    var items = latestByDate(p.entries, 2);
+    if (!items.length) {
+      return '<div class="lb-empty">' + emptyArt('whisk') +
+        '<h4 class="empty-title">' + p.emptyTitle + '</h4>' +
+        '<p class="empty-desc">' + p.emptyDesc + '</p></div>';
+    }
+    return '<div class="lb-mini-list lb-mini-list--text">' + items.map(function (e) {
+      return '<a class="lb-mini lb-mini--text" href="#journal">' +
+        '<span class="work-meta"><span class="badge">' + navMeta('journal').label + '</span><span class="work-date">' + (e.date || '') + '</span></span>' +
+        '<span class="lb-mini-title">' + (e.menu || '실습 기록') + '</span>' +
+        (e.goal || e.next ? '<span class="lb-mini-desc">' + (e.goal || e.next) + '</span>' : '') +
+      '</a>';
+    }).join('') + '</div>';
+  }
+
+  function homeWorks() {
+    var g = navMeta('gallery'), j = navMeta('journal');
+    var w = D.home.waiting;
+    var flow = w.flow.map(function (s, i) {
+      return (i ? '<li class="lb-flow-arrow" aria-hidden="true">&rarr;</li>' : '') +
+        '<li class="lb-flow-step"><span class="lb-flow-no">' + String(i + 1).padStart(2, '0') + '</span><span class="lb-flow-name">' + s + '</span></li>';
     }).join('');
+    var hasRecords = (D.gallery.items || []).length || (D.journal.entries || []).length;
+    return '<section class="lb lb-works" aria-labelledby="homeWorksTitle">' +
+      '<div class="wrap">' +
+        chapterLine('Chapter 03 · 04', 'Works &amp; Journal') +
+        '<div class="lb-works-head">' +
+          '<h2 class="display lb-title" id="homeWorksTitle"><span>' + g.label + ' &amp; ' + j.label + '</span></h2>' +
+          '<p class="lb-lead">' + w.desc.join('<br>') + '</p>' +
+        '</div>' +
+        '<div class="lb-works-grid">' +
+          '<article class="lb-panel">' +
+            '<header class="lb-panel-head">' +
+              '<div><p class="lb-panel-en">' + g.en + '</p><h3 class="lb-panel-title">' + g.label + '</h3></div>' +
+              '<span class="lb-panel-no" aria-hidden="true">03</span>' +
+            '</header>' +
+            '<div class="lb-panel-body">' + homeGalleryPreview() + '</div>' +
+            '<footer class="lb-panel-foot">' + moreLink('#gallery', '갤러리로 가기') + '</footer>' +
+          '</article>' +
+          '<article class="lb-panel">' +
+            '<header class="lb-panel-head">' +
+              '<div><p class="lb-panel-en">' + j.en + '</p><h3 class="lb-panel-title">' + j.label + '</h3></div>' +
+              '<span class="lb-panel-no" aria-hidden="true">04</span>' +
+            '</header>' +
+            '<div class="lb-panel-body">' + homeJournalPreview() + '</div>' +
+            '<footer class="lb-panel-foot">' + moreLink('#journal', '실습일지로 가기') + '</footer>' +
+          '</article>' +
+        '</div>' +
+        '<div class="lb-flow-block">' +
+          '<p class="lb-flow-eyebrow">A record, step by step</p>' +
+          '<p class="lb-flow-title">' + (hasRecords ? '기록의 순서' : w.title) + '</p>' +
+          '<ol class="lb-flow">' + flow + '</ol>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
 
-    return '<div class="page">' +
+  function homeExplore() {
+    var h = D.home;
+    var ids = ['reading', 'bakery', 'schools', 'challenge'];
+    var rows = ids.map(function (id) {
+      var m = navMeta(id), p = D[id];
+      var lead = Array.isArray(p.lead) ? p.lead[0] : (p.lead || '');
+      return '<li><a class="lb-index-row" href="#' + id + '">' +
+        '<span class="lb-index-no" aria-hidden="true">' + CHAPTER[id] + '</span>' +
+        '<span class="lb-index-main"><span class="lb-index-ko">' + m.label + '</span><span class="lb-index-en">' + (m.en || '') + '</span></span>' +
+        '<span class="lb-index-desc">' + lead + '</span>' +
+        '<span class="lb-index-arrow" aria-hidden="true">&rarr;</span>' +
+      '</a></li>';
+    }).join('');
+    return '<section class="lb lb-explore" aria-labelledby="homeExploreTitle">' +
+      '<div class="wrap">' +
+        chapterLine('Chapter 05 – 08', 'Explore') +
+        '<div class="lb-explore-head">' +
+          '<p class="lb-explore-eyebrow">' + h.explore.eyebrow + '</p>' +
+          '<h2 class="display lb-title" id="homeExploreTitle"><span>' + h.explore.title + '</span></h2>' +
+        '</div>' +
+        '<ul class="lb-index">' + rows + '</ul>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function renderHome() {
+    var h = D.home;
+    return '<div class="page home-lookbook">' +
       '<section class="home-cover">' +
         '<div class="wrap home-cover-inner">' +
           '<div class="home-copy">' +
@@ -158,26 +354,11 @@
         '</div>' +
       '</section>' +
 
-      '<section class="explore">' +
-        '<div class="wrap">' +
-          '<div class="section-head section-head-center">' +
-            '<p class="eyebrow">' + h.explore.eyebrow + '</p>' +
-            '<h2 class="display section-title">' + h.explore.title + '</h2>' +
-          '</div>' +
-          '<div class="explore-grid">' + cards + '</div>' +
-        '</div>' +
-      '</section>' +
-
-      '<section class="waiting">' +
-        '<div class="wrap">' +
-          '<div class="waiting-card">' +
-            '<span class="waiting-icon" aria-hidden="true">' + icon('sparkle') + '</span>' +
-            '<h2 class="display waiting-title">' + h.waiting.title + '</h2>' +
-            '<p class="waiting-desc">' + h.waiting.desc.join('<br>') + '</p>' +
-            '<ol class="flow">' + flow + '</ol>' +
-          '</div>' +
-        '</div>' +
-      '</section>' +
+      homeAbout() +
+      homeGrowth() +
+      homeDream() +
+      homeWorks() +
+      homeExplore() +
     '</div>';
   }
 
@@ -371,16 +552,7 @@
   /* ───────────── 10. 성장 기록 ───────────── */
   function renderGrowth() {
     var p = D.growth;
-    var tl = p.timeline.map(function (t, i) {
-      return '<li class="tl-item">' +
-        '<div class="tl-rail"><span class="tl-no" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span><span class="tl-dot" aria-hidden="true"></span></div>' +
-        '<div class="tl-content">' +
-          '<span class="tl-year">' + t.year + '</span>' +
-          '<h3>' + t.title + '</h3>' +
-          '<p>' + t.desc + '</p>' +
-        '</div>' +
-      '</li>';
-    }).join('');
+    var tl = timelineItems(p.timeline, false);
 
     var months = (p.months && p.months.length)
       ? '<ol class="month-review-list">' + p.months.map(function (m) {
