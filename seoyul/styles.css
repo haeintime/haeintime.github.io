@@ -73,9 +73,11 @@ a:focus-visible, button:focus-visible {
 .site-header { position: relative; z-index: 60; background: var(--bg); }
 
 .masthead-bar { border-bottom: 1px solid var(--rule); }
+.masthead-bar { position: relative; z-index: 70; }
+.nav-open .masthead-bar { background: var(--bg); }
 .masthead-bar-inner {
   display: flex; align-items: center; justify-content: space-between;
-  height: 40px;
+  height: 38px;
   font-family: var(--serif-en); font-style: italic; font-size: 1.02rem;
   letter-spacing: .04em; color: var(--ink-2); line-height: 1;
 }
@@ -93,8 +95,8 @@ a:focus-visible, button:focus-visible {
 .nav-open .nav-toggle-bars i:first-child { transform: translateY(3px) rotate(45deg); }
 .nav-open .nav-toggle-bars i:last-child { transform: translateY(-3px) rotate(-45deg); }
 
-.masthead { text-align: center; padding: 26px 0 18px; border-bottom: 1px solid var(--rule); }
-.brand { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; }
+.masthead { text-align: center; padding: 20px 0 14px; border-bottom: 1px solid var(--rule); }
+.brand { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; }
 .brand-title {
   font-family: var(--serif-ko); font-weight: 600;
   font-size: clamp(1.62rem, 3vw, 2.3rem); line-height: 1.25;
@@ -102,7 +104,7 @@ a:focus-visible, button:focus-visible {
 }
 .brand-sub {
   font-family: var(--serif-en); font-style: italic; font-weight: 400;
-  font-size: clamp(1rem, 1.5vw, 1.18rem); letter-spacing: .08em; color: var(--ink-2);
+  font-size: clamp(1rem, 1.5vw, 1.18rem); line-height: 1.25; letter-spacing: .08em; color: var(--ink-2);
 }
 
 .primary-nav { border-bottom: 1px solid var(--rule); background: var(--bg); }
@@ -112,12 +114,12 @@ a:focus-visible, button:focus-visible {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 0 30px;
 }
 .primary-nav a {
-  position: relative; display: inline-block; padding: 15px 0;
+  position: relative; display: inline-block; padding: 13px 0;
   font-family: var(--sans); font-size: .86rem; letter-spacing: .04em;
   color: var(--ink-2); text-decoration: none; transition: color .25s;
 }
 .primary-nav a::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 1px;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 9px; height: 1px;
   background: var(--ink); transform: scaleX(0); transform-origin: right center;
   transition: transform .35s cubic-bezier(.2, .7, .2, 1);
 }
@@ -151,7 +153,7 @@ a:focus-visible, button:focus-visible {
 }
 
 /* ───────────── Home: cover hero ───────────── */
-.home-cover { padding: clamp(46px, 6vw, 88px) 0 clamp(44px, 5.5vw, 84px); }
+.home-cover { padding: clamp(36px, 4.4vw, 60px) 0 clamp(48px, 5.5vw, 84px); }
 .home-cover-inner {
   display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
   gap: clamp(36px, 5vw, 76px); align-items: center;
@@ -160,7 +162,7 @@ a:focus-visible, button:focus-visible {
   margin: 0 0 20px; font-size: .69rem; font-weight: 500; letter-spacing: .28em;
   text-transform: uppercase; color: var(--ink-3);
 }
-.home-title { font-size: clamp(2.3rem, 4.5vw, 4.05rem); line-height: 1.28; margin: 0; font-weight: 600; }
+.home-title { font-size: clamp(2.3rem, 4.4vw, 3.95rem); line-height: 1.28; margin: 0; font-weight: 600; }
 .home-lead {
   margin: 26px 0 0; font-family: var(--serif-ko); font-weight: 500;
   font-size: clamp(1.06rem, 1.5vw, 1.22rem); line-height: 1.6; color: var(--ink);
@@ -182,30 +184,30 @@ a:focus-visible, button:focus-visible {
 .btn-ghost:hover { border-color: var(--ink); background: var(--bg-alt); }
 
 .home-art { display: flex; justify-content: center; align-items: center; }
-.hero-figure { position: relative; margin: 0; width: min(100%, 430px); }
+.hero-figure { position: relative; margin: 0; width: min(100%, 372px); }
 
 .arch-frame {
   position: relative; padding: 10px; border: 1px solid var(--rule);
   border-radius: 50% 50% 0 0 / 40% 40% 0 0;
-  background: linear-gradient(180deg, var(--bg-alt) 0%, var(--bg) 100%);
+  background: linear-gradient(180deg, #F3F2EC 0%, #FAF9F4 100%);
 }
 .arch-inner {
   position: relative; overflow: hidden; aspect-ratio: 4 / 5;
   border: 1px solid var(--rule);
   border-radius: 50% 50% 0 0 / 40% 40% 0 0;
-  background: var(--bg);
+  background: #F8F8F3;
 }
 .hero-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; }
 
 .emblem {
-  position: absolute; right: -24px; bottom: 28px;
-  width: clamp(96px, 9vw, 124px); aspect-ratio: 1; z-index: 2;
+  position: absolute; right: -22px; bottom: 22px;
+  width: clamp(94px, 8.8vw, 118px); aspect-ratio: 1; z-index: 2;
   filter: drop-shadow(0 3px 10px rgba(22, 46, 71, .07));
 }
 .emblem svg { width: 100%; height: 100%; display: block; animation: emblemSpin 48s linear infinite; }
 .emblem-text {
-  font-family: var(--serif-en); font-size: 11.2px; font-weight: 500;
-  letter-spacing: 1.05px; fill: var(--ink-2);
+  font-family: var(--serif-en); font-size: 11.8px; font-weight: 500;
+  letter-spacing: .85px; fill: var(--ink-2);
 }
 @keyframes emblemSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .emblem svg { animation: none; } }
@@ -601,7 +603,7 @@ a:focus-visible, button:focus-visible {
 
   .primary-nav {
     position: fixed; inset: 0; z-index: 55; border-bottom: 0;
-    background: rgba(250, 251, 253, .985);
+    background: var(--bg);
     opacity: 0; visibility: hidden; pointer-events: none;
     overflow-y: auto; padding: 152px 0 48px;
     transition: opacity .3s ease, visibility .3s ease;
@@ -631,9 +633,9 @@ a:focus-visible, button:focus-visible {
   .primary-nav a::after { display: none; }
   .primary-nav a.is-active { color: var(--cherry); }
 
-  .home-cover-inner { grid-template-columns: 1fr; gap: 52px; }
+  .home-cover-inner { grid-template-columns: 1fr; gap: 48px; }
   .home-art { width: 100%; }
-  .hero-figure { width: min(100%, 400px); }
+  .hero-figure { width: min(100%, 390px); }
   .page-hero-copy { max-width: none; }
 }
 
