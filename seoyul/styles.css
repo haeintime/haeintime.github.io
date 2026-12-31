@@ -1950,3 +1950,9 @@ a.school-tel:hover, a.school-tel:focus-visible { color: #1D4B73; border-color: #
 .compare-no, .form-no { color: #A67F42; }
 .school-mini-badge { color: #2F6E9F; }
 .compare-slot { border-color: #CFE5F5; }
+.info-card .note { color: #2F6E9F; }
+.step-no, .tl-no { color: #A67F42; }
+.quote-mark { color: #C59B57; opacity: .55; }
+.tl-flag { color: #2F6E9F; border-color: #CFE5F5; background: #E6F3FC; }
+.note-card h3 .icon { color: #4A93CB; }
+.note-card { border-color: #CFE5F5; background: #E6F3FC; }
