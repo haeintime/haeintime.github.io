@@ -892,3 +892,6 @@ ul, ol { padding: 0; list-style: none; }
 .badge-red { background: var(--down-bg); color: #C0392B; }
 .badge-next { background: var(--sky); color: var(--blue-deep); }
 .week-counts { grid-template-columns: repeat(4, 1fr); }
+/* 하단 메뉴 6탭(홈·일정·대리점·방문일지·자료실·질병코드) */
+.bottom-nav { grid-template-columns: repeat(6, 1fr); }
+.nav-btn { padding-left: 1px; padding-right: 1px; }
