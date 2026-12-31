@@ -360,32 +360,27 @@
   }
 
   /* =========================================================
-     1. #sec-top — 커버(명함형 매거진 표지) + 에디토리얼 리드
+     1. #sec-top — 커버(딥 네이비 럭셔리 에디션 표지) + 에디토리얼 리드
      ========================================================= */
   function coverSection() {
     var h = D.home;
     return '<section class="home-cover" id="sec-top" aria-label="표지">' +
-      '<div class="wrap">' +
-        '<div class="cover-card">' +
-          '<div class="cover-card-top">' +
-            '<span class="cover-card-brand">' + D.site.name + '</span>' +
-            '<span class="cover-card-issue">Issue 01 · ' + D.site.year + '</span>' +
-          '</div>' +
-          '<div class="home-cover-inner">' +
-            '<div class="home-copy">' +
-              '<p class="cover-eyebrow">' + h.eyebrow + '</p>' +
-              '<h1 class="display home-title">' + lines(h.title) + '</h1>' +
-              '<p class="cover-badge"><span class="cover-badge-mark" aria-hidden="true"></span><span>' + D.about.desc.join(' · ') + '</span></p>' +
-              '<p class="home-lead">' + h.lead + '</p>' +
-              '<p class="home-desc">' + h.desc.join('<br>') + '</p>' +
-              '<div class="hero-actions">' +
-                '<a class="btn btn-primary" href="#sec-about">서율 소개 보기</a>' +
-                '<a class="btn btn-ghost" href="#sec-cheers">응원 남기기</a>' +
-              '</div>' +
+      '<div class="cover-hero" id="coverHero">' +
+        '<div class="wrap cover-hero-inner">' +
+          '<div class="home-copy">' +
+            '<p class="cover-eyebrow">' + h.eyebrow + '</p>' +
+            '<h1 class="display home-title">' + lines(h.title) + '</h1>' +
+            '<p class="home-lead">' + h.lead + '</p>' +
+            '<p class="home-desc">' + h.desc[0] + '</p>' +
+            '<div class="hero-actions">' +
+              '<a class="btn btn-primary" href="#sec-about">서율 소개 보기</a>' +
+              '<a class="btn btn-ghost" href="#sec-cheers">응원 남기기</a>' +
             '</div>' +
-            '<div class="home-art" id="heroArtSlot"></div>' +
           '</div>' +
-          '<div class="cover-card-foot">' +
+        '</div>' +
+        '<div class="home-art" id="heroArtSlot"></div>' +
+        '<div class="cover-hero-foot">' +
+          '<div class="wrap">' +
             '<span class="cover-foot-name">' + D.site.student + '</span>' +
             '<span class="cover-foot-motto">made with a dream</span>' +
           '</div>' +
@@ -1321,7 +1316,53 @@
     requestAnimationFrame(function () {
       scrollToSection(id, false);
       if (id !== 'sec-top' && id.indexOf('sec-') === 0) setActive(id);
+      updateNavTheme();
     });
+  }
+
+  /* ───────────── 커버(딥 네이비) 높이·네비 테마 동기화 ───────────── */
+  function syncChromeVar() {
+    var header = document.querySelector('.site-header');
+    var nav = document.getElementById('primaryNav');
+    if (!header) return;
+    var h = header.offsetHeight + (nav ? nav.offsetHeight : 0);
+    document.documentElement.style.setProperty('--chrome-h', h + 'px');
+  }
+
+  function updateNavTheme() {
+    var nav = document.getElementById('primaryNav');
+    var hero = document.getElementById('coverHero');
+    if (!nav || !hero) return;
+    var navH = nav.getBoundingClientRect().height;
+    var past = hero.getBoundingClientRect().bottom <= navH + 1;
+    document.body.classList.toggle('is-past-cover', past);
+  }
+
+  function watchCoverChrome() {
+    syncChromeVar();
+    updateNavTheme();
+    var brand = document.querySelector('.brand');
+    if (brand) {
+      brand.addEventListener('click', function (e) {
+        e.preventDefault();
+        try { history.replaceState(null, '', '#sec-top'); } catch (err) { /* noop */ }
+        scrollToSection('sec-top', true);
+        setActive(null);
+      });
+    }
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; updateNavTheme(); });
+    }, { passive: true });
+    window.addEventListener('resize', function () {
+      syncChromeVar();
+      updateNavTheme();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { syncChromeVar(); updateNavTheme(); });
+    }
   }
 
   /* ───────────── 시작 ───────────── */
@@ -1352,6 +1393,7 @@
     bindSchools();
     initCheers();
     setupSpy();
+    watchCoverChrome();
 
     window.addEventListener('hashchange', function () {
       var raw = location.hash.replace(/^#\/?/, '').trim();

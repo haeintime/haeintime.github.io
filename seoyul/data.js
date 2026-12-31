@@ -52,12 +52,11 @@ window.SEOYUL = {
 
   /* ───────────── 1. 홈 ───────────── */
   home: {
-    eyebrow: "SEOYUL'S PÂTISSERIE JOURNEY",
+    eyebrow: "SEOYUL'S PÂTISSERIE JOURNEY · ISSUE 01",
     title: ["꿈을 굽고,", "성장을 기록하다"],
     lead: "파티셰를 꿈꾸는 한서율의 포트폴리오",
     desc: [
-      "작은 도전과 배움이 모여 나만의 디저트가 되는 곳",
-      "만드는 과정부터 새로운 발견까지, 한 걸음씩 기록합니다"
+      "작은 도전과 배움이 모여 나만의 디저트가 되는 곳"
     ],
     statement: {
       title: ["오늘의 작은 시도가", "내일의 나를 만듭니다"],

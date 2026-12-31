@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>서율의 파티세리 여정 · 한서율의 포트폴리오</title>
 <meta name="description" content="파티셰를 꿈꾸는 한서율의 성장 포트폴리오. 꿈을 굽고, 성장을 기록하다.">
-<meta name="theme-color" content="#FAFBFD">
+<meta name="theme-color" content="#05080C">
+<link rel="preload" as="image" href="assets/hero-navy-cake.webp" type="image/webp" fetchpriority="high">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,31 +59,13 @@
   </div>
 </footer>
 
-<!-- 히어로 일러스트: 수채화 케이크 + 아치 프레임 + 회전 엠블럼 -->
+<!-- 히어로 일러스트: 딥 네이비 스튜디오의 2단 케이크 (보그 푸드 화보) -->
 <template id="heroArt">
-  <figure class="hero-figure">
-    <div class="arch-frame">
-      <div class="arch-inner">
-        <img class="hero-img" src="assets/hero-cake.png" alt="파우더 블루 버터크림 케이크 위에 체리 세 알과 잎사귀가 올라간 수채화 일러스트" width="864" height="1152">
-      </div>
-    </div>
-    <span class="emblem" aria-hidden="true">
-      <svg viewBox="0 0 200 200">
-        <defs>
-          <path id="emblemRing" d="M100,100 m-67,0 a67,67 0 1,1 134,0 a67,67 0 1,1 -134,0"/>
-        </defs>
-        <circle cx="100" cy="100" r="99" fill="#FAFBFD" stroke="#CFDCE7" stroke-width="1"/>
-        <circle cx="100" cy="100" r="91" fill="none" stroke="#C9DEEE" stroke-width=".6"/>
-        <text class="emblem-text"><textPath href="#emblemRing" startOffset="0">SEOYUL · PÂTISSERIE · 2026 · SEOYUL · PÂTISSERIE · 2026 · </textPath></text>
-        <circle cx="100" cy="100" r="45" fill="#F2F6FA" stroke="#CFDCE7" stroke-width=".8"/>
-        <circle cx="94" cy="106" r="7.4" fill="#B4534D"/>
-        <circle cx="108" cy="108.5" r="6" fill="#B4534D" opacity=".82"/>
-        <path d="M94 99c2-7 7-11 13-12" fill="none" stroke="#254361" stroke-width="1.3" stroke-linecap="round"/>
-        <path d="M108 102.5c1-5 3-7.5 6-8.5" fill="none" stroke="#254361" stroke-width="1.3" stroke-linecap="round"/>
-        <path d="M104 86.5c4.4-4.4 10.4-4.4 14.6 0-4.2 3.4-10.2 3.4-14.6 0z" fill="#8FA98E"/>
-      </svg>
-    </span>
-    <figcaption class="hero-caption"><span>made with a dream</span></figcaption>
+  <figure class="hero-art">
+    <picture>
+      <source srcset="assets/hero-navy-cake.webp" type="image/webp">
+      <img class="hero-img" src="assets/hero-navy-cake.jpg" alt="딥 네이비 배경 위에서 체리와 금박으로 장식한 화이트·파우더 블루 2단 케이크" width="864" height="1152" fetchpriority="high" decoding="async">
+    </picture>
   </figure>
 </template>
 

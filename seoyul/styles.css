@@ -1558,3 +1558,186 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
   .cheer-field textarea { font-size: 16px; }
   .cheers-submit { padding: 15px 22px; }
 }
+
+/* =========================================================
+   Cover — Midnight Navy Luxury Edition (딥 네이비 럭셔리 표지)
+   Backdrop sampled from hero_opt2_midnight_navy.png left edge: #05080C
+   Ivory #FAFBFD · Champagne gold #DFC498 · full-bleed Vogue food spread
+   ========================================================= */
+:root {
+  --navy-950: #05080C;
+  --navy-900: #081018;
+  --navy-800: #102030;
+  --gold: #DFC498;
+  --gold-soft: #EAD6B2;
+  --ivory: #FAFBFD;
+}
+
+/* ── Masthead: navy to blend with cover ── */
+.site-header { background: var(--navy-950); }
+.site-header .masthead-bar { border-bottom-color: rgba(223, 196, 152, .22); }
+.site-header .masthead-bar-inner { color: rgba(250, 251, 253, .64); }
+.site-header .masthead-motto { color: var(--gold); }
+.site-header .masthead { border-bottom-color: rgba(223, 196, 152, .16); }
+.site-header .brand-title { color: var(--ivory); }
+.site-header .brand-sub { color: rgba(234, 214, 178, .86); }
+
+/* ── Sticky nav: dark over cover, light after ── */
+.primary-nav {
+  background: var(--navy-950);
+  border-bottom-color: rgba(223, 196, 152, .22);
+  transition: background .3s ease, border-color .3s ease;
+}
+.primary-nav a { color: rgba(250, 251, 253, .74); }
+.primary-nav a::after { background: var(--gold); }
+.primary-nav a:hover, .primary-nav a:focus-visible { color: var(--ivory); }
+.primary-nav a.is-active { color: var(--gold); }
+.primary-nav a.is-active::after { background: var(--gold); }
+body.is-past-cover .primary-nav {
+  background: rgba(250, 251, 253, .97);
+  border-bottom-color: var(--rule);
+}
+body.is-past-cover .primary-nav a { color: var(--ink-2); }
+body.is-past-cover .primary-nav a:hover,
+body.is-past-cover .primary-nav a:focus-visible { color: var(--ink); }
+body.is-past-cover .primary-nav a::after { background: var(--ink); }
+body.is-past-cover .primary-nav a.is-active { color: var(--ink); }
+body.is-past-cover .primary-nav a.is-active::after { background: var(--cherry); }
+@media (max-width: 1040px) {
+  .primary-nav a.is-active { color: var(--gold); }
+  body.is-past-cover .primary-nav a.is-active { color: var(--ink); }
+}
+
+/* ── Cover hero ── */
+.home-cover { padding: 0; }
+.cover-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center;
+  min-height: clamp(560px, calc(100vh - var(--chrome-h, 168px)), 790px);
+  min-height: clamp(560px, calc(100svh - var(--chrome-h, 168px)), 790px);
+  color: var(--ivory);
+  background-color: var(--navy-950);
+  background-image: radial-gradient(30% 58% at 18% 42%, rgba(30, 58, 80, .34) 0%, rgba(5, 8, 12, 0) 72%);
+  border-bottom: 1px solid rgba(223, 196, 152, .34);
+}
+.cover-hero-inner {
+  position: relative; z-index: 2;
+  padding-top: clamp(54px, 8vh, 96px);
+  padding-bottom: clamp(70px, 10vh, 110px);
+}
+.home-copy { max-width: 640px; }
+.cover-hero .cover-eyebrow {
+  display: flex; align-items: center; gap: 14px;
+  margin: 0 0 clamp(18px, 2vw, 26px);
+  font-size: .7rem; font-weight: 500; letter-spacing: .3em;
+  text-transform: uppercase; color: var(--gold);
+}
+.cover-hero .cover-eyebrow::before {
+  content: ""; flex: 0 0 auto; width: 38px; height: 1px; background: var(--gold); opacity: .85;
+}
+.cover-hero .home-title {
+  margin: 0; font-family: var(--serif-ko); font-weight: 600;
+  font-size: clamp(2.5rem, 4.7vw, 4.3rem); line-height: 1.24; letter-spacing: -.025em;
+  color: var(--ivory);
+  text-shadow: 0 2px 32px rgba(0, 0, 0, .4);
+}
+.cover-hero .home-lead {
+  margin: clamp(20px, 2.4vw, 30px) 0 0;
+  font-family: var(--serif-ko); font-weight: 500;
+  font-size: clamp(1.08rem, 1.5vw, 1.28rem); line-height: 1.6; letter-spacing: -.01em;
+  color: var(--ivory);
+}
+.cover-hero .home-desc {
+  margin: 8px 0 0; font-size: 15px; line-height: 1.8;
+  color: rgba(250, 251, 253, .68); font-weight: 400;
+}
+.cover-hero .hero-actions { margin-top: clamp(26px, 3.2vw, 40px); gap: 12px; }
+.cover-hero .btn { padding: 15px 32px; font-size: .82rem; letter-spacing: .14em; }
+.cover-hero .btn-primary {
+  background: var(--ivory); color: var(--navy-950); border-color: var(--ivory); font-weight: 600;
+}
+.cover-hero .btn-primary:hover,
+.cover-hero .btn-primary:focus-visible { background: var(--gold); border-color: var(--gold); color: var(--navy-950); }
+.cover-hero .btn-ghost {
+  background: rgba(250, 251, 253, .04); color: var(--ivory); border-color: rgba(250, 251, 253, .55);
+}
+.cover-hero .btn-ghost:hover,
+.cover-hero .btn-ghost:focus-visible { border-color: var(--gold); color: var(--gold); background: rgba(223, 196, 152, .08); }
+.cover-hero a:focus-visible { outline-color: var(--gold); }
+
+/* art layer: full-height cake anchored bottom-right, feathered into navy */
+.cover-hero .home-art {
+  position: absolute; right: 0; bottom: 0; z-index: 1;
+  height: 114%; width: auto; aspect-ratio: 3 / 4;
+  display: block; pointer-events: none;
+}
+.cover-hero .hero-art { display: block; width: 100%; height: 100%; margin: 0; }
+.cover-hero .hero-art picture { display: block; width: 100%; height: 100%; }
+.cover-hero .hero-img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 100%; }
+.cover-hero .home-art::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; left: -180px; z-index: 2; pointer-events: none;
+  background: linear-gradient(to right,
+    rgba(5, 8, 12, 0) 0%, var(--navy-950) 20%, rgba(5, 8, 12, .97) 26%,
+    rgba(5, 8, 12, .72) 34%, rgba(5, 8, 12, .32) 42%, rgba(5, 8, 12, 0) 52%);
+}
+
+/* hero foot */
+.cover-hero-foot {
+  position: absolute; left: 0; right: 0; bottom: clamp(16px, 2.2vw, 26px);
+  z-index: 3; pointer-events: none;
+}
+.cover-hero-foot .wrap { display: flex; align-items: baseline; gap: 16px; }
+.cover-hero-foot .cover-foot-name {
+  font-family: var(--serif-ko); font-weight: 600; font-size: 1.02rem;
+  letter-spacing: .2em; color: var(--ivory);
+}
+.cover-hero-foot .cover-foot-motto {
+  font-family: var(--serif-en); font-style: italic; font-size: 1.08rem;
+  letter-spacing: .05em; color: var(--gold);
+}
+.cover-hero-foot .cover-foot-motto::before {
+  content: ""; display: inline-block; width: 28px; height: 1px;
+  background: rgba(223, 196, 152, .7); vertical-align: middle; margin-right: 16px;
+}
+#sec-top .statement { margin-top: clamp(28px, 4vw, 52px); }
+
+/* tablet */
+@media (max-width: 1040px) {
+  .cover-hero .home-art { height: 108%; }
+  .home-copy { max-width: 560px; }
+}
+
+/* mobile */
+@media (max-width: 640px) {
+  .cover-hero {
+    display: block;
+    min-height: max(620px, calc(100vh - var(--chrome-h, 156px)));
+    min-height: max(620px, calc(100svh - var(--chrome-h, 156px)));
+    background-image: none;
+  }
+  .cover-hero-inner { padding-top: 30px; padding-bottom: 0; }
+  .home-copy { max-width: none; }
+  .cover-hero .cover-eyebrow { font-size: .6rem; letter-spacing: .22em; gap: 10px; margin-bottom: 14px; }
+  .cover-hero .cover-eyebrow::before { width: 22px; }
+  .cover-hero .home-title { font-size: clamp(2rem, 8.9vw, 2.5rem); line-height: 1.28; }
+  .cover-hero .home-lead { margin-top: 14px; font-size: 1.02rem; }
+  .cover-hero .home-desc { margin-top: 4px; font-size: 14px; line-height: 1.66; }
+  .cover-hero .hero-actions { margin-top: 18px; gap: 8px; }
+  .cover-hero .btn { padding: 13px 20px; font-size: .78rem; letter-spacing: .1em; }
+  .cover-hero .home-art {
+    height: auto; width: 100%; aspect-ratio: auto; top: auto;
+  }
+  .cover-hero .hero-art, .cover-hero .hero-art picture { height: auto; }
+  .cover-hero .hero-img { width: 100%; height: auto; }
+  .cover-hero .home-art::after {
+    left: 0;
+    background: linear-gradient(180deg,
+      var(--navy-950) 0%, rgba(5, 8, 12, .86) 7%, rgba(5, 8, 12, .4) 14%,
+      rgba(5, 8, 12, 0) 22%);
+  }
+  .cover-hero-foot { bottom: 14px; }
+  .cover-hero-foot .wrap { width: calc(100% - 40px); gap: 10px; }
+  .cover-hero-foot .cover-foot-name { font-size: .86rem; letter-spacing: .16em; }
+  .cover-hero-foot .cover-foot-motto { font-size: .94rem; }
+  .cover-hero-foot .cover-foot-motto::before { width: 16px; margin-right: 10px; }
+}
