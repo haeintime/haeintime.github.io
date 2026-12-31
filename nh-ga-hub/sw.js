@@ -1,9 +1,9 @@
 /* NH 충청GA 통합 현장 허브 — PWA 서비스 워커 (오프라인 캐시) */
-var CACHE = 'nh-ga-hub-v10';
+var CACHE = 'nh-ga-hub-v11';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=2',
   './data.js',
   './app.js',
   './manifest.json',
