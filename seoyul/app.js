@@ -1,0 +1,487 @@
+/* =========================================================
+   서율의 파티세리 여정 — 화면 그리기 & 해시 라우팅
+   10개 페이지: #home #about #dream #gallery #journal
+                #reading #bakery #schools #challenge #growth
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var D = window.SEOYUL;
+  var main = document.getElementById('main');
+  var navList = document.getElementById('navList');
+  var header = document.getElementById('top');
+  var navToggle = document.getElementById('navToggle');
+  var heroTpl = document.getElementById('heroArt');
+
+  /* ───────────── 아이콘 (24×24, 선 그리기) ───────────── */
+  var ICON = {
+    whisk: '<path d="M9.2 3.6c-1.9 2.5-2.3 6.6.1 9.5 1.4 1.7 3.9 1.7 5.3 0 2.4-2.9 2-7 .1-9.5"/><path d="M12 3.2v9.6"/><path d="M12 12.8V20"/><path d="M10.4 20h3.2"/>',
+    book: '<path d="M12 6.6C10 4.9 7 4.6 4 5.3v13c3-.7 6-.4 8 1.3 2-1.7 5-2 8-1.3v-13c-3-.7-6-.4-8 1.3z"/><path d="M12 6.6v13"/>',
+    sprout: '<path d="M12 21v-8"/><path d="M12 13.2c0-3.5-2.5-5.6-6.2-6.1 0 3.6 2.6 5.7 6.2 6.1z"/><path d="M12 11.2c0-4 2.9-6.3 7.2-6.9 0 4.1-2.9 6.4-7.2 6.9z"/>',
+    drop: '<path d="M12 3.6c3.1 3.9 5.6 6.8 5.6 10.1a5.6 5.6 0 0 1-11.2 0c0-3.3 2.5-6.2 5.6-10.1z"/><path d="M9.6 14.2c.3 1.5 1.3 2.4 2.7 2.6"/>',
+    pen: '<path d="M4 20l4.6-1.1 9.9-9.9-3.5-3.5-9.9 9.9z"/><path d="M13.4 7l3.5 3.5"/><path d="M4 20h5"/>',
+    cake: '<path d="M4.5 20h15"/><path d="M6.5 20v-7.2c0-1 .8-1.8 1.8-1.8h7.4c1 0 1.8.8 1.8 1.8V20"/><path d="M6.5 15.2c1.3.8 2.6-.3 3.9.2 1.2.5 1.9-.7 3.2-.2 1.1.4 2 .3 3.4-.2"/><circle cx="12" cy="8.6" r="1.5"/><path d="M12 7.1c.2-.9.9-1.5 1.8-1.6"/>',
+    pin: '<path d="M12 21s6-5.4 6-11a6 6 0 1 0-12 0c0 5.6 6 11 6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+    cap: '<path d="M3 9.6l9-4 9 4-9 4z"/><path d="M7 11.6V16c2.8 2.3 7.2 2.3 10 0v-4.4"/><path d="M21 9.6V15"/>',
+    medal: '<circle cx="12" cy="14.6" r="4.4"/><path d="M8.6 10.7L6 4h4l2 5"/><path d="M15.4 10.7L18 4h-4l-2 5"/><path d="M12 13l.6 1.3 1.4.2-1 .9.3 1.4-1.3-.7-1.3.7.3-1.4-1-.9 1.4-.2z"/>',
+    sparkle: '<path d="M12 3l2.2 6.3 6.3 2.2-6.3 2.2L12 20l-2.2-6.3L3.5 11.5l6.3-2.2z"/>'
+  };
+
+  function icon(name, cls) {
+    return '<svg class="icon' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[name] || ICON.sparkle) + '</svg>';
+  }
+
+  function lines(arr) {
+    return (arr || []).map(function (l) { return '<span>' + l + '</span>'; }).join('');
+  }
+
+  function heroBadge(name) {
+    return '<div class="hero-badge" aria-hidden="true">' +
+      '<svg viewBox="0 0 200 200">' +
+        '<circle cx="100" cy="100" r="94" fill="#FFFFFF" opacity=".7"/>' +
+        '<circle cx="100" cy="100" r="72" fill="#DCEBFF"/>' +
+        '<path d="M30 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#C85A53" opacity=".5"/>' +
+        '<path d="M166 128l1.8 4.5 4.5 1.8-4.5 1.8-1.8 4.5-1.8-4.5-4.5-1.8 4.5-1.8z" fill="#7FA08A" opacity=".6"/>' +
+        '<circle cx="160" cy="52" r="5" fill="#8EC5F0" opacity=".8"/>' +
+        '<g class="badge-glyph" transform="translate(58 58) scale(3.5)">' + (ICON[name] || ICON.sparkle) + '</g>' +
+      '</svg>' +
+    '</div>';
+  }
+
+  function emptyArt(name) {
+    return '<div class="empty-art" aria-hidden="true">' +
+      '<svg viewBox="0 0 120 120">' +
+        '<circle cx="60" cy="60" r="56" fill="#E8F3FF"/>' +
+        '<circle cx="60" cy="60" r="45" fill="#FFFFFF" stroke="#C9DFF3" stroke-width="1.6" stroke-dasharray="3 6" stroke-linecap="round"/>' +
+        '<path d="M98 30l2.6 6.4 6.4 2.6-6.4 2.6-2.6 6.4-2.6-6.4-6.4-2.6 6.4-2.6z" fill="#C85A53" opacity=".45"/>' +
+        '<g class="art-glyph" transform="translate(40 40) scale(1.68)">' + (ICON[name] || ICON.sparkle) + '</g>' +
+      '</svg>' +
+    '</div>';
+  }
+
+  function emptyState(title, desc, artName) {
+    return '<div class="empty-card">' +
+      emptyArt(artName) +
+      '<h3 class="empty-title">' + title + '</h3>' +
+      '<p class="empty-desc">' + desc + '</p>' +
+    '</div>';
+  }
+
+  function pageHero(page, badgeIcon) {
+    var lead = Array.isArray(page.lead) ? page.lead.join('<br>') : (page.lead || '');
+    var desc = (page.desc && page.desc.length) ? '<p class="desc">' + page.desc.join('<br>') + '</p>' : '';
+    return '<section class="page-hero">' +
+      '<div class="wrap page-hero-inner">' +
+        '<div class="hero-copy">' +
+          '<p class="eyebrow">' + page.eyebrow + '</p>' +
+          '<h1 class="display page-title">' + lines(page.title) + '</h1>' +
+          '<p class="lead">' + lead + '</p>' +
+          desc +
+        '</div>' +
+        (badgeIcon ? heroBadge(badgeIcon) : '') +
+      '</div>' +
+    '</section>';
+  }
+
+  function formSection(title, form) {
+    var cards = (form || []).map(function (f, i) {
+      return '<div class="form-card">' +
+        '<span class="form-no">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<div><h3>' + f.label + '</h3><p>' + f.desc + '</p></div>' +
+      '</div>';
+    }).join('');
+    return '<section class="block">' +
+      '<div class="wrap">' +
+        '<div class="section-head"><h2 class="section-title">' + title + '</h2></div>' +
+        '<div class="form-grid">' + cards + '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
+  /* ───────────── 1. 홈 ───────────── */
+  function renderHome() {
+    var h = D.home;
+    var cards = h.explore.cards.map(function (c) {
+      var links = c.links.map(function (l) {
+        return '<a class="card-link" href="#' + l.route + '">' + l.label + '</a>';
+      }).join('<span class="card-sep" aria-hidden="true">·</span>');
+      return '<article class="explore-card">' +
+        '<span class="icon-tile">' + icon(c.icon) + '</span>' +
+        '<p class="card-tag">' + c.tag + '</p>' +
+        '<h3 class="card-title">' + links + '</h3>' +
+        '<p class="card-desc">' + c.desc + '</p>' +
+      '</article>';
+    }).join('');
+
+    var flow = h.waiting.flow.map(function (s, i) {
+      return (i ? '<li class="flow-arrow" aria-hidden="true">→</li>' : '') + '<li>' + s + '</li>';
+    }).join('');
+
+    return '<div class="page">' +
+      '<section class="home-hero">' +
+        '<div class="wrap home-hero-inner">' +
+          '<div class="home-copy">' +
+            '<p class="eyebrow">' + h.eyebrow + '</p>' +
+            '<h1 class="display home-title">' + lines(h.title) + '</h1>' +
+            '<p class="home-lead">' + h.lead + '</p>' +
+            '<p class="home-desc">' + h.desc.join('<br>') + '</p>' +
+            '<div class="hero-actions">' +
+              '<a class="btn btn-primary" href="#about">서율 소개 보기</a>' +
+              '<a class="btn btn-ghost" href="#gallery">작품 갤러리</a>' +
+            '</div>' +
+          '</div>' +
+          '<div class="home-art" id="heroArtSlot"></div>' +
+        '</div>' +
+        '<svg class="hero-wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 38C240 78 480 6 720 28s480 52 720 12v40H0z" fill="#F6FAFF"/></svg>' +
+      '</section>' +
+
+      '<section class="statement">' +
+        '<div class="wrap">' +
+          '<span class="ornament" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span>' +
+          '<h2>' + h.statement.title.join('<br>') + '</h2>' +
+          '<p>' + h.statement.desc.join('<br>') + '</p>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="explore">' +
+        '<div class="wrap">' +
+          '<div class="section-head">' +
+            '<p class="eyebrow">' + h.explore.eyebrow + '</p>' +
+            '<h2 class="display section-title">' + h.explore.title + '</h2>' +
+          '</div>' +
+          '<div class="explore-grid">' + cards + '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="waiting">' +
+        '<div class="wrap">' +
+          '<div class="waiting-card">' +
+            '<span class="waiting-icon">' + icon('sparkle') + '</span>' +
+            '<h2>' + h.waiting.title + '</h2>' +
+            '<p>' + h.waiting.desc.join('<br>') + '</p>' +
+            '<ul class="flow">' + flow + '</ul>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
+  /* ───────────── 2. 서율 소개 ───────────── */
+  function renderAbout() {
+    var p = D.about;
+    var cards = p.cards.map(function (c) {
+      return '<article class="info-card">' +
+        '<span class="icon-tile">' + icon(c.icon) + '</span>' +
+        '<h3>' + c.title + '</h3>' +
+        (c.desc ? '<p>' + c.desc + '</p>' : '') +
+        (c.items ? '<ul class="item-chips">' + c.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>' : '') +
+        (c.note ? '<p class="note">' + c.note + '</p>' : '') +
+      '</article>';
+    }).join('');
+    return '<div class="page">' +
+      pageHero(p, 'drop') +
+      '<section class="block"><div class="wrap"><div class="about-grid">' + cards + '</div></div></section>' +
+    '</div>';
+  }
+
+  /* ───────────── 3. 나의 꿈 ───────────── */
+  function renderDream() {
+    var p = D.dream;
+    var steps = p.steps.map(function (s) {
+      return '<article class="step-card">' +
+        '<span class="step-no">' + s.no + '</span>' +
+        '<h3>' + s.title + '</h3>' +
+        '<p>' + s.desc + '</p>' +
+      '</article>';
+    }).join('');
+    var note = '<div class="note-card">' +
+      '<div><h3>' + icon('pen') + p.note.title + '</h3></div>' +
+      '<ul class="item-chips rose">' + p.note.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>' +
+    '</div>';
+    return '<div class="page">' +
+      pageHero(p, 'sparkle') +
+      '<section class="block"><div class="wrap"><div class="dream-steps">' + steps + '</div>' + note + '</div></section>' +
+    '</div>';
+  }
+
+  /* ───────────── 4. 작품 갤러리 ───────────── */
+  function galleryContent(filter) {
+    var all = D.gallery.items || [];
+    var items = (!filter || filter === '전체') ? all : all.filter(function (it) {
+      var cat = it.category || '';
+      return cat === filter || cat.split(/\s*[·/]\s*/).indexOf(filter) !== -1;
+    });
+    if (!items.length) {
+      var desc = (all.length && filter !== '전체')
+        ? '‘' + filter + '’ 카테고리의 첫 작품을 기다리고 있습니다.'
+        : D.gallery.emptyDesc;
+      return emptyState(D.gallery.emptyTitle, desc, 'cake');
+    }
+    return '<div class="work-grid">' + items.map(workCard).join('') + '</div>';
+  }
+
+  function workCard(it) {
+    return '<article class="work-card">' +
+      '<div class="work-thumb">' + (it.image
+        ? '<img src="' + it.image + '" alt="' + (it.title || '작품') + ' 사진" loading="lazy">'
+        : '<span class="work-thumb-empty">' + icon('cake') + '</span>') + '</div>' +
+      '<div class="work-body">' +
+        '<div class="work-meta"><span class="badge">' + (it.category || '작품') + '</span><span class="work-date">' + (it.date || '') + '</span></div>' +
+        '<h3 class="work-title">' + (it.title || '작품') + '</h3>' +
+        (it.intent ? '<p class="work-row"><strong>표현 의도</strong> ' + it.intent + '</p>' : '') +
+        (it.observation ? '<p class="work-row"><strong>완성 후 관찰</strong> ' + it.observation + '</p>' : '') +
+        (it.next ? '<p class="work-row"><strong>다음 도전</strong> ' + it.next + '</p>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function renderGallery() {
+    var p = D.gallery;
+    var chips = p.filters.map(function (f, i) {
+      return '<button type="button" class="filter-chip' + (i === 0 ? ' is-active' : '') + '" data-filter="' + f + '" aria-pressed="' + (i === 0) + '">' + f + '</button>';
+    }).join('');
+    return '<div class="page">' +
+      pageHero(p, 'cake') +
+      '<section class="block">' +
+        '<div class="wrap">' +
+          '<div class="filter-bar" id="galleryFilters" role="group" aria-label="작품 카테고리">' + chips + '</div>' +
+          '<div id="galleryGrid">' + galleryContent(p.filters[0]) + '</div>' +
+        '</div>' +
+      '</section>' +
+      formSection(p.formTitle, p.form) +
+    '</div>';
+  }
+
+  function bindGallery() {
+    var bar = document.getElementById('galleryFilters');
+    var grid = document.getElementById('galleryGrid');
+    if (!bar || !grid) return;
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-filter]');
+      if (!btn) return;
+      bar.querySelectorAll('.filter-chip').forEach(function (b) {
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      grid.innerHTML = galleryContent(btn.dataset.filter);
+    });
+  }
+
+  /* ───────────── 5. 실습일지 ───────────── */
+  function monthLabel(m) {
+    if (!m || m === '날짜 미정') return '날짜 미정';
+    var parts = String(m).split('-');
+    if (parts.length < 2) return m;
+    return parts[0] + '년 ' + Number(parts[1]) + '월';
+  }
+
+  function journalCard(e) {
+    var rows = [
+      ['목표', e.goal], ['참고 레시피', e.recipe], ['재료', e.ingredients],
+      ['도구', e.tools], ['오븐', [e.temperature, e.time].filter(Boolean).join(' · ')],
+      ['만드는 과정', e.process], ['잘된 점', e.good], ['어려웠던 점', e.hard],
+      ['원인 추정', e.cause], ['다음에 바꿀 한 가지', e.next]
+    ].filter(function (r) { return r[1]; });
+    return '<article class="journal-card">' +
+      '<div class="journal-head"><h3>' + (e.menu || '실습 기록') + '</h3>' + (e.date ? '<span class="journal-date">' + e.date + '</span>' : '') + '</div>' +
+      rows.map(function (r) { return '<p class="journal-row"><strong>' + r[0] + '</strong> ' + r[1] + '</p>'; }).join('') +
+    '</article>';
+  }
+
+  function journalTimeline(entries) {
+    var sorted = entries.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    var groups = [];
+    sorted.forEach(function (e) {
+      var m = String(e.date || '').slice(0, 7) || '날짜 미정';
+      var g = groups.filter(function (x) { return x.m === m; })[0];
+      if (!g) { g = { m: m, list: [] }; groups.push(g); }
+      g.list.push(e);
+    });
+    return '<ol class="timeline-list">' + groups.map(function (g) {
+      return '<li class="timeline-month">' +
+        '<div class="month-label"><span class="month-dot"></span><span>' + monthLabel(g.m) + '</span></div>' +
+        '<div class="month-entries">' + g.list.map(journalCard).join('') + '</div>' +
+      '</li>';
+    }).join('') + '</ol>';
+  }
+
+  function renderJournal() {
+    var p = D.journal;
+    var entries = p.entries || [];
+    var body = entries.length
+      ? journalTimeline(entries)
+      : emptyState(p.emptyTitle, p.emptyDesc, 'whisk');
+    return '<div class="page">' +
+      pageHero(p, 'whisk') +
+      '<section class="block"><div class="wrap">' + body + '</div></section>' +
+      formSection(p.formTitle, p.form) +
+    '</div>';
+  }
+
+  /* ───────────── 6~9. 기록 페이지 (독서 · 탐방 · 대학 · 대회) ───────────── */
+  var EMPTY_ICON = { reading: 'book', bakery: 'pin', schools: 'cap', challenge: 'medal' };
+  var RECORD_FIELDS = {
+    reading: [['title', '책'], ['author', '저자'], ['period', '읽은 기간'], ['summary', '핵심 내용'], ['thought', '나의 생각'], ['practice', '실습 연결']],
+    bakery: [['name', '매장'], ['date', '방문일'], ['menu', '선택한 메뉴'], ['taste', '디저트 관찰'], ['brand', '브랜드 관찰'], ['found', '나의 발견']],
+    schools: [['name', '학교·과정'], ['country', '국내/해외'], ['program', '과정'], ['notes', '알아본 내용'], ['judgment', '나의 판단'], ['checked', '확인일']],
+    challenge: [['name', '대회·자격증'], ['organizer', '주관기관'], ['date', '응시일'], ['prep', '준비 과정'], ['result', '결과'], ['review', '돌아보기']]
+  };
+
+  function recordSection(id) {
+    var p = D[id];
+    var items = p.items || [];
+    if (!items.length) return emptyState(p.emptyTitle, p.emptyDesc, EMPTY_ICON[id]);
+    var fields = RECORD_FIELDS[id];
+    var titleKey = fields[0][0];
+    return '<div class="work-grid">' + items.map(function (it) {
+      var rows = fields.slice(1).filter(function (f) { return it[f[0]]; });
+      return '<article class="work-card"><div class="work-body">' +
+        '<span class="badge">' + fields[0][1] + '</span>' +
+        '<h3 class="work-title">' + (it[titleKey] || '기록') + '</h3>' +
+        rows.map(function (f) { return '<p class="work-row"><strong>' + f[1] + '</strong> ' + it[f[0]] + '</p>'; }).join('') +
+      '</div></article>';
+    }).join('') + '</div>';
+  }
+
+  function renderRecordPage(id, badgeIcon) {
+    var p = D[id];
+    return '<div class="page">' +
+      pageHero(p, badgeIcon) +
+      '<section class="block"><div class="wrap">' + recordSection(id) + '</div></section>' +
+      formSection(p.formTitle, p.form) +
+    '</div>';
+  }
+
+  /* ───────────── 10. 성장 기록 ───────────── */
+  function renderGrowth() {
+    var p = D.growth;
+    var tl = p.timeline.map(function (t) {
+      return '<li class="tl-item">' +
+        '<div class="tl-rail"><span class="tl-dot"></span></div>' +
+        '<div class="tl-content">' +
+          '<span class="tl-year">' + t.year + '</span>' +
+          '<h3>' + t.title + '</h3>' +
+          '<p>' + t.desc + '</p>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+
+    var months = (p.months && p.months.length)
+      ? '<ol class="month-review-list">' + p.months.map(function (m) {
+          return '<li class="journal-card">' +
+            '<div class="journal-head"><h3>' + monthLabel(m.month) + ' 돌아보기</h3></div>' +
+            (m.learned ? '<p class="journal-row"><strong>새롭게 배운 것</strong> ' + m.learned + '</p>' : '') +
+            (m.hardest ? '<p class="journal-row"><strong>어려움에서 얻은 것</strong> ' + m.hardest + '</p>' : '') +
+            (m.next ? '<p class="journal-row"><strong>다음 달의 도전</strong> ' + m.next + '</p>' : '') +
+          '</li>';
+        }).join('') + '</ol>'
+      : '';
+
+    var qs = p.questions.map(function (q, i) {
+      return '<li><span class="q-no">Q' + (i + 1) + '</span><span>' + q + '</span></li>';
+    }).join('');
+
+    return '<div class="page">' +
+      pageHero(p, 'sprout') +
+      '<section class="block">' +
+        '<div class="wrap">' +
+          '<div class="section-head"><h2 class="section-title">' + p.timelineTitle + '</h2></div>' +
+          '<ol class="growth-timeline">' + tl + '</ol>' +
+          months +
+          '<div class="growth-pair">' +
+            '<div class="info-card">' +
+              '<span class="icon-tile">' + icon('pen') + '</span>' +
+              '<h3>' + p.nextTitle + '</h3>' +
+              '<p>' + p.nextDesc + '</p>' +
+            '</div>' +
+            '<div class="info-card">' +
+              '<span class="icon-tile">' + icon('sparkle') + '</span>' +
+              '<h3>' + p.questionsTitle + '</h3>' +
+              '<ul class="question-list">' + qs + '</ul>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+    '</div>';
+  }
+
+  /* ───────────── 라우팅 ───────────── */
+  var ROUTES = {
+    home: renderHome,
+    about: renderAbout,
+    dream: renderDream,
+    gallery: renderGallery,
+    journal: renderJournal,
+    reading: function () { return renderRecordPage('reading', 'book'); },
+    bakery: function () { return renderRecordPage('bakery', 'pin'); },
+    schools: function () { return renderRecordPage('schools', 'cap'); },
+    challenge: function () { return renderRecordPage('challenge', 'medal'); },
+    growth: renderGrowth
+  };
+
+  function buildNav() {
+    navList.innerHTML = D.nav.map(function (n) {
+      return '<li><a href="#' + n.id + '" data-route="' + n.id + '">' + n.label + '</a></li>';
+    }).join('');
+  }
+
+  function currentRoute() {
+    var raw = location.hash.replace(/^#\/?/, '').trim();
+    return Object.prototype.hasOwnProperty.call(ROUTES, raw) ? raw : 'home';
+  }
+
+  function closeMenu() {
+    header.classList.remove('nav-open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.setAttribute('aria-label', '메뉴 열기');
+  }
+
+  function updateNav(route) {
+    Array.prototype.forEach.call(navList.querySelectorAll('a'), function (a) {
+      var on = a.getAttribute('data-route') === route;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function render() {
+    var route = currentRoute();
+    main.innerHTML = ROUTES[route]();
+    var meta = D.nav.filter(function (n) { return n.id === route; })[0];
+    document.title = route === 'home'
+      ? D.site.name + ' · ' + D.site.tagline
+      : meta.label + ' · ' + D.site.name;
+    updateNav(route);
+    if (route === 'home') {
+      var slot = document.getElementById('heroArtSlot');
+      if (slot && heroTpl) slot.appendChild(heroTpl.content.cloneNode(true));
+    }
+    if (route === 'gallery') bindGallery();
+    closeMenu();
+    window.scrollTo(0, 0);
+  }
+
+  navToggle.addEventListener('click', function () {
+    var open = header.classList.toggle('nav-open');
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+  });
+
+  navList.addEventListener('click', function (e) {
+    if (e.target.closest('a')) closeMenu();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMenu();
+  });
+
+  window.addEventListener('hashchange', render);
+
+  buildNav();
+  if (!location.hash) {
+    try { history.replaceState(null, '', '#home'); } catch (err) { /* noop */ }
+  }
+  render();
+})();
