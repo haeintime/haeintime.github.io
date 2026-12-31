@@ -831,7 +831,7 @@
             [1, 2].forEach(function (pt) {
               var rates = {};
               for (var a = 20; a <= maxAge; a++) {
-                rates[String(a)] = 1000 + idx * 730 + pt * 190 + (gender === 1 ? 55 : 0) + a * 11 + (mat - 90) * 30 + (pay - 20) * 4;
+                rates[String(a)] = 1000 + idx * 730 + (pt === 1 ? 190 : 0) + (gender === 1 ? 55 : 0) + a * 11 + (mat - 90) * 30 + (pay - 20) * 4;
               }
               byKey['P_' + pt + '|' + pt + '|' + r.kidi_code + '|' + gender + '|' + mat + '|' + pay] = rates;
             });
@@ -848,7 +848,7 @@
               [1, 2].forEach(function (pt) {
                 var rates = {};
                 for (var a = 20; a <= maxAge; a++) {
-                  rates[String(a)] = 1400 + pt * 210 + (gender === 1 ? 55 : 0) + a * 13 + (mat - 90) * 30 + (pay - 20) * 4;
+                  rates[String(a)] = 2500 + idx * 730 + (pt === 1 ? 190 : 0) + (gender === 1 ? 55 : 0) + a * 11 + (mat - 90) * 30 + (pay - 20) * 4;
                 }
                 byKey['P_SUN_BEFORE|' + pt + '|' + r.kidi_code + '|' + gender + '|' + mat + '|' + pay] = rates;
               });
@@ -868,7 +868,11 @@
     c.amounts = {};
     (model.riders || []).forEach(function (r, i) {
       c.amounts[r.kidi_code] = r.base_amount / 10000;
-      if (CALC_DEFAULT_IDX.indexOf(i) > -1) c.selected[r.kidi_code] = true;
+      if (model.sample) {
+        if (i === 0 || i === 2) c.selected[r.kidi_code] = true;
+      } else if (CALC_DEFAULT_IDX.indexOf(i) > -1) {
+        c.selected[r.kidi_code] = true;
+      }
     });
     c.inited = true;
   }
