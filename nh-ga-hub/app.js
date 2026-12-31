@@ -652,7 +652,7 @@
     var cats = isReal ? ['all', '인수기준', '분류표', '매뉴얼', '가이드', '공지'] : ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
     var h = pageHead('자료실', isReal ? '인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
     h += '<div class="search-box">' + ICONS.search +
-      '<input id="res-search" type="search" placeholder="' + (isReal ? '제목 · 요약 · 태그 검색 (예: 인수기준, 뇌심레디, 분류표)' : '제목 · 내용 · 태그 검색 (예: 신담보, 약관)') + '" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
+      '<input id="res-search" type="search" placeholder="' + (isReal ? '제목 · 요약 · 태그 검색 (예: 인수기준, 분류표, 가이드)' : '제목 · 내용 · 태그 검색 (예: 신담보, 약관)') + '" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
     h += '<div class="pills">' + cats.map(function (c) {
       return '<button type="button" class="pill' + (state.resCat === c ? ' active' : '') + '" data-action="set-res-cat" data-value="' + c + '">' + (c === 'all' ? '전체' : c) + '</button>';
     }).join('') + '</div>';
