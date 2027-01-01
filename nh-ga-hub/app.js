@@ -350,6 +350,8 @@
     extraForm: null,      // v32 [📍 주소] 시트 [+ 다른 사무실 주소 추가] 폼 { branchId, label, address, busy }
     addrSheetBranchId: null, // 지금 열려 있는 [📍 주소] 시트의 지사 id (저장·삭제 후 다시 그리기용)
     nearby: { open: false, origin: null, branchFilter: '', limit: 5, geoBusy: false, geoMsg: '', region: 'all' }, // v32 주변 가까운 대리점 추천 · v33 대리점 지역 필터(region) · 기본 5곳(#29042)
+    vcQuery: '',           // v35 오늘 방문 대리점 검색어 (사무실 선택에서 뒤로 왔을 때 유지)
+    visitSaving: false,    // v35 오늘 방문 대리점 저장 중복 탭 방지
     branchQuery: '',
     sessionNotice: '',
     email: '',
@@ -741,13 +743,70 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
+  /* =====================================================================
+     v35 — 같은 대리점의 여러 사무실에 하루 여러 건 방문 체크
+     — 기존 visit_logs 재사용(place 문자열만 구분, DB 마이그레이션 0건):
+       · 추가 사무실이 없는 지사 : place = 지사명 (v22~v34 와 그대로 호환)
+       · 추가 사무실이 있는 지사 : 기본 주소 '지사명 (기본)' · 추가 사무실 '지사명 (라벨)'
+       · v34 이전에 남긴 '지사명' 행(접미사 없음)은 그 지사의 '기본 주소' 방문으로 본다.
+     ===================================================================== */
+  function visitHasExtras(b) { return !!(b && extraAddressesOf(b.code).length); }
+  /* 이 지사의 사무실 선택지 목록 — [기본 주소] + 추가 사무실 주소들 */
+  function visitOptionList(b) {
+    var extras = extraAddressesOf(b.code);
+    var hasExtras = extras.length > 0;
+    var opts = [{
+      key: 'base', label: '기본 주소',
+      address: branchAddressClean(b.address) || '등록된 주소가 없어요',
+      place: hasExtras ? b.name + ' (기본)' : b.name,
+      legacyPlace: hasExtras ? b.name : ''
+    }];
+    extras.forEach(function (e) {
+      var lb = String(e.label || '').trim() || '추가 사무실';
+      opts.push({
+        key: String(e.id), label: lb,
+        address: branchAddressClean(e.address) || '주소가 없어요',
+        place: b.name + ' (' + lb + ')', legacyPlace: ''
+      });
+    });
+    return opts;
+  }
+  /* 오늘 이미 그 사무실을 다녀왔는지 — 같은 branchId + 같은 place 만 중복으로 본다.
+     legacyPlace(추가 사무실이 있는 지사의 접미사 없는 옛 '지사명' 행)는 기본 주소 방문으로 친다. */
+  function visitOfficeDone(branchId, place, legacyPlace) {
+    var list = todayVisitChecks();
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (v.branchId !== branchId) continue;
+      var vp = String(v.place || '');
+      if (vp === place) return true;
+      if (legacyPlace && vp === legacyPlace) return true;
+    }
+    return false;
+  }
+  /* 장소 표시 분리 — '더금융 챔피언 (수원)' → { base: '더금융 챔피언', office: '수원' }.
+     지사명 자체에 괄호가 있어도 접미사만 사무실로 본다(지사를 찾으면 지사명 기준, 못 찾으면 끝 괄호). */
+  function visitPlaceSplit(place, branchId) {
+    var p = String(place || '');
+    var b = null;
+    if (branchId) { for (var i = 0; i < state.branches.length; i++) if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
+    if (b) {
+      if (p.indexOf(b.name + ' (') === 0 && p.slice(-1) === ')') return { base: b.name, office: p.slice(b.name.length + 2, -1) };
+      return { base: p, office: '' };
+    }
+    var m = p.match(/^(.*?) \(([^()]+)\)$/);
+    if (m) return { base: m[1], office: m[2] };
+    return { base: p, office: '' };
+  }
   function visitCheckChipHtml(v) {
     var acts = '';
     if (canEditVisit(v)) acts += '<button type="button" class="vc-row-btn" data-action="edit-visit" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 수정') + '">수정</button>';
     if (canDeleteReq(v)) acts += '<button type="button" class="vc-row-btn del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 삭제') + '">삭제</button>';
+    var parts = visitPlaceSplit(v.place, v.branchId);
     return '<span class="vc-row" data-vc-id="' + esc(v.id) + '">' +
       '<button type="button" class="vc-chip" data-action="open-visitcheck" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 방문 상세') + '">' +
-        '<span class="vc-chip-dot"></span><span class="vc-chip-name">' + esc(v.place || '지사 미지정') + '</span></button>' +
+        '<span class="vc-chip-dot"></span><span class="vc-chip-name">' + esc(parts.base || '지사 미지정') + '</span>' +
+        (parts.office ? '<span class="vc-chip-off">' + esc(parts.office) + '</span>' : '') + '</button>' +
       (acts ? '<span class="vc-row-acts">' + acts + '</span>' : '') +
     '</span>';
   }
@@ -1012,24 +1071,36 @@
     state.nearby.limit = NEARBY_PAGE; state.nearby.geoMsg = '';
     rerenderKeepScroll();
   }
-  function nearbyAddVisit(code, name) {
+  function nearbyAddVisit(code, name, label) {
     if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
     var b = null;
     for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].code === code) { b = state.branches[i]; break; } }
-    var place = b ? b.name : String(name || '');
+    if (b) {
+      /* v35: 추가 사무실이 있는 지사는 사무실 라벨까지 place 에 담는다 — 기본 주소 '지사명 (기본)', 추가 사무실 '지사명 (라벨)' */
+      var lb = String(label || '').trim();
+      if (!visitHasExtras(b)) { saveVisitCheck(b, b.name, {}); return; }
+      if (lb) { saveVisitCheck(b, b.name + ' (' + lb + ')', {}); return; }
+      saveVisitCheck(b, b.name + ' (기본)', { legacyPlace: b.name });
+      return;
+    }
+    /* branch_mappings 에만 있는 추가 사무실(지사 행 없음) — 기존처럼 이름으로 저장 */
+    var place = String(name || '');
     if (!place) return;
     var dup = todayVisitChecks().filter(function (v) {
-      return (b && v.branchId === b.id) || String(v.place || '') === place;
+      return !v.branchId && String(v.place || '') === place;
     })[0];
     if (dup) { toast('이미 오늘 방문에 담긴 대리점이에요 · ' + place); return; }
+    if (state.visitSaving) return;
+    state.visitSaving = true;
     REAL.insertVisit({
       type: 'visit', place: place, memo: VISIT_CHECK_MEMO,
       regionId: state.profile && state.profile.region_id ? state.profile.region_id : null,
-      branchId: b ? b.id : null, nextVisit: false
+      branchId: null, nextVisit: false
     }).then(function () { return reloadRealVisits(); }).then(function () {
+      state.visitSaving = false;
       rerenderKeepScroll();
       toast('오늘 방문 대리점 · ' + place);
-    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
+    }).catch(function (err) { state.visitSaving = false; toast('저장 실패: ' + (err.message || err)); });
   }
   function visitCheckPickHtml(q) {
     var s = String(q || '').trim();
@@ -1037,8 +1108,10 @@
     if (!list.length) return '<div class="empty">검색어에 맞는 지사가 없어요.<br>지사명 · 본점명 · 지사코드로 다시 찾아보세요.</div>';
     var shown = list.slice(0, 60);
     var h = shown.map(function (b) {
+      var nx = extraAddressesOf(b.code).length;   /* v35: 추가 사무실이 있으면 사무실 고르기 시트가 열린다 */
       return '<button type="button" class="vc-pick" data-action="vc-pick" data-id="' + esc(b.id) + '">' +
-        '<span class="vc-pick-main"><b>' + esc(b.name) + '</b><span>' + esc(b.hqName || '') + (b.regionName ? ' · ' + esc(b.regionName) : '') + '</span></span>' + CHEV + '</button>';
+        '<span class="vc-pick-main"><b>' + esc(b.name) + '</b><span>' + esc(b.hqName || '') + (b.regionName ? ' · ' + esc(b.regionName) : '') + '</span></span>' +
+        (nx ? '<span class="vc-pick-extra">사무실 ' + (nx + 1) + '곳</span>' : '') + CHEV + '</button>';
     }).join('');
     if (list.length > shown.length) h += '<p class="vc-pick-more">검색어를 더 좁히면 나머지 ' + (list.length - shown.length) + '곳도 볼 수 있어요.</p>';
     return h;
@@ -1050,44 +1123,100 @@
   function openVisitCheckSheet() {
     if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
     var sheet = document.getElementById('agency-sheet');
+    var q = state.vcQuery || '';
     sheet.innerHTML =
       '<div class="sheet-handle"></div>' +
       '<div class="sheet-head"><div><span class="sheet-kicker">' + VISIT_CHECK_TITLE + '</span><h3 class="sheet-title">어느 대리점에 다녀오셨어요?</h3></div>' +
         '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
       '<div class="search-box vc-search-box">' + ICONS.search +
-        '<input id="vc-search" type="search" placeholder="지사명 · 본점명 · 지사코드 검색" autocomplete="off" aria-label="방문 대리점 검색"></div>' +
-      '<div class="vc-pick-list" id="vc-pick-list">' + visitCheckPickHtml('') + '</div>' +
-      '<p class="sheet-note">탭하면 오늘 방문 대리점으로 바로 저장돼요</p>';
+        '<input id="vc-search" type="search" placeholder="지사명 · 본점명 · 지사코드 검색" value="' + esc(q) + '" autocomplete="off" aria-label="방문 대리점 검색"></div>' +
+      '<div class="vc-pick-list" id="vc-pick-list">' + visitCheckPickHtml(q) + '</div>' +
+      '<p class="sheet-note">탭하면 오늘 방문 대리점으로 바로 저장돼요 · 추가 사무실이 있는 대리점은 사무실을 골라요</p>';
     openSheet(sheet);
     sheet.scrollTop = 0;
+  }
+  /* v35: 추가 사무실이 있는 대리점은 같은 시트 안에서 사무실을 고른다(기본 주소 + 추가 사무실 주소 N곳). */
+  function openVisitOfficePicker(branchId) {
+    var b = null;
+    for (var j = 0; j < state.branches.length; j++) if (state.branches[j].id === branchId) { b = state.branches[j]; break; }
+    if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
+    var opts = visitOptionList(b);
+    var sheet = document.getElementById('agency-sheet');
+    var rows = opts.map(function (o) {
+      var done = visitOfficeDone(b.id, o.place, o.legacyPlace);
+      return '<button type="button" class="vc-office' + (done ? ' done' : '') + '" data-action="vc-office-pick" data-id="' + esc(b.id) + '" data-key="' + esc(o.key) + '" aria-pressed="' + (done ? 'true' : 'false') + '" data-place="' + esc(o.place) + '">' +
+        '<span class="vc-office-main">' +
+          '<span class="vc-office-top"><b class="vc-office-name">' + esc(o.label) + '</b>' +
+            (done ? '<span class="vc-office-badge">오늘 방문 완료</span>' : '') + '</span>' +
+          '<span class="vc-office-addr">' + esc(o.address) + '</span>' +
+        '</span>' +
+        (done ? '' : CHEV) +
+      '</button>';
+    }).join('');
+    sheet.innerHTML =
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">' + VISIT_CHECK_TITLE + ' · ' + esc(b.name) + '</span><h3 class="sheet-title">어느 사무실에 다녀오셨어요?</h3></div>' +
+        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
+      '<button type="button" class="vc-office-back" data-action="vc-pick-back" aria-label="대리점 검색으로 돌아가기">‹ 다른 대리점 찾기</button>' +
+      '<div class="vc-office-list">' + rows + '</div>' +
+      '<p class="sheet-note">사무실마다 따로 오늘 방문 대리점에 담겨요 · 이미 다녀온 사무실은 오늘 방문 완료로 표시돼요</p>';
+    openSheet(sheet);
+    sheet.scrollTop = 0;
+  }
+  /* v35: 오늘 방문 대리점 저장 공용 헬퍼 — 사무실 선택 시트 · [📍 주소] 시트 · 주변 추천이 모두 이 한 곳으로 저장한다.
+     opts: { legacyPlace, closeOnSaved, onSaved } */
+  function saveVisitCheck(b, place, opts) {
+    opts = opts || {};
+    if (!b || !place) return;
+    if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
+    if (visitOfficeDone(b.id, place, opts.legacyPlace || '')) { toast('이미 오늘 방문에 담긴 사무실이에요 · ' + place); return; }
+    if (state.visitSaving) return;
+    state.visitSaving = true;
+    REAL.insertVisit({
+      type: 'visit', place: place, memo: VISIT_CHECK_MEMO,
+      regionId: state.profile && state.profile.region_id ? state.profile.region_id : null,
+      branchId: b.id, nextVisit: false
+    }).then(function () { return reloadRealVisits(); }).then(function () {
+      state.visitSaving = false;
+      rerenderKeepScroll();   /* 시트 뒤 홈의 오늘 방문 대리점 목록도 바로 갱신 */
+      if (opts.closeOnSaved) closeSheets();
+      if (opts.onSaved) opts.onSaved();
+      toast('오늘 방문 대리점 · ' + place);
+    }).catch(function (err) { state.visitSaving = false; toast('저장 실패: ' + (err.message || err)); });
   }
   function pickVisitCheck(branchId) {
     var b = null;
     for (var j = 0; j < state.branches.length; j++) if (state.branches[j].id === branchId) { b = state.branches[j]; break; }
     if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
     if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
-    var dup = todayVisitChecks().filter(function (v) { return v.branchId === b.id; })[0];
-    if (dup) { toast('이미 오늘 방문에 담긴 대리점이에요 · ' + b.name); return; }
-    REAL.insertVisit({
-      type: 'visit', place: b.name, memo: VISIT_CHECK_MEMO,
-      regionId: state.profile && state.profile.region_id ? state.profile.region_id : null,
-      branchId: b.id, nextVisit: false
-    }).then(function () { return reloadRealVisits(); }).then(function () {
-      closeSheets();
-      rerenderKeepScroll();
-      toast('오늘 방문 대리점 · ' + b.name);
-    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
+    if (!visitHasExtras(b)) {
+      /* 추가 사무실이 없는 지사 — 기존처럼 원터치 저장 (place = 지사명) */
+      saveVisitCheck(b, b.name, { closeOnSaved: true });
+      return;
+    }
+    openVisitOfficePicker(b.id);
   }
+  function pickVisitOffice(branchId, key) {
+    var b = null;
+    for (var j = 0; j < state.branches.length; j++) if (state.branches[j].id === branchId) { b = state.branches[j]; break; }
+    if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
+    var opts = visitOptionList(b), o = null;
+    opts.forEach(function (x) { if (String(x.key) === String(key)) o = x; });
+    if (!o) { toast('사무실 정보를 찾지 못했어요'); return; }
+    saveVisitCheck(b, o.place, { legacyPlace: o.legacyPlace, closeOnSaved: true });
+  }
+
   function openVisitCheckDetail(id) {
     var v = findVisitCheck(id);
     if (!v) { toast('기록을 찾지 못했어요'); return; }
     var b = null;
     for (var i = 0; i < state.branches.length; i++) if (state.branches[i].id === v.branchId) { b = state.branches[i]; break; }
+    var parts = visitPlaceSplit(v.place, v.branchId);   /* v35: '지사명 (사무실)' → 사무실 배지로도 보여 준다 */
     var sheet = document.getElementById('agency-sheet');
     var h = '<div class="sheet-handle"></div>' +
       '<div class="sheet-head"><div><span class="sheet-kicker">' + VISIT_CHECK_TITLE + ' · ' + esc(fmtDateKr(new Date(v.ts))) + '</span><h3 class="sheet-title">' + esc(v.place || '지사 미지정') + '</h3></div>' +
         '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
-      '<div class="sheet-badges"><span class="badge badge-blue">방문</span>' + (b && b.regionName ? '<span class="hq-chip">' + esc(b.regionName) + '</span>' : '') + '</div>' +
+      '<div class="sheet-badges"><span class="badge badge-blue">방문</span>' + (parts.office ? '<span class="hq-chip vc-off-chip">🏢 ' + esc(parts.office) + '</span>' : '') + (b && b.regionName ? '<span class="hq-chip">' + esc(b.regionName) + '</span>' : '') + '</div>' +
       '<div class="drill-stats two">' +
         '<div><span>본점</span><b>' + esc((b && b.hqName) || '–') + '</b></div>' +
         '<div><span>오늘 방문</span><b>' + todayVisitChecks().length + '곳</b></div>' +
@@ -1537,7 +1666,11 @@
     var payload;
     if (editingVisitCheck) {
       /* 오늘 방문 대리점 행은 수정해도 그 성격(memo='방문 대리점 체크') 유지 */
-      payload = { type: 'visit', place: b ? b.name : (state.editingPlace || ''), memo: VISIT_CHECK_MEMO, regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false, date: start };
+      /* v35: 사무실 접미사(' (수원)' · ' (기본)' 등)가 붙은 방문 체크 행을 수정해도 그 사무실 표시를 그대로 보존 */
+      var vcPlace = b ? b.name : (state.editingPlace || '');
+      var ep0 = String(state.editingPlace || '');
+      if (b && ep0.indexOf(b.name + ' (') === 0 && ep0.slice(-1) === ')') vcPlace = b.name + ep0.slice(b.name.length);
+      payload = { type: 'visit', place: vcPlace, memo: VISIT_CHECK_MEMO, regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false, date: start };
     } else {
       var isEdu = types.indexOf('edu') > -1, isAbs = types.indexOf('absence') > -1, isSup = types.indexOf('support') > -1, isOther = types.indexOf('other') > -1;
       var items = isSup ? (f.supportItems || []).filter(function (x) { return !!x; }).slice().sort(function (x, y) { return reqSupportOrder(x) - reqSupportOrder(y); }) : [];
@@ -5402,9 +5535,13 @@
     var r = state.profile.role;
     return r === 'branch_manager' || r === 'vice_branch_manager';
   }
-  function addrExtraRowHtml(e, canDel) {
+  function addrExtraRowHtml(e, canDel, b) {
     var clean = branchAddressClean(e.address);
     var mapUrl = branchMapUrl(e.address);
+    /* v35: 이 사무실도 [방문] 한 번으로 오늘 방문 대리점에 담는다 — 이미 다녀왔으면 ✓ 방문 완료 */
+    var place = b ? (b.name + ' (' + (String(e.label || '').trim() || '추가 사무실') + ')') : '';
+    var done = !!(b && visitOfficeDone(b.id, place, ''));
+    var visitBtn = b ? '<button type="button" class="addr-mini addr-visit' + (done ? ' done' : '') + '" data-action="addr-visit" data-branch="' + esc(b.id) + '" data-office="' + esc(e.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + esc((e.label || '추가 사무실') + ' 방문') + '">' + (done ? '✓ 방문 완료' : '방문') + '</button>' : '';
     return '<div class="addr-extra-row" data-extra-id="' + esc(e.id) + '">' +
       '<div class="addr-extra-top">' +
         '<span class="addr-extra-label">' + esc(e.label || '추가 사무실') + '</span>' +
@@ -5414,6 +5551,7 @@
       '</div>' +
       '<p class="addr-extra-addr">' + esc(clean) + '</p>' +
       '<div class="addr-extra-acts">' +
+        visitBtn +
         '<button type="button" class="addr-mini addr-copy" data-action="copy-branch-addr" data-copy="' + esc(clean) + '">복사</button>' +
         (mapUrl ? '<a class="addr-mini addr-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">🗺️ 지도</a>' : '') +
       '</div>' +
@@ -5421,7 +5559,7 @@
   }
 
   /* ---------- 📍 주소 시트 (v29 #28194 → v32 #28564/#28569) — 대표 도로명 주소 + 추가 사무실 주소(N곳) + [+ 다른 사무실 주소 추가] ---------- */
-  function openBranchAddress(branchId) {
+  function openBranchAddress(branchId, keepScroll) {
     var b = null;
     for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
     if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
@@ -5429,16 +5567,22 @@
     var clean = branchAddressClean(b.address);
     var mapUrl = branchMapUrl(b.address);
     var extras = extraAddressesOf(b.code);
+    /* v35: 기본 주소도 [방문] 으로 오늘 방문 대리점에 담는다 — 추가 사무실이 있으면 '지사명 (기본)', 없으면 '지사명' */
+    var basePlace = extras.length ? (b.name + ' (기본)') : b.name;
+    var baseDone = visitOfficeDone(b.id, basePlace, extras.length ? b.name : '');
     var formOpen = !!(state.extraForm && state.extraForm.branchId === b.id);
     var sheet = document.getElementById('agency-sheet');
+    var prevScroll = sheet ? sheet.scrollTop : 0;
     var h = '<div class="sheet-handle"></div>' +
       '<div class="sheet-head"><div><span class="sheet-kicker">📍 도로명 주소' + (b.hqName ? ' · 본점 ' + esc(b.hqName) : '') + '</span><h3 class="sheet-title">' + esc(b.name) + '</h3></div>' +
       '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>';
     if (!clean) {
       h += '<div class="empty" style="margin-top:10px;">등록된 도로명 주소가 없어요.</div>';
     } else {
-      h += '<div class="addr-box"><span class="addr-ico" aria-hidden="true">📍</span><p class="addr-text">' + esc(clean) + '</p></div>' +
+      h += (extras.length ? '<div class="addr-base-head">기본 주소</div>' : '') +
+        '<div class="addr-box"><span class="addr-ico" aria-hidden="true">📍</span><p class="addr-text">' + esc(clean) + '</p></div>' +
         '<div class="addr-acts">' +
+          '<button type="button" class="addr-btn addr-visit' + (baseDone ? ' done' : '') + '" data-action="addr-visit" data-branch="' + esc(b.id) + '" data-office="base" aria-pressed="' + (baseDone ? 'true' : 'false') + '">' + (baseDone ? '✓ 방문 완료' : '방문') + '</button>' +
           '<button type="button" class="addr-btn addr-copy" data-action="copy-branch-addr" data-copy="' + esc(clean) + '">복사</button>' +
           (mapUrl ? '<a class="addr-btn addr-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">🗺️ 지도 열기</a>' : '') +
         '</div>' +
@@ -5446,7 +5590,7 @@
     }
     if (extras.length) {
       h += '<div class="addr-extra-head">추가 사무실 주소 <b>' + extras.length + '곳</b></div>' +
-        '<div class="addr-extra-list">' + extras.map(function (e) { return addrExtraRowHtml(e, canDeleteExtraAddress(e)); }).join('') + '</div>';
+        '<div class="addr-extra-list">' + extras.map(function (e) { return addrExtraRowHtml(e, canDeleteExtraAddress(e), b); }).join('') + '</div>';
     }
     h += '<button type="button" class="addr-add-btn' + (formOpen ? ' on' : '') + '" data-action="toggle-extra-form" data-branch="' + esc(b.id) + '" aria-expanded="' + (formOpen ? 'true' : 'false') + '">' + (formOpen ? '∧ 다른 사무실 주소 추가 닫기' : '＋ 다른 사무실 주소 추가') + '</button>';
     if (formOpen) {
@@ -5465,7 +5609,27 @@
     }
     sheet.innerHTML = h;
     openSheet(sheet);
-    sheet.scrollTop = 0;
+    sheet.scrollTop = keepScroll ? prevScroll : 0;
+  }
+
+  /* v35: [📍 주소] 시트의 [방문] 탭 — 기본 주소(base) 또는 추가 사무실(extra id). 저장 후 시트의 버튼 상태를 바로 갱신한다. */
+  function addrVisitClick(branchId, officeKey) {
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
+    if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
+    var extras = extraAddressesOf(b.code);
+    var hasExtras = extras.length > 0;
+    var place = '', legacy = '';
+    if (officeKey === 'base') {
+      place = hasExtras ? (b.name + ' (기본)') : b.name;
+      legacy = hasExtras ? b.name : '';
+    } else {
+      var e = null;
+      extras.forEach(function (x) { if (String(x.id) === String(officeKey)) e = x; });
+      if (!e) { toast('사무실 정보를 찾지 못했어요'); return; }
+      place = b.name + ' (' + (String(e.label || '').trim() || '추가 사무실') + ')';
+    }
+    saveVisitCheck(b, place, { legacyPlace: legacy, onSaved: function () { openBranchAddress(b.id, true); } });
   }
 
   function toggleExtraForm(branchId) {
@@ -5856,6 +6020,7 @@
       if (!document.getElementById('modal-backdrop').classList.contains('open')) {
         document.body.classList.remove('sheet-open');
       }
+      state.vcQuery = '';   /* v35: 시트를 완전히 닫으면 오늘 방문 대리점 검색어를 비운다(뒤로가기 때만 유지) */
       scheduleHistorySync();
     }
   }
@@ -6258,6 +6423,9 @@
       /* ----- 오늘 방문 대리점 · 시상 근접자 (v22) ----- */
       case 'open-visitcheck-sheet': openVisitCheckSheet(); break;
       case 'vc-pick': pickVisitCheck(el.getAttribute('data-id')); break;
+      case 'vc-office-pick': pickVisitOffice(el.getAttribute('data-id'), el.getAttribute('data-key')); break;
+      case 'vc-pick-back': openVisitCheckSheet(); break;
+      case 'addr-visit': addrVisitClick(el.getAttribute('data-branch'), el.getAttribute('data-office')); break;
       case 'open-visitcheck': openVisitCheckDetail(el.getAttribute('data-id')); break;
       case 'vc-delete': deleteVisitCheck(el.getAttribute('data-id')); break;
       case 'open-near-awards': openNearAwardsModal(); break;
@@ -6426,7 +6594,7 @@
         rerenderKeepScroll();
         break;
       case 'nearby-more': state.nearby.limit = (Number(state.nearby.limit) || NEARBY_PAGE) + NEARBY_PAGE; rerenderKeepScroll(); break;
-      case 'nearby-add-visit': nearbyAddVisit(el.getAttribute('data-code') || '', el.getAttribute('data-name') || ''); break;
+      case 'nearby-add-visit': nearbyAddVisit(el.getAttribute('data-code') || '', el.getAttribute('data-name') || '', el.getAttribute('data-label') || ''); break;
       case 'copy-branch-addr':
         cloneTextClipboard(el.getAttribute('data-copy') || '', function (ok) { toast(ok ? '주소를 복사했어요' : '복사하지 못했어요'); });
         break;
@@ -6474,6 +6642,7 @@
       state.branchQuery = t.value;
       renderBranchList();
     } else if (t.id === 'vc-search') {
+      state.vcQuery = t.value;
       renderVisitCheckList(t.value);
     } else if (t.id === 'nb-branch-filter') {
       state.nearby.branchFilter = t.value;

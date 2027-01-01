@@ -2012,3 +2012,28 @@ a.sct-per:active { background: #EFF6FF; }
   .nb-extra-tag { max-width: 88px; }
   .nb-origin-btn { padding: 8px 9px; font-size: 12px; }
 }
+
+/* =====================================================================
+   v35 — 다중 사무실 방문 체크 (오늘 방문 대리점 사무실 선택 시트 · [📍 주소] 시트 [방문] 버튼)
+   ===================================================================== */
+.vc-chip-off { flex: none; font-size: 10.5px; font-weight: 800; letter-spacing: -.01em; color: #fff; background: var(--blue); border-radius: 999px; padding: 1px 6px; line-height: 1.45; white-space: nowrap; }
+.vc-pick-extra { flex: none; font-size: 10px; font-weight: 800; letter-spacing: -.02em; color: var(--blue-deep); background: var(--sky); border: 1px solid #BBD8F3; border-radius: 999px; padding: 2px 6px; line-height: 1.3; white-space: nowrap; }
+.vc-office-back { display: inline-flex; align-items: center; gap: 3px; margin-top: 10px; border: 1px solid #CBD9E8; background: #fff; color: var(--blue-deep); border-radius: 999px; padding: 6px 11px 6px 9px; font-size: 12px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+.vc-office-back:active { background: var(--sky-soft); }
+.vc-office-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.vc-office { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 11px; }
+.vc-office:active { background: var(--sky-soft); border-color: #BBD8F3; }
+.vc-office-main { flex: 1; min-width: 0; }
+.vc-office-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.vc-office-name { font-size: 13.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
+.vc-office-badge { flex: none; font-size: 10px; font-weight: 800; letter-spacing: -.01em; color: #0B7A43; background: var(--up-bg); border-radius: 999px; padding: 1px 7px; line-height: 1.5; white-space: nowrap; }
+.vc-office-addr { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.vc-office.done { background: #F4F9F6; border-color: #CBE7D6; }
+.vc-office.done .vc-office-name { color: #36546B; }
+.vc-off-chip { background: var(--blue); color: #fff; border-color: var(--blue); max-width: 100%; }
+/* [📍 주소] 시트 — 기본 주소 머리말 + [방문] 버튼 */
+.addr-base-head { margin: 14px 0 0; font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.addr-base-head + .addr-box { margin-top: 6px; }
+.addr-btn.addr-visit, .addr-mini.addr-visit { border-color: var(--blue); background: var(--blue); color: #fff; }
+.addr-btn.addr-visit.done, .addr-mini.addr-visit.done { border-color: #B7E2C9; background: var(--up-bg); color: #0B7A43; }
+.addr-btn.addr-visit:active, .addr-mini.addr-visit:active { filter: brightness(.96); }
