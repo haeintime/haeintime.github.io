@@ -1587,8 +1587,8 @@ a.school-tel:hover, a.school-tel:focus-visible { color: var(--cherry); border-co
 }
 @media (max-width: 640px) {
   #main section[id] { scroll-margin-top: 62px; }
-  .primary-nav ul { padding: 0 12px; }
-  .primary-nav a { padding: 12px 10px; font-size: .84rem; }
+  .primary-nav ul { padding: 0 10px; justify-content: center; gap: 0 1px; }
+  .primary-nav a { padding: 12px 9px; font-size: .84rem; letter-spacing: .01em; }
   .home-cover { padding: 14px 0 40px; }
   .cover-card { padding: 18px 16px 14px; }
   .cover-card::before { inset: 5px; }
@@ -1832,7 +1832,7 @@ body.is-past-cover .primary-nav a.is-active::after { background: var(--cherry); 
 
 /* ── Soft sky-blue section bands (body only) ── */
 #sec-about, #sec-works, #sec-schools { background: #EEF6FC; }
-#sec-certs, #sec-reading { background: #E3F1FA; }
+#sec-reading { background: #E3F1FA; }
 #sec-cheers { background: linear-gradient(180deg, #EEF6FC 0%, #E3F1FA 100%); }
 .lb + .lb { border-top-color: #CFE5F5; }
 .site-footer { background: #E3F1FA; border-top-color: #CFE5F5; }
@@ -2159,4 +2159,171 @@ body.family-open { overflow: hidden; }
 @media (max-width: 380px) {
   .filter-bar { gap: 5px; }
   .filter-chip { padding: 5px 9px; font-size: 11px; }
+}
+
+/* =========================================================
+   Chapter 01 통합 초슬림 블록 — 성장 타임라인 2줄 + 자격증 4줄
+   (기존 Chapter 02 성장 · Chapter 03 자격증을 소개 안으로 합침)
+   ========================================================= */
+.lb-about-merged {
+  margin-top: clamp(26px, 3.6vw, 40px); padding-top: clamp(20px, 2.6vw, 28px);
+  border-top: 1px solid #5EA2D6;
+  display: grid; gap: clamp(18px, 2.4vw, 26px);
+}
+.lb-merged-block .lb-mini-label { margin-bottom: 10px; }
+
+/* 성장 타임라인 · 2줄 */
+.mini-growth { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.mg-row {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--rule); line-height: 1.45;
+}
+.mg-year {
+  flex: 0 0 60px; font-family: var(--serif-en); font-style: italic; font-weight: 500;
+  font-size: 1rem; letter-spacing: .04em; color: #A67F42; line-height: 1.5;
+}
+.mg-row.is-latest .mg-year { color: #2F6E9F; }
+.mg-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; flex: 1 1 auto; }
+.mg-title {
+  font-family: var(--serif-ko); font-weight: 500; font-size: .98rem;
+  letter-spacing: -.01em; color: var(--ink); line-height: 1.5; white-space: nowrap;
+}
+.mg-desc { font-family: var(--sans); font-size: 12px; line-height: 1.5; color: #4A6580; }
+.mg-row .tl-flag { padding: 0 9px 1px; font-size: .78rem; line-height: 1.55; }
+
+/* 자격증 요약 1줄 + 4줄 리스트 */
+.mini-cert-summary {
+  margin: 0 0 8px; font-family: var(--sans); font-size: 12.5px; line-height: 1.5; color: #254361;
+  display: flex; flex-wrap: wrap; align-items: baseline;
+}
+.mcs-title { font-weight: 600; color: #2F6E9F; }
+.mcs-sep { margin: 0 5px; color: #8FA9C0; }
+.mcs-item { white-space: nowrap; }
+.mcs-item b { font-family: var(--serif-en); font-style: italic; font-weight: 600; font-size: 1.06em; color: #A67F42; margin-left: 2px; }
+.mcs-item.is-planned b { color: #5B7189; }
+.mini-cert-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.mc-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 0; min-height: 34px; border-bottom: 1px solid var(--rule); line-height: 1.4;
+}
+.mc-no { flex: 0 0 22px; font-family: var(--serif-en); font-style: italic; font-size: .94rem; color: #A67F42; }
+.mc-name {
+  flex: 1 1 auto; min-width: 0; font-family: var(--serif-ko); font-weight: 500; font-size: .96rem;
+  letter-spacing: -.01em; color: var(--ink); white-space: nowrap;
+}
+.mc-status { flex: 0 0 auto; padding: 1px 10px; font-size: .7rem; line-height: 1.6; }
+.mini-cert-family { margin-top: 12px; }
+.mini-cert-family[hidden] { display: none; }
+.mini-cert-family .cert-board { border-bottom: 0; }
+
+@media (max-width: 640px) {
+  .lb-about-merged { margin-top: 24px; padding-top: 18px; gap: 18px; }
+  .lb-merged-block .lb-mini-label { margin-bottom: 8px; }
+  .mg-row { padding: 7px 0; gap: 8px; }
+  .mg-year { flex: 0 0 56px; font-size: .95rem; }
+  .mg-title { font-size: .92rem; }
+  .mg-desc { font-size: 11.5px; }
+  .mc-row { min-height: 33px; padding: 3px 0; gap: 8px; }
+  .mc-name { font-size: .93rem; }
+  .mc-status { padding: 0 9px; font-size: .68rem; }
+  .mini-cert-summary { font-size: 12px; }
+}
+
+/* =========================================================
+   Chapter 02 · MY BAKING — 1화면 캐러셀 (좌우 스와이프 + 화살표 + 점)
+   ========================================================= */
+.lb-works { padding: clamp(34px, 4.4vw, 56px) 0; }
+.lb-works .lb-wide-head { margin-bottom: clamp(16px, 2vw, 22px); }
+.lb-works .filter-bar { margin-bottom: clamp(14px, 1.8vw, 18px); }
+
+.wc-stage { position: relative; }
+.wc-frame { position: relative; }
+.wc-viewport {
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; border-radius: 0;
+}
+.wc-viewport::-webkit-scrollbar { display: none; }
+.wc-viewport:focus-visible { outline: 1px solid #5EA2D6; outline-offset: 3px; }
+.wc-track { display: flex; align-items: stretch; }
+.wc-slide { flex: 0 0 100%; width: 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+.wc-slide > .work-card { height: 100%; }
+
+.wc-sample { margin: 0; border: 1px solid #CFE5F5; background: #FFFFFF; display: flex; flex-direction: column; }
+.wc-photo { position: relative; overflow: hidden; background: #E3F1FA; }
+.wc-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+@media (min-width: 641px) { .lb-works .wc-stage { max-width: 680px; } }
+.wc-sample-badge {
+  position: absolute; top: 10px; right: 10px; z-index: 1;
+  font-family: var(--sans); font-size: 10.5px; font-weight: 500; letter-spacing: .02em;
+  color: #1D4B73; background: rgba(250, 251, 253, .92); border: 1px solid #CFE5F5;
+  border-radius: 999px; padding: 2px 9px; line-height: 1.6;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.wc-caption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 14px 12px; }
+.wc-caption .badge { font-size: .76rem; padding: 1px 10px; color: #2F6E9F; border-color: #CFE5F5; background: #E6F3FC; }
+.wc-title {
+  font-family: var(--serif-ko); font-weight: 500; font-size: .98rem;
+  letter-spacing: -.01em; color: var(--ink); line-height: 1.45; white-space: nowrap;
+}
+.wc-note { flex: 1 0 100%; font-family: var(--sans); font-size: 12px; line-height: 1.5; color: #4A6580; }
+
+.wc-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #CFE5F5; border-radius: 50%; background: rgba(250, 251, 253, .92);
+  color: #1D4B73; cursor: pointer; padding: 0;
+  box-shadow: 0 2px 10px rgba(22, 46, 71, .10);
+  transition: background .2s ease, border-color .2s ease;
+}
+.wc-arrow:hover, .wc-arrow:focus-visible { background: #E6F3FC; border-color: #5EA2D6; }
+.wc-arrow:active { background: #D6ECFA; border-color: #4A93CB; }
+.wc-arrow svg { width: 16px; height: 16px; }
+.wc-prev { left: 8px; }
+.wc-next { right: 8px; }
+
+.wc-dots { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 12px; }
+.wc-dot {
+  appearance: none; border: 0; padding: 0; width: 7px; height: 7px; border-radius: 999px;
+  background: #C9DEEE; cursor: pointer; transition: width .25s ease, background .25s ease;
+}
+.wc-dot.is-active { width: 18px; background: #2F6E9F; }
+.wc-dot:hover, .wc-dot:focus-visible { background: #5EA2D6; }
+
+@media (max-width: 640px) {
+  .lb-works { padding: 28px 0 32px; }
+  .lb-works .lb-title { font-size: min(1.78rem, 5.8vw); }
+  .lb-works .lb-wide-head { margin-bottom: 12px; }
+  .lb-works .chapter-line { margin-bottom: 12px; }
+  .lb-works .filter-bar { margin-bottom: 12px; }
+  .wc-arrow { width: 32px; height: 32px; }
+  .wc-prev { left: 6px; }
+  .wc-next { right: 6px; }
+  .wc-caption { padding: 9px 12px 11px; }
+  .wc-title { font-size: .92rem; }
+  .wc-note { font-size: 11.5px; }
+  .wc-dots { margin-top: 10px; }
+}
+
+/* 모바일: Chapter 01 통합본이 한 화면에 들어오도록 소개 섹션 여백·간격 압축 */
+@media (max-width: 640px) {
+  #sec-about.lb { padding: 22px 0 24px; }
+  #sec-about .chapter-line { margin-bottom: 12px; }
+  #sec-about .lb-lead { margin-top: 8px; }
+  #sec-about .lb-milestone { margin-top: 10px; padding: 8px 12px; }
+  #sec-about .lb-about-grid { gap: 16px; }
+  #sec-about .lb-about-aside { padding-top: 10px; }
+  #sec-about .lb-glance { margin-top: 2px; }
+  #sec-about .lb-glance li { padding: 8px 0; }
+  #sec-about .lb-glance .g-desc { line-height: 1.45; font-size: 11.5px; }
+  #sec-about .lb-about-merged { margin-top: 10px; padding-top: 12px; gap: 10px; }
+  #sec-about .lb-merged-block .lb-mini-label { margin-bottom: 6px; }
+  #sec-about .mg-row { padding: 4px 0; }
+  #sec-about .mc-row { min-height: 29px; padding: 2px 0; }
+  #sec-about .mini-cert-summary { margin-bottom: 4px; }
+}
+@media (max-width: 640px) {
+  #sec-about.lb { padding-bottom: 18px; }
+  #sec-about .lb-glance li { padding: 6px 0; }
+  #sec-about .mc-row { min-height: 28px; }
 }

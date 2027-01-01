@@ -1,7 +1,7 @@
 /* =========================================================
    서율의 파티세리 여정 — 원페이지(단일 스크롤) 매거진 룩북
    · 모든 섹션을 한 페이지에 그리고, 상단 메뉴는 스무스 스크롤 앵커
-   · #sec-top → #sec-about → #sec-growth → #sec-certs → #sec-dream
+   · #sec-top → #sec-about (Chapter 01 · 소개 + 성장 2줄 + 자격증 4줄)
      → #sec-works → #sec-journal → #sec-reading → #sec-bakery
      → #sec-cheers → #sec-schools
    · #sec-cheers 는 Supabase public.seoyul_cheers 실시간 연동
@@ -113,20 +113,25 @@
     '</div>';
   }
 
-  /* ───────────── 성장 타임라인 ───────────── */
-  function timelineItems(timeline, markLatest) {
-    var total = timeline.length;
-    return timeline.map(function (t, i) {
-      var latest = markLatest && i === total - 1 && total > 1;
-      return '<li class="tl-item' + (latest ? ' is-latest' : '') + '">' +
-        '<div class="tl-rail"><span class="tl-no" aria-hidden="true">' + pad2(i + 1) + '</span><span class="tl-dot" aria-hidden="true"></span></div>' +
-        '<div class="tl-content">' +
-          '<span class="tl-year-line"><span class="tl-year">' + t.year + '</span>' + (latest ? '<span class="tl-flag">Latest</span>' : '') + '</span>' +
-          '<h3>' + t.title + '</h3>' +
-          '<p>' + t.desc + '</p>' +
-        '</div>' +
+  /* ───────────── 성장 타임라인 (Chapter 01에 합친 초슬림 2줄) ───────────── */
+  function miniGrowth() {
+    var p = D.growth;
+    var total = (p.timeline || []).length;
+    var rows = (p.timeline || []).map(function (t, i) {
+      var latest = i === total - 1 && total > 1;
+      return '<li class="mg-row' + (latest ? ' is-latest' : '') + '">' +
+        '<span class="mg-year">' + t.year + '</span>' +
+        '<span class="mg-body">' +
+          '<span class="mg-title">' + t.title + '</span>' +
+          (latest ? '<span class="tl-flag">Latest</span>' : '') +
+          (t.desc ? '<span class="mg-desc">' + t.desc + '</span>' : '') +
+        '</span>' +
       '</li>';
     }).join('');
+    return '<div class="lb-merged-block mg-block" id="sec-growth">' +
+      '<p class="lb-mini-label">' + p.timelineTitle + '</p>' +
+      '<ol class="mini-growth">' + rows + '</ol>' +
+    '</div>';
   }
 
   /* ───────────── 자격증 로드맵 ───────────── */
@@ -150,7 +155,8 @@
     return s;
   }
 
-  function certSummaryBar(certs) {
+  /* 초슬림 자격증 요약 한 줄: 자격증 · 준비 중 1 · 예정 3 · 취득 0 */
+  function miniCertSummary(certs) {
     var s = certSummary(certs);
     var parts = [
       { key: 'prep', label: '준비 중', n: s.prep },
@@ -158,40 +164,40 @@
       { key: 'planned', label: '예정', n: s.planned },
       { key: 'done', label: '취득', n: s.done }
     ].filter(function (p) { return p.key !== 'passed' || p.n > 0; });
-    return '<div class="cert-summary" role="group" aria-label="자격증 현황 요약">' +
-      '<span class="cert-summary-title">자격증 현황</span>' +
-      '<ul class="cert-summary-list">' +
-        parts.map(function (p) {
-          return '<li class="cert-summary-item is-' + p.key + '"><span class="cert-summary-label">' + p.label + '</span><span class="cert-summary-num">' + p.n + '</span></li>';
-        }).join('') +
-      '</ul>' +
-    '</div>';
+    return '<p class="mini-cert-summary" aria-label="자격증 현황 요약">' +
+      '<span class="mcs-title">자격증</span>' +
+      parts.map(function (p) {
+        return '<span class="mcs-sep" aria-hidden="true">·</span><span class="mcs-item is-' + p.key + '">' + p.label + ' <b>' + p.n + '</b></span>';
+      }).join('') +
+    '</p>';
   }
 
-  function certCard(c, i) {
+  function certMiniRow(c, i) {
     var st = certStatusClass(c.status);
-    var hasRecord = !!(c.acquired || c.licenseNo);
-    var rec = hasRecord ? [c.acquired, c.licenseNo].filter(Boolean).join(' · ') : '취득 후 기록';
-    return '<li class="cert-card ' + st + '">' +
-      '<div class="cert-card-top">' +
-        '<span class="cert-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
-        '<span class="cert-status ' + st + '">' + (c.status || '예정') + '</span>' +
-      '</div>' +
-      '<h3 class="cert-name">' + c.name + '</h3>' +
-      (c.when ? '<p class="cert-when"><span class="cert-label">목표·시기</span><span class="cert-when-val">' + c.when + '</span></p>' : '') +
-      (c.memo ? '<p class="cert-memo">' + c.memo + '</p>' : '') +
-      '<p class="cert-record"><span class="cert-label">취득일 / 자격번호</span><span class="cert-record-slot' + (hasRecord ? '' : ' is-empty') + '">' + rec + '</span></p>' +
+    return '<li class="mc-row ' + st + '">' +
+      '<span class="mc-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+      '<span class="mc-name">' + c.name + '</span>' +
+      '<span class="mc-status cert-status ' + st + '">' + (c.status || '예정') + '</span>' +
     '</li>';
   }
 
-  function certBoard(certs, variant) {
-    return '<ol class="cert-board cert-board--' + variant + '">' + (certs || []).map(certCard).join('') + '</ol>';
+  function miniCerts() {
+    var p = D.challenge;
+    var certs = p.certificates || [];
+    var comps = p.competitions || [];
+    return '<div class="lb-merged-block mc-block" id="sec-certs">' +
+      '<p class="lb-mini-label">자격증 &amp; 도전</p>' +
+      '<div class="mini-cert-head" id="certSummarySlot">' + miniCertSummary(certs) + '</div>' +
+      '<ol class="mini-cert-list" id="certListSlot">' + certs.map(certMiniRow).join('') + '</ol>' +
+      '<div class="mini-cert-family" id="certFamilySlot" hidden></div>' +
+      (comps.length ? '<div class="lb-subblock"><p class="lb-mini-label">' + p.competitionsTitle + '</p>' + competitionSection() + '</div>' : '') +
+    '</div>';
   }
 
   function competitionSection() {
     var p = D.challenge;
     var items = p.competitions || [];
-    if (!items.length) return emptyState(p.competitionsEmptyTitle, p.competitionsEmptyDesc, 'medal');
+    if (!items.length) return '';
     var fields = [['name', '대회·자격증'], ['organizer', '주관기관'], ['date', '응시일'], ['prep', '준비 과정'], ['result', '결과'], ['review', '돌아보기']];
     return '<div class="work-grid">' + items.map(function (it) {
       var rows = fields.slice(1).filter(function (f) { return it[f[0]]; });
@@ -232,24 +238,116 @@
     '</article>';
   }
 
+  /* ───────────── 작품 캐러셀 (좌우 스와이프 + 화살표 + 점) ───────────── */
+  var WC_ARROW_L = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var WC_ARROW_R = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function galleryMatch(cat, filter) {
+    if (!filter || filter === '전체') return true;
+    cat = cat || '';
+    return cat === filter || cat.split(/\s*[·/]\s*/).indexOf(filter) !== -1;
+  }
+
+  function sampleSlide(it) {
+    return '<figure class="wc-sample">' +
+      '<div class="wc-photo">' +
+        '<picture>' +
+          (it.imageFallback ? '<source srcset="' + esc(it.image) + '" type="image/webp">' : '') +
+          '<img src="' + esc(it.imageFallback || it.image) + '" alt="' + esc(it.title || '디저트') + ' 예시 이미지" width="960" height="720" loading="lazy" decoding="async">' +
+        '</picture>' +
+        '<span class="wc-sample-badge">예시 이미지</span>' +
+      '</div>' +
+      '<figcaption class="wc-caption">' +
+        '<span class="badge">' + esc(it.category || '예시') + '</span>' +
+        '<span class="wc-title">' + esc(it.title || '디저트 예시') + '</span>' +
+        (it.note ? '<span class="wc-note">' + esc(it.note) + '</span>' : '') +
+      '</figcaption>' +
+    '</figure>';
+  }
+
+  function carouselHtml(slides) {
+    var n = slides.length;
+    return '<div class="wc-stage" data-count="' + n + '">' +
+      '<div class="wc-frame">' +
+        '<div class="wc-viewport" id="wcViewport" tabindex="0" aria-label="작품 사진 넘겨 보기">' +
+          '<div class="wc-track">' + slides.map(function (html, i) {
+            return '<div class="wc-slide" role="group" aria-label="' + (i + 1) + ' / ' + n + '">' + html + '</div>';
+          }).join('') + '</div>' +
+        '</div>' +
+        (n > 1 ? '<button type="button" class="wc-arrow wc-prev" data-wc="prev" aria-label="이전 사진">' + WC_ARROW_L + '</button>' +
+                 '<button type="button" class="wc-arrow wc-next" data-wc="next" aria-label="다음 사진">' + WC_ARROW_R + '</button>' : '') +
+      '</div>' +
+      (n > 1 ? '<div class="wc-dots" role="group" aria-label="사진 위치">' + slides.map(function (html, i) {
+        return '<button type="button" class="wc-dot' + (i === 0 ? ' is-active' : '') + '" data-wc-dot="' + i + '" aria-label="' + (i + 1) + '번째 사진" aria-current="' + (i === 0 ? 'true' : 'false') + '"></button>';
+      }).join('') + '</div>' : '') +
+    '</div>';
+  }
+
   function galleryContent(filter) {
-    var all = D.gallery.items || [];
-    var items = (!filter || filter === '전체') ? all : all.filter(function (it) {
-      var cat = it.category || '';
-      return cat === filter || cat.split(/\s*[·/]\s*/).indexOf(filter) !== -1;
-    });
-    var fam = familyEntriesOf('works').filter(function (it) {
-      if (!filter || filter === '전체') return true;
-      var cat = it.subtitle || '';
-      return cat === filter || cat.split(/\s*[·/]\s*/).indexOf(filter) !== -1;
-    });
-    if (!items.length && !fam.length) {
-      var desc = (all.length && filter !== '전체')
+    var base = (D.gallery.items || []).filter(function (it) { return galleryMatch(it.category, filter); });
+    var fam = familyEntriesOf('works').filter(function (it) { return galleryMatch(it.subtitle, filter); });
+    var samples = (D.gallery.samples || []).filter(function (it) { return galleryMatch(it.category, filter); });
+    var slides = base.map(workCard).concat(fam.map(familyWorkCard)).concat(samples.map(sampleSlide));
+    if (!slides.length) {
+      var desc = (filter && filter !== '전체')
         ? '‘' + filter + '’ 카테고리의 첫 작품을 기다리고 있습니다.'
         : D.gallery.emptyDesc;
       return emptyState(D.gallery.emptyTitle, desc, 'cake');
     }
-    return '<div class="work-grid">' + items.map(workCard).join('') + fam.map(familyWorkCard).join('') + '</div>';
+    return carouselHtml(slides);
+  }
+
+  function wcState() {
+    var grid = document.getElementById('galleryGrid');
+    var stage = grid ? grid.querySelector('.wc-stage') : null;
+    if (!stage) return null;
+    var vp = stage.querySelector('.wc-viewport');
+    var slides = stage.querySelectorAll('.wc-slide');
+    if (!vp || !slides.length) return null;
+    return { stage: stage, vp: vp, count: slides.length };
+  }
+
+  function wcMark(idx, s) {
+    s = s || wcState();
+    if (!s) return;
+    idx = Math.max(0, Math.min(s.count - 1, idx));
+    s.stage.setAttribute('data-index', String(idx));
+    Array.prototype.forEach.call(s.stage.querySelectorAll('.wc-dot'), function (d, i) {
+      var on = i === idx;
+      d.classList.toggle('is-active', on);
+      d.setAttribute('aria-current', on ? 'true' : 'false');
+    });
+  }
+
+  function wcGo(idx) {
+    var s = wcState();
+    if (!s) return;
+    if (idx < 0) idx = s.count - 1;
+    if (idx >= s.count) idx = 0;
+    s.vp.scrollTo({ left: idx * s.vp.clientWidth, behavior: 'smooth' });
+    wcMark(idx, s);
+  }
+
+  function wcStep(delta) {
+    var s = wcState();
+    if (!s) return;
+    var cur = Math.round(s.vp.scrollLeft / Math.max(1, s.vp.clientWidth));
+    wcGo(cur + delta);
+  }
+
+  function initCarousel() {
+    var s = wcState();
+    if (!s) return;
+    s.stage.setAttribute('data-index', '0');
+    var ticking = false;
+    s.vp.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        wcMark(Math.round(s.vp.scrollLeft / Math.max(1, s.vp.clientWidth)), s);
+      });
+    }, { passive: true });
   }
 
   function monthLabel(m) {
@@ -474,7 +572,7 @@
   }
 
   /* =========================================================
-     2. #sec-about — Chapter 01 · 서율 소개
+     2. #sec-about — Chapter 01 · 서율 소개 (+ 성장 2줄 · 자격증 4줄)
      ========================================================= */
   function aboutSection() {
     var p = D.about;
@@ -505,114 +603,16 @@
             '<ul class="lb-glance">' + glance + '</ul>' +
           '</aside>' +
         '</div>' +
-      '</div>' +
-    '</section>';
-  }
-
-  /* =========================================================
-     3. #sec-growth — Chapter 02 · 성장 타임라인
-     ========================================================= */
-  function growthSection() {
-    var p = D.growth;
-    var months = (p.months && p.months.length)
-      ? '<ol class="month-review-list">' + p.months.map(function (m) {
-          return '<li class="journal-card">' +
-            '<div class="journal-head"><h3>' + monthLabel(m.month) + ' 돌아보기</h3></div>' +
-            (m.learned ? '<p class="journal-row"><strong>새롭게 배운 것</strong> ' + m.learned + '</p>' : '') +
-            (m.hardest ? '<p class="journal-row"><strong>어려움에서 얻은 것</strong> ' + m.hardest + '</p>' : '') +
-            (m.next ? '<p class="journal-row"><strong>다음 달의 도전</strong> ' + m.next + '</p>' : '') +
-          '</li>';
-        }).join('') + '</ol>'
-      : '';
-    var qs = p.questions.map(function (q, i) {
-      return '<li><span class="q-no">Q' + (i + 1) + '</span><span>' + q + '</span></li>';
-    }).join('');
-    return '<section class="lb lb-growth" id="sec-growth" aria-labelledby="growthTitle">' +
-      '<div class="wrap">' +
-        '<div class="lb-growth-grid">' +
-          '<div class="lb-growth-copy">' +
-            chapterLine('Chapter 02', 'My Growth') +
-            '<h2 class="display lb-title" id="growthTitle">' + lines(p.title) + '</h2>' +
-            '<p class="lb-lead">' + p.lead + '</p>' +
-          '</div>' +
-          '<div class="lb-growth-tl">' +
-            '<p class="lb-mini-label">' + p.timelineTitle + '</p>' +
-            '<ol class="growth-timeline lb-timeline">' + timelineItems(p.timeline, true) + '</ol>' +
-          '</div>' +
-        '</div>' +
-        months +
-        '<div class="growth-pair">' +
-          '<div class="info-card">' +
-            '<span class="icon-tile">' + icon('pen') + '</span>' +
-            '<h3>' + p.nextTitle + '</h3>' +
-            '<p>' + p.nextDesc + '</p>' +
-          '</div>' +
-          '<div class="info-card">' +
-            '<span class="icon-tile">' + icon('sparkle') + '</span>' +
-            '<h3>' + p.questionsTitle + '</h3>' +
-            '<ul class="question-list">' + qs + '</ul>' +
-          '</div>' +
+        '<div class="lb-about-merged">' +
+          miniGrowth() +
+          miniCerts() +
         '</div>' +
       '</div>' +
     '</section>';
   }
 
   /* =========================================================
-     4. #sec-certs — Chapter 03 · 자격증 & 도전
-     ========================================================= */
-  function certsSection() {
-    var p = D.challenge;
-    var certs = p.certificates || [];
-    return '<section class="lb lb-certs" id="sec-certs" aria-labelledby="certsTitle">' +
-      '<div class="wrap">' +
-        '<div class="lb-certs-head">' +
-          '<div class="lb-certs-copy">' +
-            chapterLine('Chapter 03', 'Certificates &amp; Challenge') +
-            '<h2 class="display lb-title" id="certsTitle"><span>' + p.homeTitle + '</span></h2>' +
-            '<p class="lb-lead">' + p.certificatesLead + '</p>' +
-          '</div>' +
-          certSummaryBar(certs) +
-        '</div>' +
-        certBoard(certs, 'home') +
-        '<div class="lb-subblock">' +
-          '<p class="lb-mini-label">' + p.competitionsTitle + '</p>' +
-          competitionSection() +
-        '</div>' +
-      '</div>' +
-    '</section>';
-  }
-
-  /* =========================================================
-     5. #sec-dream — Chapter 04 · 나의 꿈
-     ========================================================= */
-  function dreamSection() {
-    var p = D.dream;
-    var steps = p.steps.map(function (s) {
-      return '<article class="step-card">' +
-        '<span class="step-no">' + s.no + '</span>' +
-        '<h3>' + s.title + '</h3>' +
-        '<p>' + s.desc + '</p>' +
-      '</article>';
-    }).join('');
-    var note = '<div class="note-card">' +
-      '<h3>' + icon('pen') + '<span>' + p.note.title + '</span></h3>' +
-      '<ul class="item-chips rose">' + p.note.items.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>' +
-    '</div>';
-    return '<section class="lb lb-dream" id="sec-dream" aria-labelledby="dreamTitle">' +
-      '<div class="wrap">' +
-        '<div class="lb-center-head">' +
-          chapterLine('Chapter 04', 'My Dream') +
-          '<h2 class="display lb-title" id="dreamTitle">' + lines(p.title) + '</h2>' +
-          '<p class="lb-lead">' + p.lead + '</p>' +
-        '</div>' +
-        '<div class="dream-steps lb-dream-steps">' + steps + '</div>' +
-        note +
-      '</div>' +
-    '</section>';
-  }
-
-  /* =========================================================
-     6. #sec-works — Chapter 05 · 작품 갤러리
+     3. #sec-works — Chapter 02 · 작품 갤러리
      ========================================================= */
   function worksSection() {
     var p = D.gallery;
@@ -622,19 +622,18 @@
     return '<section class="lb lb-works" id="sec-works" aria-labelledby="worksTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 05', 'My Baking') +
+          chapterLine('Chapter 02', 'My Baking') +
           '<h2 class="display lb-title" id="worksTitle">' + lines(p.title) + '</h2>' +
           '<p class="lb-lead">' + p.lead + '</p>' +
         '</div>' +
         '<div class="filter-bar" id="galleryFilters" role="group" aria-label="작품 카테고리">' + chips + '</div>' +
         '<div id="galleryGrid">' + galleryContent(p.filters[0]) + '</div>' +
-        formGuide(p.formTitle, p.form) +
       '</div>' +
     '</section>';
   }
 
   /* =========================================================
-     7. #sec-journal — Chapter 06 · 실습일지
+     4. #sec-journal — Chapter 03 · 실습일지
      ========================================================= */
   function journalSection() {
     var p = D.journal;
@@ -649,7 +648,7 @@
     return '<section class="lb lb-journal" id="sec-journal" aria-labelledby="journalTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 06', 'Baking Journal') +
+          chapterLine('Chapter 03', 'Baking Journal') +
           '<h2 class="display lb-title" id="journalTitle">' + lines(p.title) + '</h2>' +
           '<p class="lb-lead">' + p.lead + '</p>' +
         '</div>' +
@@ -665,7 +664,7 @@
   }
 
   /* =========================================================
-     8. #sec-reading — Chapter 07 · 독서 기록
+     5. #sec-reading — Chapter 04 · 독서 기록
      ========================================================= */
   function readingSection() {
     var p = D.reading;
@@ -673,7 +672,7 @@
       '<div class="wrap">' +
         '<div class="lb-split">' +
           '<div class="lb-split-copy">' +
-            chapterLine('Chapter 07', 'Reading Notes') +
+            chapterLine('Chapter 04', 'Reading Notes') +
             '<h2 class="display lb-title" id="readingTitle">' + lines(p.title) + '</h2>' +
             '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
           '</div>' +
@@ -687,14 +686,14 @@
   }
 
   /* =========================================================
-     9. #sec-bakery — Chapter 08 · 베이커리 탐방
+     6. #sec-bakery — Chapter 05 · 베이커리 탐방
      ========================================================= */
   function bakerySection() {
     var p = D.bakery;
     return '<section class="lb lb-bakery" id="sec-bakery" aria-labelledby="bakeryTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 08', 'Bakery Tour') +
+          chapterLine('Chapter 05', 'Bakery Tour') +
           '<h2 class="display lb-title" id="bakeryTitle">' + lines(p.title) + '</h2>' +
           '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
         '</div>' +
@@ -705,7 +704,7 @@
   }
 
   /* =========================================================
-     10. #sec-cheers — Chapter 09 · 응원 방명록 To. 서율
+     7. #sec-cheers — Chapter 06 · 응원 방명록 To. 서율
      ========================================================= */
   var CHEERS = {
     api: 'https://gvnbfvzuzkckostorusn.supabase.co/rest/v1',
@@ -813,7 +812,7 @@
     return '<section class="lb lb-cheers" id="sec-cheers" aria-labelledby="cheersTitle">' +
       '<div class="wrap">' +
         '<div class="lb-cheers-head">' +
-          chapterLine('Chapter 09', 'Cheers for Seoyul') +
+          chapterLine('Chapter 06', 'Cheers for Seoyul') +
           '<h2 class="display lb-title" id="cheersTitle"><span>To. 서율</span></h2>' +
           '<p class="lb-lead">가족의 응원을 남겨 주세요. 서율이에게 바로 전해져요.</p>' +
         '</div>' +
@@ -1227,7 +1226,7 @@
   }
 
   /* =========================================================
-     11. #sec-schools — Chapter 10 · 대학·유학 탐색 12곳
+     8. #sec-schools — Chapter 07 · 대학·유학 탐색 12곳
      ========================================================= */
   function schoolsSection() {
     var p = D.schools;
@@ -1251,7 +1250,7 @@
     return '<section class="lb lb-schools" id="sec-schools" aria-labelledby="schoolsTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 10', 'Career &amp; Schools') +
+          chapterLine('Chapter 07', 'Career &amp; Schools') +
           '<h2 class="display lb-title" id="schoolsTitle">' + lines(p.title) + '</h2>' +
           '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
           (p.desc && p.desc.length ? '<p class="lb-body">' + p.desc.join('<br>') + '</p>' : '') +
@@ -1383,13 +1382,19 @@
     if (!sec) return;
     var base = D.challenge.certificates || [];
     var fam = familyEntriesOf('certs');
-    var summary = sec.querySelector('.cert-summary');
+    var summary = document.getElementById('certSummarySlot');
     if (summary) {
-      summary.outerHTML = certSummaryBar(base.concat(fam.map(function (e) { return { status: e.status || '준비 중' }; })));
+      summary.innerHTML = miniCertSummary(base.concat(fam.map(function (e) { return { status: e.status || '준비 중' }; })));
     }
-    var board = sec.querySelector('.cert-board--home');
-    if (board) {
-      board.innerHTML = base.map(certCard).join('') + fam.map(function (e, i) { return familyCertCard(e, base.length + i); }).join('');
+    var slot = document.getElementById('certFamilySlot');
+    if (slot) {
+      if (fam.length) {
+        slot.hidden = false;
+        slot.innerHTML = '<ol class="cert-board cert-board--home">' + fam.map(function (e, i) { return familyCertCard(e, base.length + i); }).join('') + '</ol>';
+      } else {
+        slot.hidden = true;
+        slot.innerHTML = '';
+      }
     }
   }
 
@@ -1400,6 +1405,7 @@
     var active = bar ? bar.querySelector('.filter-chip.is-active') : null;
     var filter = active ? (active.getAttribute('data-filter') || '전체') : '전체';
     grid.innerHTML = galleryContent(filter);
+    initCarousel();
   }
 
   function familyMonthLabel(m) {
@@ -2280,6 +2286,18 @@
         b.setAttribute('aria-pressed', String(on));
       });
       grid.innerHTML = galleryContent(btn.dataset.filter);
+      initCarousel();
+    });
+    grid.addEventListener('click', function (e) {
+      var arrow = e.target.closest('[data-wc]');
+      if (arrow) { wcStep(arrow.getAttribute('data-wc') === 'next' ? 1 : -1); return; }
+      var dot = e.target.closest('[data-wc-dot]');
+      if (dot) wcGo(parseInt(dot.getAttribute('data-wc-dot'), 10) || 0);
+    });
+    grid.addEventListener('keydown', function (e) {
+      if (!e.target.closest || !e.target.closest('.wc-viewport')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); wcStep(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); wcStep(-1); }
     });
   }
 
@@ -2302,8 +2320,8 @@
   /* ───────────── 상단 메뉴 · 스무스 스크롤 · 현재 섹션 표시 ───────────── */
   var LEGACY_HASH = {
     home: 'sec-top', about: 'sec-about', growth: 'sec-growth', challenge: 'sec-certs',
-    dream: 'sec-dream', gallery: 'sec-works', journal: 'sec-journal', reading: 'sec-reading',
-    bakery: 'sec-bakery', schools: 'sec-schools'
+    dream: 'sec-about', 'sec-dream': 'sec-about', gallery: 'sec-works', journal: 'sec-journal',
+    reading: 'sec-reading', bakery: 'sec-bakery', schools: 'sec-schools'
   };
 
   function navItems() {
@@ -2447,9 +2465,6 @@
     main.innerHTML =
       coverSection() +
       aboutSection() +
-      growthSection() +
-      certsSection() +
-      dreamSection() +
       worksSection() +
       journalSection() +
       readingSection() +
@@ -2467,6 +2482,7 @@
 
     buildNav();
     bindGallery();
+    initCarousel();
     bindSchools();
     initCheers();
     setupSpy();

@@ -7,10 +7,9 @@
    · 독서 기록 추가  → SEOYUL.reading.items
    · 베이커리 탐방   → SEOYUL.bakery.items
    · 대학·유학 탐색  → SEOYUL.schools.items
-   · 대회·자격증     → SEOYUL.challenge.items
-   · 자격증 로드맵   → SEOYUL.challenge.certificates
+   · 자격증          → SEOYUL.challenge.certificates
    · 대회·수상       → SEOYUL.challenge.competitions
-   · 성장 기록       → SEOYUL.growth.timeline / months
+   · 성장 타임라인   → SEOYUL.growth.timeline
    * 아직 실제 기록이 없는 곳은 비워 두었습니다. 지어낸 내용은 넣지 마세요.
    ========================================================= */
 window.SEOYUL = {
@@ -40,8 +39,6 @@ window.SEOYUL = {
   /* 원페이지 상단 한 줄 메뉴 (누르면 같은 페이지 안에서 스크롤 이동) */
   onepageNav: [
     { id: "sec-about", label: "소개" },
-    { id: "sec-growth", label: "성장" },
-    { id: "sec-certs", label: "자격증" },
     { id: "sec-works", label: "작품" },
     { id: "sec-journal", label: "실습" },
     { id: "sec-reading", label: "독서" },
@@ -134,24 +131,7 @@ window.SEOYUL = {
     ]
   },
 
-  /* ───────────── 3. 나의 꿈 ───────────── */
-  dream: {
-    eyebrow: "MY DREAM",
-    title: ["나만의 디저트를", "만드는 날까지"],
-    lead: "지금의 호기심이 배움이 되고,<br class=\"m-br\"> 배움이 나만의 디저트로 이어지길 바랍니다.",
-    desc: [],
-    steps: [
-      { no: "01", title: "기본을 쌓는 시간", desc: "제과·제빵의 기초를 배우고,<br class=\"m-br\"> 실습과 기록을 통해 나의 강점을 찾아갑니다." },
-      { no: "02", title: "배움의 폭을 넓히는 시간", desc: "국내 대학 진학과 해외 유학의 여러 길을 살펴보며,<br class=\"m-br\"> 나에게 맞는 과정을 알아봅니다." },
-      { no: "03", title: "나다운 길을 만드는 시간", desc: "취업과 창업을 모두 열린 가능성으로 두고,<br class=\"m-br\"> 어떤 파티셰가 되고 싶은지 구체화합니다." }
-    ],
-    note: {
-      title: "서율의 말로 채울 공간",
-      items: ["만들고 싶은 디저트", "전하고 싶은 마음", "나만의 가게 또는 일터의 모습"]
-    }
-  },
-
-  /* ───────────── 4. 작품 갤러리 ───────────── */
+  /* ───────────── 3. 작품 갤러리 ───────────── */
   gallery: {
     eyebrow: "MY BAKING",
     title: ["손끝에서 완성되는", "작은 행복"],
@@ -160,14 +140,31 @@ window.SEOYUL = {
     filters: ["전체", "디저트·케이크", "구움과자·빵", "실습작품"],
     emptyTitle: "첫 작품을 기다리는 중",
     emptyDesc: "아직 등록된 기록이 없습니다.",
-    formTitle: "작품과 함께 남길 이야기",
-    form: [
-      { label: "작품 정보", desc: "작품명 · 만든 날짜 · 제과 / 제빵 / 케이크" },
-      { label: "표현 의도", desc: "어떤 맛과 모양을 만들고 싶었는지" },
-      { label: "완성 후 관찰", desc: "맛 · 향 · 식감 · 장식 · 잘된 점" },
-      { label: "다음 도전", desc: "아쉬웠던 점 · 다시 만들 때 바꿀 점" }
+    /* 예시 이미지 3장 (실제 작품이 등록되면 그 작품이 앞에 보입니다) */
+    samples: [
+      {
+        category: "디저트·케이크",
+        title: "블루베리 체리 쇼트케이크",
+        image: "assets/sample-cake.webp",
+        imageFallback: "assets/sample-cake.png",
+        note: "파우더 블루 버터크림에 블루베리와 체리를 올린 쇼트케이크"
+      },
+      {
+        category: "구움과자·빵",
+        title: "크루아상과 마들렌",
+        image: "assets/sample-pastry.webp",
+        imageFallback: "assets/sample-pastry.png",
+        note: "결이 살아있는 프렌치 크루아상과 갓 구운 마들렌"
+      },
+      {
+        category: "실습작품",
+        title: "과일 타르트와 밀푀유",
+        image: "assets/sample-tart.webp",
+        imageFallback: "assets/sample-tart.png",
+        note: "제철 과일을 가득 올린 타르트와 바삭한 밀푀유"
+      }
     ],
-    /* 예시 (주석을 풀고 실제 기록을 넣으세요):
+    /* 실제 작품 예시 (주석을 풀고 실제 기록을 넣으세요):
        { title: "딸기 생크림 케이크", date: "2026-12-20", category: "디저트·케이크",
          image: "images/cake.jpg",
          intent: "…", observation: "…", next: "…" }
@@ -513,30 +510,11 @@ window.SEOYUL = {
     }
   },
 
-  /* ───────────── 9. 대회·자격증 ───────────── */
+  /* ───────────── 자격증 & 대회 (Chapter 01에 통합) ───────────── */
   challenge: {
-    eyebrow: "CHALLENGE",
-    title: ["도전하며 쌓아 가는", "자신감"],
-    lead: "준비한 과정과 배운 점까지, 도전의 경험을 차곡차곡 남깁니다.",
-    desc: [],
-    emptyTitle: "첫 도전 기록을 기다리는 중",
-    emptyDesc: "아직 등록된 기록이 없습니다.",
-    formTitle: "도전 기록 양식",
-    form: [
-      { label: "도전 정보", desc: "대회 또는 자격증명 · 주관기관 · 응시일" },
-      { label: "준비 과정", desc: "목표 · 연습 내용 · 어려웠던 점" },
-      { label: "결과", desc: "참가·응시·취득·수상 여부를 실제 자료로 확인" },
-      { label: "돌아보기", desc: "배운 점 · 아쉬운 점 · 다음 목표" }
-    ],
-    /* 예시: { name: "…", organizer: "…", date: "2026-12-20", prep: "…", result: "…", review: "…" } */
-    items: [],
-
-    /* ── 자격증 로드맵 (정직한 현재 상태만 기록) ──
+    /* ── 자격증 (정직한 현재 상태만 기록) ──
        status: "필기 준비 중" | "예정" | "필기 합격" | "취득 완료"
        취득 후에는 acquired(취득일) · licenseNo(자격번호)를 채워 넣습니다. */
-    homeTitle: "자격증 &amp; 도전",
-    certificatesTitle: "자격증 로드맵",
-    certificatesLead: "겨울방학 한식조리기능사 필기부터.<br class=\"m-br\"> 앞으로 딸 자격증의 자리를 미리 만들어 두고,<br class=\"m-br\"> 준비 과정과 결과를 차곡차곡 기록합니다.",
     certificates: [
       { name: "한식조리기능사", status: "필기 준비 중", when: "겨울방학 필기 준비", memo: "필기 합격 후 실기 도전 예정" },
       { name: "제과기능사", status: "예정", when: "추후 기록", memo: "파티셰를 향한 핵심 자격증" },
@@ -544,44 +522,18 @@ window.SEOYUL = {
       { name: "양식조리기능사", status: "예정", when: "추후 기록", memo: "앞으로 채워 갈 자격증 자리" }
     ],
 
-    /* ── 대회·수상 기록 (참가·수상 이력이 생기면 한 줄씩 추가) ── */
+    /* ── 대회·수상 (참가·수상 이력이 생기면 한 줄씩 추가하면 자동으로 보입니다) ── */
     competitionsTitle: "대회·수상 기록",
-    competitionsEmptyTitle: "첫 대회·수상 기록을 기다리는 중",
-    competitionsEmptyDesc: "참가한 대회와 수상 이력을<br class=\"m-br\"> 실제 자료로 확인한 뒤 이곳에 기록합니다.",
     /* 예시: { name: "…", organizer: "…", date: "2027-05-00", prep: "…", result: "…", review: "…" } */
     competitions: []
   },
 
-  /* ───────────── 10. 성장 기록 ───────────── */
+  /* ───────────── 성장 타임라인 (Chapter 01에 통합 · 2줄) ───────────── */
   growth: {
-    eyebrow: "MY GROWTH",
-    title: ["어제의 나보다,", "한 걸음"],
-    lead: "작은 도전과 배움을 모아 나만의 성장 지도를 만듭니다.",
-    desc: [],
     timelineTitle: "성장 타임라인",
     timeline: [
-      {
-        year: "2026",
-        title: "꿈을 기록하기 시작하다",
-        desc: "중학교 3학년,<br class=\"m-br\"> 파티셰의 꿈을 향한 배움과 경험을 모으는 포트폴리오를 시작합니다."
-      },
-      {
-        year: "2027.03",
-        title: "한국조리과학고등학교 입학",
-        desc: "한국조리과학고등학교에 합격하며,<br class=\"m-br\"> 2027년 3월부터 1학년으로<br class=\"m-br\"> 새로운 출발을 합니다.<br class=\"m-br\"> 한 걸음씩 쌓아 갈<br class=\"m-br\"> 조리·제과·제빵의 시간을 이곳에 기록합니다."
-      }
-    ],
-    /* 월별 회고 예시:
-       { month: "2026-12", learned: "…", hardest: "…", next: "…" }
-    */
-    months: [],
-    nextTitle: "다음 이야기는 직접 채워 갈 예정",
-    nextDesc: "새롭게 익힌 기술, 기억에 남는 실패,<br class=\"m-br\"> 스스로 뿌듯했던 순간을 기록합니다.",
-    questionsTitle: "한 달을 돌아보는 세 가지 질문",
-    questions: [
-      "이번 달 새롭게 배운 것은?",
-      "가장 어려웠던 순간에서 무엇을 얻었나?",
-      "다음 달에 도전하고 싶은 한 가지는?"
+      { year: "2026", title: "꿈을 기록하기 시작하다", desc: "중3, 파티세리 포트폴리오 시작" },
+      { year: "2027.03", title: "한국조리과학고등학교 입학", desc: "2027년 3월, 1학년 새로운 출발" }
     ]
   }
 };
