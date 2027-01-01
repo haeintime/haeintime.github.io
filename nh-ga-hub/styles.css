@@ -1246,3 +1246,8 @@ ul, ol { padding: 0; list-style: none; }
 .rf-range { margin-top: 7px; }
 .rf-chk { margin-top: 7px; padding: 9px 11px; background: #fff; }
 .rf-chk small { font-size: 10px; font-weight: 600; color: var(--muted); }
+
+/* v20 보정: 지사명이 잘리지 않게 🏆 칩을 다음 줄로 흘리고, 요청일지 필터 5개가 390px에 다 보이게 */
+.branch-card .agency-top { flex-wrap: wrap; row-gap: 3px; }
+.req-fbtn { padding: 6px 8px; gap: 3px; }
+.req-fbtn-ic { display: none; }
