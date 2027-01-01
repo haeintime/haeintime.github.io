@@ -33,6 +33,16 @@ window.SEOYUL = {
     { md: "11-18", label: "서율 생일" }
   ],
 
+  /* 한서율 TimeTree 일정 (가족 캘린더의 '한서율' 멤버 라벨 일정만)
+     색상: 연보라 #B38BDC · 배지: 라벨명 '한서율'
+     · date: 시작일 YYYY-MM-DD / endDate: 종료일(하루면 date와 같음) / allDay: 종일 여부
+     · ⚠ 공개 사이트입니다. '한서율' 멤버가 붙은 일정만, 민감 메모 없이 제목만 적습니다.
+     · 매일 새벽 '📅 서율 타임트리 일정 동기화'가 이 배열만 갱신합니다. */
+  SEOYUL_TIMETREE_EVENTS: [
+    { date: "2027-01-05", endDate: "2027-01-05", title: "졸업식", allDay: true, label: "한서율", color: "#B38BDC" },
+    { date: "2027-03-02", endDate: "2027-03-02", title: "입학식", allDay: true, label: "한서율", color: "#B38BDC" }
+  ],
+
   /* 상단 메뉴 순서 = 페이지 순서 */
   nav: [
     { id: "home", label: "홈", en: "Home" },
@@ -626,3 +636,4 @@ window.SEOYUL = {
 
 /* 달력에서 읽기 쉽게 전역으로도 노출 */
 window.FAMILY_BIRTHDAYS = window.SEOYUL.FAMILY_BIRTHDAYS;
+window.SEOYUL_TIMETREE_EVENTS = window.SEOYUL.SEOYUL_TIMETREE_EVENTS;

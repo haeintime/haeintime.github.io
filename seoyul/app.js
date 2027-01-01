@@ -683,7 +683,7 @@
     if (!list.length) {
       return '<div class="story-card is-empty">' +
         '<div class="story-head"><span class="story-kicker">요리를 시작한 계기</span></div>' +
-        '<p class="story-empty">아직 적지 않은 이야기예요 · 가족 관리에서 ‘소개 이야기’로 남겨 주세요</p>' +
+        '<p class="story-empty">아직 적지 않은 이야기예요 · 가족 관리에서 ‘서율소개’로 남겨 주세요</p>' +
       '</div>';
     }
     var e = list[0];
@@ -870,7 +870,7 @@
     return '<section class="lb lb-works" id="sec-portfolio" aria-labelledby="worksTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 03', 'My Baking') +
+          chapterLine('Chapter 02', 'My Baking') +
           '<h2 class="display lb-title" id="worksTitle">' + lines(p.title) + '</h2>' +
           '<p class="lb-lead">' + p.lead + '</p>' +
         '</div>' +
@@ -1120,13 +1120,20 @@
     movie: { label: '영화', color: '#EAB308' },
     school: { label: '학교생활', color: '#34A853' },
     diary: { label: '일기', color: '#3B82F6' },
-    birthday: { label: '생일', color: '#F06292' }
+    birthday: { label: '생일', color: '#F06292' },
+    timetree: { label: '한서율', color: '#B38BDC' }
   };
   var CAL_ORDER = ['cook', 'reading', 'movie', 'school', 'diary'];
 
   /* 매년 양력 반복 가족 생일 — 월·일만 표기 (출생연도·나이 비공개) */
   function familyBirthdays() {
     var list = D.FAMILY_BIRTHDAYS || window.FAMILY_BIRTHDAYS || [];
+    return Array.isArray(list) ? list : [];
+  }
+
+  /* 한서율 TimeTree 일정 — 가족 캘린더의 '한서율' 멤버 라벨 일정 (연보라 #B38BDC) */
+  function familyTimetreeEvents() {
+    var list = D.SEOYUL_TIMETREE_EVENTS || window.SEOYUL_TIMETREE_EVENTS || [];
     return Array.isArray(list) ? list : [];
   }
 
@@ -1182,9 +1189,28 @@
         });
       });
     });
+    /* 한서율 TimeTree 일정: date ~ endDate(하루면 같은 날)까지 펼쳐 표시 */
+    familyTimetreeEvents().forEach(function (ev, i) {
+      if (!ev) return;
+      var startKey = parseDateKey(ev.date || ev.start || '');
+      if (!startKey) return;
+      var endKey = parseDateKey(ev.endDate || ev.end_date || ev.date || '');
+      if (!endKey || endKey < startKey) endKey = startKey;
+      var sp = startKey.split('-');
+      for (var n = 0; n < 62; n++) {
+        var dk = calKeyFromDate(new Date(+sp[0], +sp[1] - 1, +sp[2] + n));
+        if (dk > endKey) break;
+        (map[dk] = map[dk] || []).push({
+          cat: 'timetree', title: ev.title || '일정',
+          target: { page: 'home', scroll: 'sec-calendar' }, id: 'tt-' + dk + '-' + i,
+          isTimetree: true, label: ev.label || CAL_CATS.timetree.label
+        });
+      }
+    });
     Object.keys(map).forEach(function (k) {
       map[k].sort(function (a, b) {
         if (!!a.isBirthday !== !!b.isBirthday) return a.isBirthday ? -1 : 1;
+        if (!!a.isTimetree !== !!b.isTimetree) return a.isTimetree ? -1 : 1;
         return CAL_ORDER.indexOf(a.cat) - CAL_ORDER.indexOf(b.cat);
       });
     });
@@ -1211,6 +1237,7 @@
   function calDotsHtml(cats) {
     return '<span class="cal-dots">' + cats.map(function (c) {
       if (c === 'birthday') return '<span class="cal-bday" aria-hidden="true">🎂</span>';
+      if (c === 'timetree') return '<span class="cal-tt-dot" style="--c:' + CAL_CATS.timetree.color + '" aria-hidden="true"></span>';
       return '<i style="--c:' + CAL_CATS[c].color + '"></i>';
     }).join('') + '</span>';
   }
@@ -1221,6 +1248,14 @@
         '<span class="cal-bday-mark" aria-hidden="true">🎂</span>' +
         '<span class="cal-entry-title">' + esc(it.title) + '</span>' +
         '<span class="cal-entry-cat cal-entry-cat--bday">생일</span>' +
+      '</div></li>';
+    }
+    if (it.isTimetree) {
+      return '<li><div class="cal-entry cal-entry--tt">' +
+        (it.dateLabel ? '<span class="cal-entry-date">' + esc(it.dateLabel) + '</span>' : '') +
+        '<i class="cal-bullet" style="--c:' + CAL_CATS.timetree.color + '"></i>' +
+        '<span class="cal-entry-title">' + esc(it.title) + '</span>' +
+        '<span class="cal-entry-cat cal-entry-cat--tt">' + esc(it.label || CAL_CATS.timetree.label) + '</span>' +
       '</div></li>';
     }
     return '<li><a class="cal-entry" href="#' + it.target.page + '" data-goto-page="' + it.target.page + '"' +
@@ -1236,9 +1271,12 @@
     return '<ul class="cal-detail-list">' + items.map(calEntryLiHtml).join('') + '</ul>';
   }
   function calLegendHtml() {
+    var extra = familyTimetreeEvents().length
+      ? '<li class="cal-legend-tt"><i style="--c:' + CAL_CATS.timetree.color + '"></i>' + CAL_CATS.timetree.label + '</li>'
+      : '';
     return '<ul class="cal-legend" aria-label="색깔 안내">' + CAL_ORDER.map(function (k) {
       return '<li><i style="--c:' + CAL_CATS[k].color + '"></i>' + CAL_CATS[k].label + '</li>';
-    }).join('') + '</ul>';
+    }).join('') + extra + '</ul>';
   }
   function calTabsHtml() {
     var v = viewState.calView || 'month';
@@ -1251,7 +1289,7 @@
 
   function calMonthHtml(t, map) {
     var y = viewState.calY, m = viewState.calM;
-    var hasAny = Object.keys(map).some(function (k) { return map[k].some(function (it) { return !it.isBirthday; }); });
+    var hasAny = Object.keys(map).some(function (k) { return map[k].some(function (it) { return !it.isBirthday && !it.isTimetree; }); });
     var first = new Date(y, m - 1, 1).getDay();
     var days = new Date(y, m, 0).getDate();
     var todayKey = calKeyOf(t.y, t.m, t.d);
@@ -1321,7 +1359,7 @@
         calDotsHtml(cats) +
       '</button>';
       items.forEach(function (it) {
-        weekItems.push({ cat: it.cat, title: it.title, target: it.target, id: it.id, isBirthday: !!it.isBirthday, dateLabel: (dt.getMonth() + 1) + '/' + dt.getDate() });
+        weekItems.push({ cat: it.cat, title: it.title, target: it.target, id: it.id, isBirthday: !!it.isBirthday, isTimetree: !!it.isTimetree, label: it.label, dateLabel: (dt.getMonth() + 1) + '/' + dt.getDate() });
       });
     }
     var chipHtml = '';
@@ -2308,10 +2346,10 @@
     { key: 'reading', label: '내 서재(독서)', hint: '예: 제과제빵 과학' },
     { key: 'movie', label: '영화', hint: '예: 리틀 포레스트' },
     { key: 'diary', label: '일기', hint: '예: 비 오는 날의 실습' },
-    { key: 'story', label: '소개 이야기', hint: '예: 요리를 시작한 계기' },
+    { key: 'story', label: '서율소개', hint: '예: 요리를 시작한 계기' },
     { key: 'tour', label: '베이커리 탐방', hint: '예: 성심당 본점' }
   ];
-  var FAMILY_SECTION_LABELS = { certs: '자격증', awards: '대회·수상', works: '포트폴리오', school: '학교생활', reading: '내 서재(독서)', movie: '영화', diary: '일기', story: '소개 이야기', journal: '실습', bakery: '베이커리 탐방', tour: '베이커리 탐방' };
+  var FAMILY_SECTION_LABELS = { certs: '자격증', awards: '대회·수상', works: '포트폴리오', school: '학교생활', reading: '내 서재(독서)', movie: '영화', diary: '일기', story: '서율소개', journal: '실습', bakery: '베이커리 탐방', tour: '베이커리 탐방' };
   var FAMILY_SECTION_ORDER = ['certs', 'awards', 'works', 'school', 'reading', 'movie', 'diary', 'story', 'tour', 'journal', 'bakery'];
 
   /* 기록 유형마다 달라지는 칸 이름 · 안내문 */

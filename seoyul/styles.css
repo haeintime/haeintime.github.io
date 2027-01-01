@@ -2872,3 +2872,11 @@ body.family-open { overflow: hidden; }
 .cal-entry--bday:hover { border-color: #F6D5E1; background: #FFF6F9; }
 .cal-bday-mark { flex: 0 0 auto; font-size: 13px; line-height: 1; }
 .cal-entry-cat--bday { color: #C2557A; }
+
+/* 한서율 TimeTree 일정 (연보라 #B38BDC · 라벨 배지) */
+.cal-tt-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c, #B38BDC); }
+.cal-entry--tt { background: #F8F4FD; border-color: #DFD0F0; cursor: default; }
+.cal-entry--tt:hover { border-color: #DFD0F0; background: #F8F4FD; }
+.cal-entry--tt .cal-bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #B38BDC); flex: 0 0 auto; }
+.cal-entry-cat--tt { padding: 1px 7px; border-radius: 999px; background: rgba(179, 139, 220, .18); color: #6B4A96; font-weight: 600; font-size: 11px; }
+.cal-legend-tt { color: #6B4A96; }
