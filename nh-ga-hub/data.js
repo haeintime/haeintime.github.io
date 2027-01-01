@@ -1068,6 +1068,29 @@ window.GA_SUPABASE = {
     });
   }
 
+  /* ---------- 약관 페이지별 전문 검색 (public.term_pages 12,404쪽 · v29) ----------
+     search_term_pages(p_query, p_product, p_include_old, p_limit 1..200)
+       → { resource_id, product_name, plan_name, doc_title, version_tag, is_current,
+           page_no, storage_path, hit_count, snippet, total_pages }[]
+     list_term_products() → 문서 9건(상품 8개 · 플랜 9개) 목록 — '전체 상품' 드롭다운용
+     (둘 다 로그인 직원 4역할만 · SECURITY DEFINER 안에서 my_role() 검사) */
+  function searchTermPages(q, opts) {
+    opts = opts || {};
+    var lim = Number(opts.limit) || 50;
+    if (lim < 1) lim = 1;
+    if (lim > 200) lim = 200;
+    var args = {
+      p_query: String(q == null ? '' : q),
+      p_product: opts.product ? String(opts.product) : null,
+      p_include_old: !!opts.includeOld,
+      p_limit: lim
+    };
+    return sb().rpc('search_term_pages', args).then(function (r) { return unwrap(r, 'search_term_pages') || []; });
+  }
+  function listTermProducts() {
+    return sb().rpc('list_term_products').then(function (r) { return unwrap(r, 'list_term_products') || []; });
+  }
+
   // 지사·담당 매니저 맵핑 요약 — 로그인(4역할)만 RLS 로 조회 가능. 비로그인은 401.
   //   manager_directory(12) + branch_mappings(995) 머리글만 읽어 권역·매니저별 건수를 센다.
   //   (지사명·주소·매니저 실명 같은 실제 값은 DB 응답으로만 받는다 — 정적 파일에 0건)
@@ -1225,6 +1248,8 @@ window.GA_SUPABASE = {
     signAward: signAward,
     fetchPremiumCalc: fetchPremiumCalc,
     searchKcd: searchKcd,
+    searchTermPages: searchTermPages,
+    listTermProducts: listTermProducts,
     KCD_SYNONYMS: KCD_SYNONYMS,
     fetchMappingSummary: fetchMappingSummary,
     fetchBranchMappings: fetchBranchMappings

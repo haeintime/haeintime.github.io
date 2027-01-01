@@ -215,11 +215,15 @@
     { id: 'reviewing', label: '확인' },
     { id: 'done', label: '완료' }
   ];
+  /* v29 #28115/#28124: 요청일지 탭 필터 칩 · 홈 🔔 요청일지 알림 4배지를
+     v28 작성 폼의 4유형(교육 · 부재 · 지원요청 · 기타)과 1:1로 통일.
+     한 행에 여러 유형이 있으면 그 유형 칩 모두에 포함해 센다(reqProject(v).types 기준 —
+     v28 ⟦v28⟧ 봉투 행과 v27 이하 컬럼 행을 reqModel 이 같은 4유형으로 변환). */
   var REQ_FILTERS = [
+    { id: 'edu', label: '교육', ic: '🎓' },
+    { id: 'absence', label: '부재', ic: '✈️' },
     { id: 'support', label: '지원요청', ic: '📦' },
-    { id: 'absence', label: '부재예정', ic: '✈️' },
-    { id: 'new', label: '신규체결', ic: '📈' },
-    { id: 'edu', label: '교육요청', ic: '🎓' }
+    { id: 'other', label: '기타', ic: '📝' }
   ];
   /* 요청일지 복붙 안내 (2027-01-01 해인님 문구 그대로 — 줄바꿈·띄어쓰기 유지) */
   var REQ_GUIDE_TEXT = [
@@ -358,9 +362,11 @@
     codeLoading: false,
     codeError: '',
     loading: true,
-    calc: null
+    calc: null,
+    term: null            // 🔎 최신 약관·담보 찾기 (v29) — resetTermState() 로 초기화
   };
   resetCalcState();
+  resetTermState();
 
   /* =====================================================================
      유틸
@@ -1444,8 +1450,13 @@
     var aw = state.awards;
     if (!aw || !aw.sets || !aw.sets.length) return '';
     var h = '<section class="section award-quick">';
-    h += '<div class="section-head"><h2 class="section-title">🏆 ' + esc(shortPeriod(aw.periodLabel)) + ' 시상안 모아보기</h2><span class="section-sub">' + aw.sets.length + '세트</span></div>';
-    h += '<div class="award-chips">' + aw.sets.map(function (s) {
+    /* v29 #28145: 공통(기본) 맨 앞 → 나머지 한글 가나다순 */
+    var sets = aw.sets.slice().sort(function (a, b) {
+      if (a.isCommon !== b.isCommon) return a.isCommon ? -1 : 1;
+      return String(a.displayName || '').localeCompare(String(b.displayName || ''), 'ko');
+    });
+    h += '<div class="section-head"><h2 class="section-title">🏆 ' + esc(shortPeriod(aw.periodLabel)) + ' 시상안 모아보기</h2><span class="section-sub">' + sets.length + '세트</span></div>';
+    h += '<div class="award-chips">' + sets.map(function (s) {
       return '<button type="button" class="award-chip' + (s.isCommon ? ' is-common' : '') + '" data-action="open-award" data-award="' + esc(s.key) + '">🏆 ' + esc(s.isCommon ? '공통(기본)' : s.displayName) + '</button>';
     }).join('') + '</div>';
     h += '</section>';
@@ -1629,20 +1640,20 @@
     if (isVisitCheck(v)) return false;
     var p = reqProject(v);
     if (!p.visible) return false;
-    if (f === 'support') return p.visItems.length > 0 || p.showNote;
-    if (f === 'absence') return !!p.absenceType;
-    if (f === 'new') return p.hasNew;
-    if (f === 'edu') return p.hasEduReq;
-    return true;
+    if (!f || f === 'all') return true;
+    /* v29: 칩 = 4유형. 그 요청에 해당 유형이 "포함"돼 있으면 걸린다 (한 행이 여러 칩에 걸릴 수 있음).
+       지원요청은 비용 항목이 가려진 행에서 이미 p.types 에서 빠진다(#27930 마스킹 유지). */
+    return p.types.indexOf(f) > -1;
   }
   function reqCounts(list) {
-    var c = { all: 0, support: 0, absence: 0, 'new': 0, edu: 0 };
+    var c = { all: 0 };
+    REQ_FILTERS.forEach(function (f) { c[f.id] = 0; });
     (list || []).forEach(function (v) {
       if (isVisitCheck(v)) return;
       var p = reqProject(v);
       if (!p.visible) return;
       c.all++;
-      REQ_FILTERS.forEach(function (f) { if (reqMatchesFilter(v, f.id)) c[f.id]++; });
+      REQ_FILTERS.forEach(function (f) { if (p.types.indexOf(f.id) > -1) c[f.id]++; });
     });
     return c;
   }
@@ -1789,7 +1800,8 @@
      자료실 탭 (전원 공통)
      ===================================================================== */
   /* ---------- 자료실 월별 · 카테고리별 2열 갤러리 (2027-01-01 v22) ---------- */
-  var RES_REAL_CATS = ['all', '소식지', '인수기준', '부록', '분류표', '매뉴얼', '가이드', '약관', '공지'];
+  /* v29 #28145: 카테고리 칩 순서 — 전체 → 공지 → 소식지 → 나머지 */
+  var RES_REAL_CATS = ['all', '공지', '소식지', '인수기준', '부록', '분류표', '매뉴얼', '가이드', '약관'];
   var RES_CAT_ICON = { '소식지': '📰', '인수기준': '📋', '부록': '📎', '분류표': '🗂️', '매뉴얼': '📘', '가이드': '🧭', '약관': '📄', '공지': '📢', '교안': '📚', '리플렛': '📑', '시상표': '🏆' };
   function resCatIcon(cat) { return RES_CAT_ICON[cat] || '📁'; }
   function driveFileId(url) {
@@ -1827,9 +1839,426 @@
     else if (state.resMonth !== 'all' && months.indexOf(state.resMonth) < 0) state.resMonth = defaultResMonth();
   }
 
+  /* =====================================================================
+     🔎 최신 약관·담보 찾기 (v29 · 2027-01-01 #28006/#28015/#28024/#28084)
+     Supabase public.term_pages 12,404쪽(약관 9건 · 상품 8개 · 플랜 9개) 원문 검색
+       · sb.rpc('search_term_pages', { p_query, p_product, p_include_old, p_limit 1..200 })
+       · sb.rpc('list_term_products') → '전체 상품' 드롭다운
+       · PDF 열기: storage.from('nh-terms').createSignedUrl(path, 60) + '#page=N'
+     ===================================================================== */
+  var TERM_CHIPS = ['질병수술비', '상해수술비', '유사암', '주요치료비', '간병인', '납입면제'];
+  var TERM_PAGE_LIMIT = 200;   // RPC p_limit 최대치 — 넘으면 상품별로 다시 불러 정확히 묶는다
+  var TERM_ROW_TOP = 3;        // 그룹마다 처음 보이는 대표 쪽 수
+  var termProductsPromise = null;
+  var integTermState = { query: '', loading: false, rows: [], total: 0, error: '' };
+  var integTermSeq = 0;
+  var integTermTimer = null;
+
+  function resetTermState() {
+    state.term = {
+      query: '', product: '', includeOld: false,
+      loading: false, error: '', result: null, seq: 0,
+      products: null, productsLoading: false, productsError: '',
+      expanded: {}
+    };
+    integTermState = { query: '', loading: false, rows: [], total: 0, error: '' };
+    integTermSeq = (integTermSeq || 0) + 1;
+    if (integTermTimer) { clearTimeout(integTermTimer); integTermTimer = null; }
+  }
+
+  function termNormalizeQuery(q) {
+    return String(q == null ? '' : q).replace(/\s+/g, ' ').trim();
+  }
+  function termProductLabel(p) {
+    return String((p && p.product_name) || '') + (p && p.plan_name ? ' (' + p.plan_name + ')' : '');
+  }
+  function termGroupName(g) {
+    var n = String(g.productName || '').trim();
+    if (g.planName) n += ' (' + g.planName + ')';
+    return n || String(g.docTitle || '약관');
+  }
+  /* 검색어(띄어쓰기 토큰)를 원문 스니펫에서 <mark> 로 강조 — PDF 가 글자 사이에 넣은 공백도 건너뛰고 잡는다 */
+  function termHighlight(text, query) {
+    var s = String(text == null ? '' : text);
+    var toks = String(query || '').trim().split(/\s+/).filter(function (x) { return x.length > 0; });
+    if (!toks.length) return esc(s);
+    toks.sort(function (a, b) { return b.length - a.length; });
+    var pat = toks.map(function (tk) {
+      return tk.split('').map(function (ch) { return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('\\s*');
+    }).join('|');
+    var re;
+    try { re = new RegExp(pat, 'gi'); } catch (e) { return esc(s); }
+    var out = '', last = 0, n = 0, m;
+    while (n < 40 && (m = re.exec(s))) {
+      if (!m[0].length) { re.lastIndex += 1; continue; }
+      if (m.index > last) out += esc(s.slice(last, m.index));
+      out += '<mark>' + esc(m[0]) + '</mark>';
+      last = m.index + m[0].length;
+      n += 1;
+    }
+    out += esc(s.slice(last));
+    return out;
+  }
+
+  function termProductOptionsHtml() {
+    var cur = (state.term && state.term.product) || '';
+    var opts = '<option value="">전체 상품</option>';
+    ((state.term && state.term.products) || []).forEach(function (p) {
+      var rid = String(p.resource_id || '');
+      opts += '<option value="' + esc(rid) + '"' + (cur === rid ? ' selected' : '') + '>' + esc(termProductLabel(p)) + '</option>';
+    });
+    return opts;
+  }
+
+  /* 상품 목록(문서 9건) — 한 번만 불러오고, 드롭다운을 그 자리에서 채운다(화면 전체 재렌더 없이) */
+  function ensureTermProducts() {
+    var t = state.term;
+    if (!t) return Promise.resolve([]);
+    if (t.products) return Promise.resolve(t.products);
+    if (termProductsPromise) return termProductsPromise;
+    if (state.mode !== 'real' || !REAL || !REAL.listTermProducts) return Promise.resolve([]);
+    t.productsLoading = true; t.productsError = '';
+    termProductsPromise = REAL.listTermProducts().then(function (rows) {
+      t.products = rows || [];
+      t.productsLoading = false;
+      termProductsPromise = null;
+      var sel = document.getElementById('term-product');
+      if (sel) sel.innerHTML = termProductOptionsHtml();
+      return t.products;
+    }).catch(function (err) {
+      t.productsLoading = false;
+      t.productsError = (err && err.message) || String(err);
+      termProductsPromise = null;
+      return [];
+    });
+    return termProductsPromise;
+  }
+
+  function termSearchCardHtml() {
+    var t = state.term;
+    var q = t.query || '';
+    var h = '<section class="section term-sec" id="term-search-card">';
+    h += '<div class="section-head term-head"><h2 class="section-title">최신 약관·담보 찾기</h2><span class="section-sub">약관 9건 · 12,404쪽 원문</span></div>';
+    h += '<p class="term-lead">담보명을 넣으면 약관 원문에서 찾아 그 쪽으로 바로 엽니다.</p>';
+    h += '<div class="term-row">' +
+      '<div class="search-box term-box">' + ICONS.search +
+        '<input id="term-q" type="search" placeholder="예: 질병수술비 — 전체 상품 원문" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="약관·담보 검색">' +
+        '<button type="button" class="term-x" id="term-x" data-action="term-clear" aria-label="검색어 지우기"' + (String(q).trim() ? '' : ' hidden') + '>×</button>' +
+      '</div>' +
+      '<button type="button" class="term-go" data-action="term-search">검색</button>' +
+    '</div>';
+    h += '<div class="term-opts">' +
+      '<select id="term-product" class="term-select" aria-label="상품 선택">' + termProductOptionsHtml() + '</select>' +
+      '<label class="term-chk" for="term-old"><input type="checkbox" id="term-old"' + (t.includeOld ? ' checked' : '') + '><span>이전판 포함</span></label>' +
+    '</div>';
+    h += '<div class="term-chips">' + TERM_CHIPS.map(function (c) {
+      return '<button type="button" class="term-chip' + (termNormalizeQuery(q) === c ? ' on' : '') + '" data-action="term-chip" data-q="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('') + '</div>';
+    h += '<div id="term-result" class="term-result">' + termResultHtml() + '</div>';
+    h += '</section>';
+    return h;
+  }
+
+  function termHitHtml(r, query) {
+    var pg = Number(r.page) || 0;
+    return '<div class="term-hit">' +
+      '<div class="term-hit-head">' +
+        '<span class="term-pg">p.' + pg + '</span>' +
+        '<span class="term-hcnt">' + (Number(r.hit) || 0) + '건</span>' +
+        (r.versionTag && r.isCurrent === false ? '<span class="term-old-tag">이전판 ' + esc(r.versionTag) + '</span>' : '') +
+        '<button type="button" class="term-pdf" data-action="term-pdf" data-path="' + esc(r.storagePath) + '" data-page="' + pg + '" aria-label="p.' + pg + ' 약관 PDF 새 탭으로 열기">PDF 열기 (p.' + pg + ')</button>' +
+      '</div>' +
+      '<p class="term-sn">' + termHighlight(r.snippet, query) + '</p>' +
+    '</div>';
+  }
+
+  function termResultHtml() {
+    var t = state.term;
+    if (!t) return '';
+    if (t.loading) return '<div class="term-loading">약관 12,404쪽 원문에서 찾는 중…</div>';
+    if (t.error) return '<div class="term-error">약관 검색에 실패했어요.<br>' + esc(t.error) + '<br>잠시 후 다시 시도해 주세요.</div>';
+    var r = t.result;
+    if (!r) return '';
+    var q = esc(r.query);
+    var h = '<div class="term-res-head"><div class="term-res-title">‘' + q + '’ 검색 결과</div>' +
+      '<button type="button" class="term-res-clear" data-action="term-clear">결과 지우기 ×</button></div>';
+    if (!r.groups.length) {
+      h += '<div class="term-empty">' + (r.product
+        ? '선택한 상품 약관에는 ‘' + q + '’ 담보가 없습니다.<br>다른 상품이나 <b>전체 상품</b>으로 찾아보세요.'
+        : '‘' + q + '’와 일치하는 약관 원문을 찾지 못했어요.<br>담보명을 짧게 줄여 다시 찾아보세요.') + '</div>';
+      return h;
+    }
+    h += '<div class="term-sum"><b>' + r.groups.length + '개 상품</b> · ' + r.totalPages + '쪽 · ' + r.hits + '건' +
+      (r.truncated ? ' <span>(상위 ' + TERM_PAGE_LIMIT + '쪽만 표시)</span>' : '') + '</div>';
+    r.groups.forEach(function (g) {
+      var open = !!t.expanded[g.rid];
+      var rows = open ? g.rows : g.rows.slice(0, TERM_ROW_TOP);
+      h += '<div class="term-group" data-rid="' + esc(g.rid) + '">' +
+        '<div class="term-ghead"><b class="term-gname">' + esc(termGroupName(g)) + '</b>' +
+          '<span class="term-gbadge">매칭 ' + g.pages + '쪽 · ' + g.hits + '건</span></div>' +
+        '<div class="term-hits">' + rows.map(function (x) { return termHitHtml(x, r.query); }).join('') + '</div>';
+      if (g.rows.length > TERM_ROW_TOP) {
+        h += '<button type="button" class="term-more' + (open ? ' is-open' : '') + '" data-action="term-more" data-rid="' + esc(g.rid) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+          (open ? '접기 ∧' : '다른 쪽 더 보기 ∨ <small>' + (g.rows.length - TERM_ROW_TOP) + '쪽 더</small>') + '</button>';
+      }
+      h += '</div>';
+    });
+    if (r.zeroDocs && r.zeroDocs.length) {
+      h += '<div class="term-zero"><b>0건 상품</b> ' + r.zeroDocs.map(esc).join(' · ') + ' — 해당 담보가 없는 상품입니다</div>';
+    }
+    return h;
+  }
+
+  function renderTermResultBox() {
+    var box = document.getElementById('term-result');
+    if (box) box.innerHTML = termResultHtml();
+  }
+
+  function updateTermChipState() {
+    var t = state.term;
+    if (!t) return;
+    var q = termNormalizeQuery(t.query);
+    var chips = document.querySelectorAll('.term-chip');
+    for (var i = 0; i < chips.length; i++) {
+      if (chips[i].getAttribute('data-q') === q) chips[i].classList.add('on');
+      else chips[i].classList.remove('on');
+    }
+    var x = document.getElementById('term-x');
+    if (x) {
+      if (String(t.query || '').trim()) x.removeAttribute('hidden');
+      else x.setAttribute('hidden', '');
+    }
+  }
+
+  function termClearAll() {
+    var t = state.term;
+    if (!t) return;
+    t.seq += 1;
+    t.query = ''; t.result = null; t.error = ''; t.loading = false; t.expanded = {};
+    var inp = document.getElementById('term-q');
+    if (inp) inp.value = '';
+    updateTermChipState();
+    renderTermResultBox();
+  }
+
+  /* RPC 결과 → 상품(문서)별 그룹 모델 */
+  function buildTermResult(q, product, includeOld, rows, totalPages, truncated) {
+    var map = {}, order = [];
+    (rows || []).forEach(function (r) {
+      var rid = String(r.resource_id || r.storage_path || 'doc');
+      var g = map[rid];
+      if (!g) {
+        g = map[rid] = {
+          rid: rid, productName: r.product_name || '', planName: r.plan_name || '', docTitle: r.doc_title || '',
+          storagePath: r.storage_path || '', versionTag: r.version_tag || '', isCurrent: r.is_current !== false,
+          rows: [], hits: 0, maxHit: 0, pages: 0
+        };
+        order.push(g);
+      }
+      var hc = Number(r.hit_count) || 0;
+      g.rows.push({
+        page: Number(r.page_no) || 0, hit: hc, snippet: r.snippet || '',
+        storagePath: r.storage_path || g.storagePath, isCurrent: r.is_current !== false, versionTag: r.version_tag || ''
+      });
+      g.hits += hc;
+      if (hc > g.maxHit) g.maxHit = hc;
+    });
+    var hits = 0;
+    order.forEach(function (g) {
+      g.rows.sort(function (a, b) { return (b.hit - a.hit) || (a.page - b.page); });
+      g.pages = g.rows.length;
+      hits += g.hits;
+    });
+    order.sort(function (a, b) { return (b.maxHit - a.maxHit) || termGroupName(a).localeCompare(termGroupName(b), 'ko'); });
+    var zeroDocs = [];
+    if (!product && !truncated && state.term.products && state.term.products.length) {
+      var have = {};
+      order.forEach(function (g) { have[g.rid] = 1; });
+      state.term.products.forEach(function (p) {
+        if (!have[String(p.resource_id || '')]) zeroDocs.push(termProductLabel(p));
+      });
+    }
+    return {
+      query: q, product: product, includeOld: includeOld, groups: order,
+      totalPages: totalPages || 0, hits: hits, truncated: !!truncated, zeroDocs: zeroDocs
+    };
+  }
+
+  function runTermSearch() {
+    var t = state.term;
+    if (!t) return;
+    if (state.mode !== 'real') { toast('로그인 후 약관·담보를 검색할 수 있어요'); return; }
+    var q = termNormalizeQuery(t.query);
+    t.query = q;
+    if (!q) { t.seq += 1; t.result = null; t.error = ''; t.loading = false; renderTermResultBox(); updateTermChipState(); return; }
+    var seq = ++t.seq;
+    var product = t.product || '';
+    var includeOld = !!t.includeOld;
+    t.loading = true; t.error = ''; t.expanded = {}; t.result = null;
+    renderTermResultBox();
+    updateTermChipState();
+    ensureTermProducts();
+    REAL.searchTermPages(q, { product: product || null, includeOld: includeOld, limit: TERM_PAGE_LIMIT }).then(function (rows) {
+      rows = rows || [];
+      if (seq !== t.seq) return null;
+      var totalPages = rows.length ? (Number(rows[0].total_pages) || rows.length) : 0;
+      if (totalPages <= rows.length) return { rows: rows, totalPages: totalPages, truncated: false };
+      /* 매칭 쪽이 200을 넘는다(예: 유사암 763쪽) → 상품별로 다시 불러 정확히 묶고 건수도 합산 */
+      return ensureTermProducts().then(function (prods) {
+        if (seq !== t.seq) return null;
+        var docs = (prods || []).slice();
+        if (product) docs = docs.filter(function (p) { return String(p.resource_id || '') === product; });
+        if (!docs.length) return { rows: rows, totalPages: totalPages, truncated: true };
+        return Promise.all(docs.map(function (p) {
+          return REAL.searchTermPages(q, { product: String(p.resource_id || ''), includeOld: includeOld, limit: TERM_PAGE_LIMIT })
+            .then(function (rr) { return { rows: rr || [], fail: false }; })
+            .catch(function () { return { rows: [], fail: true }; });
+        })).then(function (parts) {
+          if (seq !== t.seq) return null;
+          var all = [], truncated = false;
+          parts.forEach(function (pt) {
+            if (pt.fail) { truncated = true; return; }
+            var tp = pt.rows.length ? (Number(pt.rows[0].total_pages) || pt.rows.length) : 0;
+            if (tp > pt.rows.length) truncated = true;
+            pt.rows.forEach(function (r) { all.push(r); });
+          });
+          return { rows: all, totalPages: totalPages, truncated: truncated };
+        });
+      });
+    }).then(function (got) {
+      if (!got || seq !== t.seq) return;
+      t.result = buildTermResult(q, product, includeOld, got.rows, got.totalPages, got.truncated);
+      t.loading = false;
+      renderTermResultBox();
+    }).catch(function (err) {
+      if (seq !== t.seq) return;
+      t.loading = false;
+      t.error = (err && err.message) || String(err);
+      t.result = null;
+      renderTermResultBox();
+    });
+  }
+
+  /* 자료실 탭이 다시 그려진 뒤 — 검색어가 남아 있는데 결과가 아직 없으면 이어서 검색 */
+  function termAfterRender() {
+    if (state.mode !== 'real' || state.tab !== 'resources') return;
+    var t = state.term;
+    if (!t) return;
+    var q = termNormalizeQuery(t.query);
+    if (!q || t.loading) return;
+    var r = t.result;
+    if (r && r.query === q && r.product === (t.product || '') && r.includeOld === !!t.includeOld) return;
+    runTermSearch();
+  }
+
+  /* PDF 열기 — 클릭 순간에 빈 탭을 먼저 열어(팝업 차단 회피) 서명 URL + '#page=N' 으로 보낸다 */
+  function openTermPage(path, pageNo) {
+    if (!path) return;
+    if (state.mode !== 'real') { toast('로그인 후 약관을 열 수 있어요'); return; }
+    var pg = Number(pageNo) || 0;
+    var w = null;
+    try { w = window.open('about:blank', '_blank'); } catch (e) { w = null; }
+    if (w) { try { w.opener = null; } catch (e) { /* 무시 */ } }
+    signedTermUrl(path, '').then(function (url) {
+      var target = url + (pg ? '#page=' + pg : '');
+      if (w && !w.closed) w.location.href = target;
+      else window.open(target, '_blank', 'noopener');
+      toast('약관 PDF를 새 탭에서 열어요' + (pg ? ' (p.' + pg + ')' : ''));
+    }).catch(function () {
+      if (w && !w.closed) { try { w.close(); } catch (e) { /* 무시 */ } }
+      toast('약관 PDF 링크를 발급하지 못했어요');
+    });
+  }
+
+  /* 홈 🔍 통합 검색 '자료실에서 전체 보기 →' — 자료실 탭 최상단 카드에서 이어서 검색 */
+  function openTermFromInteg(q) {
+    var qq = termNormalizeQuery(q);
+    closeSheets();
+    var t = state.term;
+    t.seq += 1; t.query = qq; t.product = ''; t.includeOld = false;
+    t.result = null; t.error = ''; t.loading = false; t.expanded = {};
+    if (state.tab === 'resources') {
+      renderMain();
+    } else {
+      state.tab = 'resources';
+      renderNav();
+      renderMain(true);
+      scheduleHistorySync();
+    }
+    setTimeout(function () {
+      var card = document.getElementById('term-search-card');
+      if (!card) return;
+      var hdr = document.getElementById('app-header');
+      var offset = (hdr ? hdr.getBoundingClientRect().height : 0) + 8;   /* 고정 헤더에 카드 제목이 가리지 않게 */
+      var y = card.getBoundingClientRect().top + (window.pageYOffset || 0) - offset;
+      try { window.scrollTo(0, Math.max(0, y)); } catch (e) { /* 무시 */ }
+    }, 160);
+  }
+
+  /* ---------- 홈 🔍 통합 검색 안의 '📄 약관·담보 검색 결과' (2글자 이상 · 상위 5건 미리보기) ---------- */
+  function scheduleIntegTermSearch() {
+    clearTimeout(integTermTimer);
+    var q = termNormalizeQuery(state.integQuery);
+    if (state.mode !== 'real') { integTermState = { query: q, loading: false, rows: [], total: 0, error: '' }; renderIntegTerm(q); return; }
+    if (q.length < 2) { integTermSeq += 1; integTermState = { query: q, loading: false, rows: [], total: 0, error: '' }; renderIntegTerm(q); return; }
+    var seq = ++integTermSeq;
+    integTermState = { query: q, loading: true, rows: [], total: 0, error: '' };
+    renderIntegTerm(q);
+    integTermTimer = setTimeout(function () {
+      REAL.searchTermPages(q, { limit: 5 }).then(function (rows) {
+        if (seq !== integTermSeq) return;
+        rows = rows || [];
+        integTermState = { query: q, loading: false, rows: rows, total: rows.length ? (Number(rows[0].total_pages) || rows.length) : 0, error: '' };
+        renderIntegTerm(q);
+      }).catch(function (err) {
+        if (seq !== integTermSeq) return;
+        integTermState = { query: q, loading: false, rows: [], total: 0, error: (err && err.message) || String(err) };
+        renderIntegTerm(q);
+      });
+    }, 320);
+  }
+  function renderIntegTerm(q) {
+    var el = document.getElementById('integ-term');
+    if (!el) return;
+    var qq = termNormalizeQuery(q);
+    if (qq.length < 2) { el.innerHTML = ''; return; }
+    var s = integTermState;
+    var mine = s && s.query === qq;
+    var h = '<div class="integ-block integ-term-block">';
+    if (mine && s.loading) {
+      h += '<div class="integ-head"><b>📄 약관·담보 검색 결과</b><span>찾는 중…</span></div>' +
+        '<div class="term-iempty">약관 12,404쪽 원문에서 찾는 중…</div>';
+    } else if (mine && s.error) {
+      h += '<div class="integ-head"><b>📄 약관·담보 검색 결과</b><span>오류</span></div>' +
+        '<div class="term-iempty">약관 검색에 실패했어요. 잠시 후 다시 시도해 주세요.</div>';
+    } else if (mine && s.rows && s.rows.length) {
+      h += '<div class="integ-head"><b>📄 약관·담보 검색 결과</b><span>' + s.total + '쪽</span>' +
+        '<button type="button" class="mini-link" data-action="term-open-from-integ" data-q="' + esc(qq) + '">자료실에서 전체 보기 →</button></div>';
+      h += s.rows.slice(0, 5).map(function (r) {
+        var pg = Number(r.page_no) || 0;
+        return '<button type="button" class="integ-row term-irow" data-action="term-pdf" data-path="' + esc(r.storage_path) + '" data-page="' + pg + '">' +
+          '<span class="ir-ic">📄</span>' +
+          '<span class="ir-main"><b>' + esc(termProductLabel({ product_name: r.product_name, plan_name: r.plan_name })) + ' · p.' + pg + ' · ' + (Number(r.hit_count) || 0) + '건</b>' +
+          '<span class="term-isn">' + termHighlight(r.snippet, qq) + '</span></span></button>';
+      }).join('');
+    } else if (mine) {
+      h += '<div class="integ-head"><b>📄 약관·담보 검색 결과</b><span>0쪽</span>' +
+        '<button type="button" class="mini-link" data-action="term-open-from-integ" data-q="' + esc(qq) + '">자료실에서 전체 보기 →</button></div>' +
+        '<div class="term-iempty">‘' + esc(qq) + '’와 일치하는 약관 원문이 없어요.</div>';
+    } else {
+      h += '<div class="integ-head"><b>📄 약관·담보 검색 결과</b><span>찾는 중…</span></div>';
+    }
+    h += '</div>';
+    el.innerHTML = h;
+  }
+
   function viewResources() {
     var isReal = state.mode === 'real';
     var h = pageHead('자료실', isReal ? '주요상품 라인업 · 약관 · 인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
+    if (isReal) {
+      ensureTermProducts();
+      h += termSearchCardHtml();
+    }
     h += calcCtaHtml();
     if (isReal) {
       h += kcdCtaHtml();
@@ -2827,6 +3256,8 @@
       state.reqFilter = 'all'; state.reqForm = null;
       state.codeQuery = ''; state.codeResult = null;
       resetCalcState();
+      resetTermState();
+      ensureTermProducts();   /* v29: 자료실 '전체 상품' 드롭다운을 로그인 직후 미리 불러 둔다 */
       lastActiveWrite = Date.now();
       writeLastActive(lastActiveWrite);
       try { history.replaceState({ __nh: 1, d: 0, tab: 'home', overlay: null }, '', location.href); } catch (e) { /* 무시 */ }
@@ -2874,6 +3305,7 @@
     try { localStorage.removeItem(ACTIVE_KEY); } catch (e) { /* 무시 */ }
     lastActiveWrite = 0;
     resetCalcState();
+    resetTermState();
   }
 
   function doLogout() {
@@ -3044,11 +3476,12 @@
     return '<span class="as-chip' + (cls ? ' ' + cls : '') + '" style="--as:' + c + '"><i style="background:' + c + '"></i>' + esc(name) + '</span>';
   }
 
-  /* ---------- 통합 검색 (지사명 · 본점명 · 일정 · 자료실 · 질병코드) — v23 헤더 🔍 시트 ---------- */
+  /* ---------- 통합 검색 (지사명 · 본점명 · 일정 · 자료실 · 질병코드 · 약관·담보) — v23 헤더 🔍 시트 · v29 약관·담보 추가 ---------- */
   function integSearchHtml() {
     return '<div class="search-box integ-box">' + ICONS.search +
-      '<input id="integ-search" type="search" placeholder="통합 검색 · 지사명 · 본점명 · 일정 · 자료실 · 질병코드" value="' + esc(state.integQuery) + '" autocomplete="off" aria-label="통합 검색"></div>' +
-      '<div id="integ-results"></div>';
+      '<input id="integ-search" type="search" placeholder="통합 검색 · 지사명 · 본점명 · 일정 · 자료실 · 질병코드 · 약관·담보" value="' + esc(state.integQuery) + '" autocomplete="off" aria-label="통합 검색"></div>' +
+      '<div id="integ-results"></div>' +
+      '<div id="integ-term"></div>';
   }
   function openIntegSearch() {
     if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
@@ -3059,10 +3492,11 @@
       '<div class="sheet-head"><div><span class="sheet-kicker">통합 검색</span><h3 class="sheet-title">무엇을 찾으세요?</h3></div>' +
         '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
       '<div class="integ-sheet-body">' + integSearchHtml() + '</div>' +
-      '<p class="sheet-note">지사명 · 본점명 · 일정 · 자료실 · 질병코드까지 한 번에</p>';
+      '<p class="sheet-note">지사명 · 본점명 · 일정 · 자료실 · 질병코드 · 약관·담보까지 한 번에</p>';
     openSheet(sheet);
     sheet.scrollTop = 0;
     renderIntegResults();
+    scheduleIntegTermSearch();
     setTimeout(function () {
       var inp = document.getElementById('integ-search');
       if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } }
@@ -4195,7 +4629,7 @@
         default: rhtml = viewRealHome();
       }
       main.innerHTML = rhtml + footerHtmlReal();
-      if (state.tab === 'resources') renderResList();
+      if (state.tab === 'resources') { renderResList(); termAfterRender(); }
       if (state.tab === 'disease') { renderCodeChips(); runCodeSearch(); renderCodeList(); }
       if (doScroll) window.scrollTo(0, 0);
       return;
@@ -4733,6 +5167,28 @@
       case 'calc-retry': state.calc.error = ''; state.calc.loaded = false; ensureCalcLoaded(); renderMain(); break;
       case 'integ-cat': state.integCat = el.getAttribute('data-value'); renderIntegResults(); break;
       case 'integ-goto': integGoto(el.getAttribute('data-cat')); break;
+      /* ----- 🔎 최신 약관·담보 찾기 (v29) ----- */
+      case 'term-search': runTermSearch(); break;
+      case 'term-chip':
+        state.term.query = el.getAttribute('data-q') || '';
+        var tqEl = document.getElementById('term-q');
+        if (tqEl) tqEl.value = state.term.query;
+        runTermSearch();
+        break;
+      case 'term-clear': termClearAll(); break;
+      case 'term-more':
+        var trid = el.getAttribute('data-rid') || '';
+        if (trid && state.term.result) {
+          state.term.expanded[trid] = !state.term.expanded[trid];
+          renderTermResultBox();
+        }
+        break;
+      case 'term-pdf':
+        var termSheetEl = document.getElementById('agency-sheet');
+        if (termSheetEl && termSheetEl.classList.contains('open')) closeSheets();
+        openTermPage(el.getAttribute('data-path'), el.getAttribute('data-page'));
+        break;
+      case 'term-open-from-integ': openTermFromInteg(el.getAttribute('data-q') || state.integQuery); break;
       case 'jump-schedule': closeSheets(); state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); scheduleHistorySync(); break;
       case 'open-visit-sheet': openRequestSheet(); break;
       case 'sched-view':
@@ -4780,6 +5236,15 @@
       state.integQuery = t.value;
       state.integCat = 'all';
       renderIntegResults();
+      scheduleIntegTermSearch();
+    } else if (t.id === 'term-q') {
+      state.term.query = t.value;
+      updateTermChipState();
+      if (!String(t.value || '').trim()) {          /* 입력을 다 지우면 결과도 바로 지운다 */
+        state.term.seq += 1;
+        state.term.loading = false; state.term.error = ''; state.term.result = null;
+        renderTermResultBox();
+      }
     } else if (t.id === 'rf-search') {
       if (state.reqForm) {
         state.reqForm.q = t.value;
@@ -4842,6 +5307,12 @@
         if (!t.checked) state.reqForm.agentNames = '';
         renderRequestSheet();
       }
+    } else if (t && t.id === 'term-product') {
+      state.term.product = t.value || '';
+      if (termNormalizeQuery(state.term.query)) runTermSearch();
+    } else if (t && t.id === 'term-old') {
+      state.term.includeOld = !!t.checked;
+      if (termNormalizeQuery(state.term.query)) runTermSearch();
     }
   });
 
@@ -4878,6 +5349,12 @@
       e.preventDefault();
       clearTimeout(codeTimer);
       runCodeSearch();
+      return;
+    }
+    if (e.key === 'Enter' && e.target && e.target.id === 'term-q') {
+      e.preventDefault();
+      state.term.query = e.target.value;
+      runTermSearch();
       return;
     }
     if (e.key !== 'Escape') return;
