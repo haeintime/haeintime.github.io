@@ -3402,6 +3402,27 @@
     h += '</div>';
     return h;
   }
+  /* ---------- 타임트리에서 수정 ↗ (v24 · 2027-01-01 #26727) ----------
+     TimeTree 동기화 일정(external_id = 32자리 hex)은 그 이벤트의 TimeTree 페이지로 바로 연다.
+     - 캘린더 alias는 source로 구분(실제 TimeTree URL에서 확인): 교육 → ftzyyCjTbGuT · 휴무 → 1hqSwrQey6Mb
+     - 앱에서 직접 만든 일정(external_id 없음)은 링크를 만들지 않는다(깨진 URL 금지) */
+  var TIMETREE_CAL_ALIAS = { timetree_education: 'ftzyyCjTbGuT', timetree_holiday: '1hqSwrQey6Mb' };
+  function timetreeEditUrl(c) {
+    var ext = c && c.externalId ? String(c.externalId) : '';
+    if (!/^[0-9a-f]{32}$/i.test(ext)) return '';
+    var cal = TIMETREE_CAL_ALIAS[c.source || ''];
+    if (cal) return 'https://timetreeapp.com/calendars/' + cal + '/events/' + ext;
+    // source를 알 수 없을 때만 그 주의 주별 페이지로 (지어낸 ID를 넣지 않는다)
+    var d = new Date(c.date + 'T00:00:00');
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return 'https://timetreeapp.com/calendars/weekly/' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function timetreeEditBtnHtml(c) {
+    var url = timetreeEditUrl(c);
+    if (!url) return '<p class="tt-app-note">앱에서 직접 만든 일정 · 앱 안에서 수정</p>';
+    return '<a class="tt-edit-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(c.title + ' — 타임트리에서 수정 (새 창으로 열기)') + '">' +
+      '<span>타임트리에서 수정 <b aria-hidden="true">↗</b></span></a>';
+  }
   /* ---------- 날짜 칸 탭 → 그 날 전체 일정 바텀시트 ---------- */
   function openSchedDaySheet(k) {
     var items = schedDayItems(k);
@@ -3414,9 +3435,11 @@
       '<div class="sheet-badges"><span class="badge badge-blue">' + items.length + '건</span>' +
         (k === todayKey ? '<span class="badge badge-on">오늘</span>' : '') + '</div>';
     if (!items.length) h += '<div class="empty" style="margin-top:10px;">이 날은 일정이 없습니다.</div>';
-    else h += '<div class="tt-list sheet-tt-list">' + items.map(function (c) { return ttRowHtml(c, k); }).join('') + '</div>';
+    else h += '<div class="tt-list sheet-tt-list">' + items.map(function (c) {
+      return '<div class="sheet-sched-item">' + ttRowHtml(c, k) + timetreeEditBtnHtml(c) + '</div>';
+    }).join('') + '</div>';
     h += '<button type="button" class="dy-open-btn" data-action="sched-open-day" data-date="' + k + '">이 날 일별로 보기</button>' +
-      '<p class="sheet-note">TimeTree 동기화 일정 · 읽기 전용</p>';
+      '<p class="sheet-note">TimeTree 동기화 일정 · 수정은 타임트리에서</p>';
     sheet.innerHTML = h;
     openSheet(sheet);
     sheet.scrollTop = 0;
