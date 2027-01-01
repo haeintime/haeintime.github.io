@@ -1704,9 +1704,9 @@ body.sheet-open .app-header { z-index: 80; }
 .term-empty b { color: var(--blue-deep); }
 
 .term-group { margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; }
-.term-ghead { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; padding: 8px 10px; background: var(--sky-soft); border-bottom: 1px solid var(--line); }
-.term-gname { flex: 1 1 auto; min-width: 0; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; color: var(--blue-deep); word-break: keep-all; overflow-wrap: anywhere; }
-.term-gbadge { flex: none; margin-left: auto; font-size: 10.5px; font-weight: 800; color: var(--blue-deep); background: var(--sky); border-radius: 999px; padding: 2px 8px; line-height: 1.5; white-space: nowrap; }
+.term-ghead { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; padding: 8px 10px; background: var(--sky-soft); border-bottom: 1px solid var(--line); }
+.term-gname { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 800; letter-spacing: -.03em; line-height: 1.35; color: var(--blue-deep); word-break: keep-all; overflow-wrap: anywhere; }
+.term-gbadge { flex: none; margin-left: auto; font-size: 10px; font-weight: 800; color: var(--blue-deep); background: var(--sky); border-radius: 999px; padding: 2px 7px; line-height: 1.5; white-space: nowrap; }
 .term-hit { padding: 9px 10px 10px; }
 .term-hit + .term-hit { border-top: 1px solid var(--soft); }
 .term-hit-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 5px; }
