@@ -1682,11 +1682,9 @@
     return list;
   }
 
+  /* 홈 '전체 일정' 카드 — 오늘(offset 0) 일정만 표시. 이번 주·이후 예정 목록은 일정 탭에서 본다 */
   function realScheduleCardHtml(items) {
-    var upcoming = items.filter(function (i) { return i.offset >= 0; });
-    var todayItems = upcoming.filter(function (i) { return i.offset === 0; });
-    var weekItems = upcoming.filter(function (i) { return i.offset > 0 && i.offset <= 7; });
-    var laterItems = upcoming.filter(function (i) { return i.offset > 7; }).slice(0, 8);
+    var todayItems = items.filter(function (i) { return i.offset === 0; });
     var h = '<div class="card sched-card">';
     if (state.profile && state.profile.role === 'vice_branch_manager') {
       h += '<div class="sched-scope-note">' + (state.viewAll ? '전체 권역 일정을 보고 있습니다' : '내 권역(' + esc(profileScopeLabel(state.profile)) + ') 우선 표시 · 다른 권역 일정도 모두 보입니다') + '</div>';
@@ -1694,14 +1692,8 @@
     h += '<div class="sched-today-head"><span class="today-pill">오늘</span><span>' + esc(fmtDateKr(new Date())) + '</span></div>';
     h += todayItems.length
       ? todayItems.map(function (i) { return schedItemHtml(i, false); }).join('')
-      : '<div class="empty" style="border:0;background:var(--soft);padding:12px;">' + (items.length ? '오늘 예정된 일정이 없습니다.' : '등록된 일정이 없습니다.') + '</div>';
-    if (weekItems.length) {
-      h += '<details class="sched-week" open><summary><span>이번 주 예정 · ' + weekItems.length + '건<small class="when-closed">탭해서 펼치기</small><small class="when-open">탭해서 접기</small></span><i class="sched-toggle"></i></summary>' +
-        '<div class="sched-week-body">' + weekItems.map(function (i) { return schedItemHtml(i, true); }).join('') + '</div></details>';
-    }
-    if (laterItems.length) {
-      h += '<div class="sched-sub-head">이후 예정 · ' + laterItems.length + '건</div>' + laterItems.map(function (i) { return schedItemHtml(i, true); }).join('');
-    }
+      : '<div class="empty" style="border:0;background:var(--soft);padding:12px;">오늘 예정된 일정이 없어요</div>';
+    h += '<div class="sched-all-row"><button type="button" class="sched-all-link" data-action="goto-tab" data-tab="schedule">일정 탭 전체 보기 →</button></div>';
     h += '</div>';
     return h;
   }
@@ -2403,12 +2395,10 @@
 
     var cal = sortedSchedules();
     var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
-    var weekCount = cal.filter(function (c) { return c.offset > 0 && c.offset <= 7; }).length;
     h += weekVisitSectionHtml();
     h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">전체 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건 · 이번 주 ' + weekCount + '건</span></div>' +
+      '<div class="section-head"><h2 class="section-title">전체 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건</span></div>' +
       realScheduleCardHtml(cal) +
-      '<button type="button" class="shortcut-btn sched-more-btn" data-action="goto-tab" data-tab="schedule">' + ICONS.cal + '월별 · 주별 · 일별 일정 보기</button>' +
     '</section>';
 
     var ranks = rankMapOf(state.branches);
