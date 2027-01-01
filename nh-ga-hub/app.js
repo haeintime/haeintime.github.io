@@ -303,6 +303,29 @@
   ];
   var EDU_STATUS_CLS = { '요청': 'badge-yellow', '확정': 'badge-blue', '완료': 'badge-gray' };
 
+  /* ---------- 충청GA 연락망 (v31 #28472·#28484) — 일정 탭 맨 위 연락처 카드 하단 17명 ----------
+     지역별 4그룹(지점장·총무 / 대전 / 충북 / 충남) 순서 · 그룹 사이 얇은 1px 구분선.
+     번호만 바꾸면 카드·tel: 링크에 바로 반영된다. phone 이 비었거나 010-0000-0000 이면 회색 '미등록'으로 표시하고 전화 연결을 막는다. */
+  var CHUNGCHEONG_CONTACTS = [
+    { group: 'hq', region: '',   name: '하태인', role: '지점장', phone: '010-3867-5986' },
+    { group: 'hq', region: '',   name: '김미림', role: '총무',   phone: '010-0000-0000' },
+    { group: 'dj', region: '대전', name: '김정길', role: 'RM', phone: '010-0000-0000' },
+    { group: 'dj', region: '대전', name: '김은혜', role: 'HM', phone: '010-0000-0000' },
+    { group: 'dj', region: '대전', name: '박지영', role: 'HM', phone: '010-0000-0000' },
+    { group: 'dj', region: '대전', name: '이슬기', role: 'HM', phone: '010-0000-0000' },
+    { group: 'dj', region: '대전', name: '라미정', role: 'PM', phone: '010-0000-0000' },
+    { group: 'dj', region: '대전', name: '이우혜', role: 'PM', phone: '010-0000-0000' },
+    { group: 'cb', region: '충북', name: '박병준', role: 'RM', phone: '010-5459-7200' },
+    { group: 'cb', region: '충북', name: '박성준', role: 'RM', phone: '010-0000-0000' },
+    { group: 'cb', region: '충북', name: '임나희', role: 'PM', phone: '010-0000-0000' },
+    { group: 'cb', region: '충북', name: '조혜영', role: 'PM', phone: '010-0000-0000' },
+    { group: 'cb', region: '충북', name: '안미화', role: 'PM', phone: '010-0000-0000' },
+    { group: 'cn', region: '충남', name: '김해인', role: 'RM', phone: '010-8474-6778' },
+    { group: 'cn', region: '충남', name: '김란',   role: 'PM', phone: '010-5198-0317' },
+    { group: 'cn', region: '충남', name: '최정임', role: 'PM', phone: '010-3287-7809' },
+    { group: 'cn', region: '충남', name: '신예원', role: 'PM', phone: '010-5911-9720' }
+  ];
+
   /* ---------- 상태 ---------- */
   var state = {
     mode: 'boot',          // boot | login | noprofile | real | sample
@@ -346,6 +369,7 @@
     schedAssignee: 'all',
     schedAnchor: null,
     schedWeekSel: null,
+    schedContactsOpen: false,  // 일정 탭 맨 위 연락처 카드 펼침 여부 (v31 #28472 · 기본 접힘)
     integQuery: '',
     integCat: 'all',
     visitForm: { q: '', branchId: '', type: 'visit', memo: '', nextVisit: false },
@@ -4707,6 +4731,102 @@
     openSheet(sheet);
     sheet.scrollTop = 0;
   }
+  /* ---------- 일정 탭 맨 위 NH 연락처 · FAX · 신전산 · 청구서 + 충청GA 연락망 카드 (v31 #28472·#28484) ----------
+     기본은 접힌 슬림 바(달력이 바로 보이게) · 누르면 약관 캡처 그대로의 전체 카드가 열린다. */
+  var SCT_ID_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.2 1.6-1.8 2.7-1.8s2.1.6 2.7 1.8"/><path d="M14 10.2h4M14 14h3"/></svg>';
+  var SCT_CHROME_ICON = '<svg class="sct-ext-chrome" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 24 41.32 14A20 20 0 0 0 6.68 14Z"/><path fill="#FBBC05" d="M24 24 41.32 14A20 20 0 0 1 24 44Z"/><path fill="#34A853" d="M24 24 6.68 14A20 20 0 0 0 24 44Z"/><circle cx="24" cy="24" r="10.2" fill="#fff"/><circle cx="24" cy="24" r="8" fill="#4285F4"/></svg>';
+  var SCT_DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5 12 15.5 17 10.5"/><path d="M5 19.5h14"/></svg>';
+  var SCT_PHONE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>';
+  var SCT_FAX_LIST = [['동의서', '0505-060-5019'], ['청구서', '0505-060-7000'], ['청약서', '0505-060-6055']];
+  var SCT_TEL_LIST = [['전산문의', '1644-0096', 'tel:16440096'], ['고객센터', '1644-9000', 'tel:16449000'], ['모니터링', '1644-9600', 'tel:16449600']];
+  var SCT_GROUPS = [
+    { id: 'hq', label: '지점장 · 총무' },
+    { id: 'dj', label: '대전' },
+    { id: 'cb', label: '충북' },
+    { id: 'cn', label: '충남' }
+  ];
+  var SCT_RANK_CLS = { '지점장': 'hq', '총무': 'staff', 'RM': 'rm', 'HM': 'hm', 'PM': 'pm' };
+  var SCT_CLAIM_PDF_URL = 'https://haeintime.github.io/nh-claim-form.pdf';   /* 공개 명함 페이지에 실제 배포된 NH 보험금 청구서 PDF 7쪽 (2027-01-01 HTTP 200 확인) */
+  function sctTelHref(phone) { return 'tel:' + String(phone || '').replace(/[^0-9+]/g, ''); }
+  function sctPhoneEmpty(phone) {
+    var d = String(phone || '').replace(/[^0-9]/g, '');
+    return !d || d === '01000000000' || /^0+$/.test(d);
+  }
+  function schedContactsCardHtml() {
+    var open = !!state.schedContactsOpen;
+    var total = CHUNGCHEONG_CONTACTS.length;
+    var h = '<section class="sct-card' + (open ? ' is-open' : '') + '" aria-label="NH 연락처 · 충청GA 연락망">' +
+      '<button type="button" class="sct-bar" data-action="toggle-sched-contacts" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<span class="sct-bar-txt">📞 NH 연락처 <i>·</i> FAX <i>·</i> 충청GA ' + total + '명</span>' +
+        '<span class="sct-bar-tg">' + (open ? '접기 ∧' : '열기 ∨') + '</span>' +
+      '</button>';
+    if (!open) return h + '</section>';
+
+    var faxHtml = SCT_FAX_LIST.map(function (f) {
+      return '<button type="button" class="sct-cell sct-fax" data-action="copy-fax" data-copy="' + esc(f[1]) + '" data-fax-name="' + esc(f[0]) + '" aria-label="' + esc(f[0] + ' 팩스 ' + f[1] + ' — 누르면 번호 복사') + '">' +
+        '<span class="sct-line1"><span class="sct-label">' + esc(f[0]) + '</span></span>' +
+        '<span class="sct-num">' + esc(f[1]) + '</span></button>';
+    }).join('');
+    var telHtml = SCT_TEL_LIST.map(function (t) {
+      return '<a class="sct-cell sct-tel" href="' + esc(t[2]) + '" aria-label="' + esc(t[0] + ' ' + t[1] + ' — 누르면 바로 전화 연결') + '">' +
+        '<span class="sct-line1"><span class="sct-label">' + esc(t[0]) + '</span></span>' +
+        '<span class="sct-num">' + esc(t[1]) + '</span></a>';
+    }).join('');
+
+    var groupsHtml = SCT_GROUPS.map(function (g) {
+      var people = CHUNGCHEONG_CONTACTS.filter(function (c) { return c.group === g.id; });
+      if (!people.length) return '';
+      var rows = people.map(function (c) {
+        var rk = '<span class="sct-rk sct-rk-' + (SCT_RANK_CLS[c.role] || 'staff') + '">' + esc(c.role) + '</span>';
+        if (sctPhoneEmpty(c.phone)) {
+          return '<div class="sct-per is-none" aria-label="' + esc(c.role + ' ' + c.name + ' 연락처 미등록') + '">' + rk +
+            '<b class="sct-pname">' + esc(c.name) + '</b><span class="sct-pnone">미등록</span></div>';
+        }
+        return '<a class="sct-per" href="' + esc(sctTelHref(c.phone)) + '" aria-label="' + esc(c.role + ' ' + c.name + ' ' + c.phone + ' — 누르면 바로 전화 연결') + '">' + rk +
+          '<b class="sct-pname">' + esc(c.name) + '</b><span class="sct-pnum">' + esc(c.phone) + '</span><span class="sct-pcall" aria-hidden="true">' + SCT_PHONE_ICON + '</span></a>';
+      }).join('');
+      return '<div class="sct-group" data-group="' + esc(g.id) + '">' +
+        '<div class="sct-ghead"><span class="sct-gtag sct-gtag-' + esc(g.id) + '">' + esc(g.label) + '</span><span class="sct-gcnt">' + people.length + '명</span></div>' +
+        '<div class="sct-people">' + rows + '</div>' +
+      '</div>';
+    }).join('');
+
+    h += '<p class="sct-alert" role="note">' + SCT_ID_ICON + '<span>청약 시 고객 신분증 <strong>필수</strong></span></p>' +
+      '<div class="sct-inner">' +
+        '<div class="sct-grid sct-grid-base">' +
+          '<div class="sct-col sct-col-fax"><div class="sct-colhead"><span class="sct-tag">FAX</span><span class="sct-hint">누르면 복사</span></div>' + faxHtml + '</div>' +
+          '<div class="sct-col sct-col-tel"><div class="sct-colhead"><span class="sct-tag sct-tag-tel">TEL</span><span class="sct-hint">누르면 전화</span></div>' + telHtml + '</div>' +
+        '</div>' +
+        '<p class="sct-scope" role="note" aria-label="설계지원 안내: 일반보험·장기재물 설계지원, 단체상해·여행자 보험 제외"><span class="sct-scope-in">일반보험·장기재물 설계지원</span><span class="sct-scope-sep" aria-hidden="true">·</span><span class="sct-scope-ex">단체상해·여행자 보험 제외</span></p>' +
+        '<div class="sct-grid sct-grid-support">' +
+          '<div class="sct-col sct-col-fax">' +
+            '<button type="button" class="sct-cell sct-fax" data-action="copy-fax" data-copy="0505-060-5557" data-fax-name="설계지원" aria-label="설계지원 팩스 0505-060-5557 09~18시 — 누르면 번호 복사">' +
+              '<span class="sct-line1"><span class="sct-label">설계지원</span><span class="sct-sub">09~18시</span></span>' +
+              '<span class="sct-num">0505-060-5557</span></button>' +
+          '</div>' +
+          '<div class="sct-col sct-col-tel">' +
+            '<a class="sct-cell sct-tel" href="tel:0269386000" aria-label="설계지원 02-6938-6000 — 누르면 바로 전화 연결">' +
+              '<span class="sct-line1"><span class="sct-label">설계지원</span></span>' +
+              '<span class="sct-num">02-6938-6000</span></a>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sct-ext"><a class="sct-ext-link" href="https://ss.nhfire.co.kr" target="_blank" rel="noopener noreferrer" aria-label="NH 신전산 ss.nhfire.co.kr — 크롬 권장, 새 창으로 열기">' +
+          '<span class="sct-ext-left"><span class="sct-tag">WEB</span><span class="sct-ext-name">NH 신전산</span>' + SCT_CHROME_ICON + '<span class="sct-ext-sub">크롬 권장</span></span>' +
+          '<span class="sct-ext-right"><span class="sct-ext-url">ss.nhfire.co.kr</span><span class="sct-ext-chip">열기 ↗</span></span>' +
+        '</a></div>' +
+        '<div class="sct-claim"><a class="sct-claim-link" href="' + SCT_CLAIM_PDF_URL + '" download="NH농협손해보험_보험금청구서.pdf" target="_blank" rel="noopener" aria-label="NH농협손해보험 보험금 청구서 PDF 다운로드 — 7쪽, 누르면 파일 받기">' +
+          '<span class="sct-claim-left"><span class="sct-claim-tag">PDF</span><span class="sct-claim-col"><span class="sct-claim-name">보험금 청구서 다운로드</span><span class="sct-claim-sub">NH농협손해보험 · PDF 7쪽</span></span></span>' +
+          '<span class="sct-claim-chip">' + SCT_DL_ICON + '다운로드</span>' +
+        '</a></div>' +
+        '<div class="sct-roster">' +
+          '<div class="sct-roster-head"><span class="sct-roster-title">충청GA 연락망 <em>(' + total + '명)</em></span><span class="sct-roster-sub">번호를 누르면 바로 전화</span></div>' +
+          groupsHtml +
+        '</div>' +
+      '</div>' +
+    '</section>';
+    return h;
+  }
+
   function viewSchedule() {
     var isReal = state.mode === 'real';
     var h = pageHead('일정', isReal ? 'TimeTree 충청GA 교육 및 전체일정 · 휴무스케줄 동기화 · 월별/주별/일별' : '샘플 모드 — 일정 달력은 로그인 후 표시됩니다');
@@ -4714,6 +4834,7 @@
       h += '<div class="empty">로그인하면 TimeTree에서 동기화된 충청GA 교육·휴무 일정을 월별·주별·일별로 볼 수 있습니다.</div>';
       return h;
     }
+    h += schedContactsCardHtml();     /* v31 #28472 — 일정 탭 맨 위 연락처·FAX·충청GA 17명 카드 (기본 접힘) */
     var views = [['month', '월별'], ['week', '주별'], ['day', '일별']];
     h += '<div class="pills seg-pills">' + views.map(function (v) {
       return '<button type="button" class="pill' + (state.schedView === v[0] ? ' active' : '') + '" data-action="sched-view" data-value="' + v[0] + '">' + v[1] + '</button>';
@@ -4947,21 +5068,26 @@
       ? '<span class="award-chip' + (aw.isCommon ? ' is-common' : '') + '" role="button" tabindex="0" data-action="open-award" data-award="' + esc(aw.key) + '" aria-label="' + esc((aw.isCommon ? '공통 ' : aw.displayName + ' ') + '시상안 보기') + '">🏆 ' + (aw.isCommon ? '공통' : '시상안') + '</span>'
       : '';
     var viceNm = viceManagerNameFor(b);
-    var tags = '<span class="bc-tag bc-tag-hq">본점(' + esc(b.hqName || '') + ')</span>' +
-      (viceNm ? '<span class="bc-tag bc-tag-vice" style="--tc:' + esc(VICE_TAG_COLOR[b.regionId] || VICE_TAG_COLOR.etc) + '" title="담당 부지점장">' + esc(viceNm) + '</span>' : '') +
+    /* v31 #28438: '본점(상호)' 배지는 카드 제목의 상호와 겹쳐 중복 → 삭제. 🏆 시상안 · 담당 부지점장 · 담당 매니저만 */
+    var tags = (viceNm ? '<span class="bc-tag bc-tag-vice" style="--tc:' + esc(VICE_TAG_COLOR[b.regionId] || VICE_TAG_COLOR.etc) + '" title="담당 부지점장">' + esc(viceNm) + '</span>' : '') +
       (b.managerName ? '<span class="bc-tag bc-tag-mgr" style="--as:' + esc(assigneeColor(b.managerName)) + '" title="담당 매니저">' + esc(b.managerName) + '</span>' : '');
+    /* v31 #28438: 카드 안 버튼 역할 분리 — 왼쪽(순위·지사명)=본점 전체 지사 시트 · 오른쪽 금액 영역=지사 실적 시트 */
     return '<div class="agency-card branch-card' + (b.active ? '' : ' is-off') + '">' +
-      '<button type="button" class="bc-main" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '">' +
-        '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
-        '<span class="agency-main">' +
-          '<span class="agency-top"><span class="agency-name-line"><b class="agency-name">' + esc(b.name) + '</b>' +
-            '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' + awardChip + '</span>' +
-          '<span class="bc-tags">' + tags + '</span>' +
-        '</span>' +
-        '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small>' +
-          '<span class="agency-delta amt-delta ' + cls + '"><span class="ad-v">' + esc(deltaLabel(b.delta)) + '</span>' + (b.deltaRate != null ? '<span class="ad-r">(' + esc(fmtRate(b.deltaRate)) + ')</span>' : '') + '</span></span>' +
-        CHEV +
-      '</button>' +
+      '<div class="bc-main">' +
+        '<button type="button" class="bc-hit" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '" aria-label="' + esc(b.name + ' · 본점 ' + (b.hqName || '') + ' 전체 지사 보기') + '">' +
+          '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
+          '<span class="agency-main">' +
+            '<span class="agency-top"><span class="agency-name-line"><b class="agency-name">' + esc(b.name) + '</b>' +
+              '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' + awardChip + '</span>' +
+            '<span class="bc-tags">' + tags + '</span>' +
+          '</span>' +
+        '</button>' +
+        '<button type="button" class="agency-amt bc-amt-btn" data-action="open-branch-perf" data-branch="' + esc(b.id) + '" aria-label="' + esc(b.name + ' 실적 보기') + '">' +
+          '<span class="bc-amt-col"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small>' +
+            '<span class="agency-delta amt-delta ' + cls + '"><span class="ad-v">' + esc(deltaLabel(b.delta)) + '</span>' + (b.deltaRate != null ? '<span class="ad-r">(' + esc(fmtRate(b.deltaRate)) + ')</span>' : '') + '</span></span>' +
+          CHEV +
+        '</button>' +
+      '</div>' +
       '<div class="bc-acts">' + addrBtn +
         '<button type="button" class="bc-act" data-action="open-agency" data-id="' + esc(b.agencyId) + '">' + ICONS.store + '상세</button>' +
         '<button type="button" class="bc-act bc-perf" data-action="open-branch-perf" data-branch="' + esc(b.id) + '">' + ICONS.chart + '실적</button>' +
@@ -5866,6 +5992,17 @@
         state.schedWeekSel = state.schedAnchor;
         closeSheets();
         renderMain(true);
+        break;
+      case 'toggle-sched-contacts': state.schedContactsOpen = !state.schedContactsOpen; rerenderKeepScroll(); break;
+      case 'copy-fax':
+        var sctFaxNm = el.getAttribute('data-fax-name') || '';
+        var sctFaxNo = el.getAttribute('data-copy') || '';
+        cloneTextClipboard(sctFaxNo, function (ok) {
+          if (!ok) { toast('복사하지 못했어요'); return; }
+          el.classList.add('is-copied');
+          setTimeout(function () { el.classList.remove('is-copied'); }, 1400);
+          toast(sctFaxNm + ' 팩스 ' + sctFaxNo + ' 복사했어요');
+        });
         break;
       case 'open-branch-perf': openBranchPerf(el.getAttribute('data-branch')); break;
       case 'open-branch-address': openBranchAddress(el.getAttribute('data-branch')); break;
