@@ -5,8 +5,8 @@
      → #sec-calendar (Chapter 02 · 한 달의 기록 캘린더)
      → #sec-portfolio (Chapter 03) → #sec-schoolphoto (Chapter 04)
      → #sec-homelib (Chapter 05) → #sec-hometour (Chapter 06)
-     → #sec-cheers (Chapter 07)
-   · #sec-cheers 는 Supabase public.seoyul_cheers 실시간 연동
+   · 홈은 Chapter 01~06. 응원 방명록은 별도 페이지 #cheers (상단 탭 '방명록')
+     — #page-cheers 안 #sec-cheers 는 Supabase public.seoyul_cheers 실시간 연동
      (등록 RPC · 본인 PIN 수정 RPC · 삭제 버튼 없음)
    ========================================================= */
 (function () {
@@ -660,7 +660,7 @@
             '<p class="home-desc">' + h.desc[0] + '</p>' +
             '<div class="hero-actions">' +
               '<button type="button" class="btn btn-primary" data-scroll="sec-about">서율 소개 보기</button>' +
-              '<button type="button" class="btn btn-ghost" data-scroll="sec-cheers">응원 남기기</button>' +
+              '<button type="button" class="btn btn-ghost" data-goto-page="cheers">응원 남기기</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1563,7 +1563,6 @@
       schoolGallerySection() +
       homeLibrarySection() +
       homeToursSection() +
-      cheersSection() +
     '</div>';
   }
 
@@ -1747,15 +1746,24 @@
     }).join('');
   }
 
-  function cheersSection() {
-    return '<section class="lb lb-cheers" id="sec-cheers" aria-labelledby="cheersTitle">' +
-      '<div class="wrap">' +
-        '<div class="lb-cheers-head">' +
-          chapterLine('Chapter 07', 'Cheers for Seoyul') +
-          '<h2 class="display lb-title" id="cheersTitle"><span>To. 서율</span></h2>' +
-          '<p class="lb-lead">가족의 응원을 남겨 주세요. 서율이에게 바로 전해져요.</p>' +
+  /* 홈에서 빠진 응원 방명록은 전용 페이지(#cheers, 상단 탭 '방명록')로 분리 */
+  function cheersPageHtml() {
+    return '<div class="page-view" id="page-cheers" data-page="cheers" hidden>' +
+      '<header class="pg-head"><div class="wrap">' +
+        '<p class="pg-eyebrow">Cheers for Seoyul</p>' +
+        '<h1 class="display pg-title" id="cheersTitle"><span>To. 서율</span></h1>' +
+        '<p class="pg-lead">가족의 응원을 남겨 주세요. 서율이에게 바로 전해져요.</p>' +
+      '</div></header>' +
+      '<section class="lb lb-cheers lb-cheerspage" id="sec-cheers" aria-labelledby="cheersTitle">' +
+        '<div class="wrap">' +
+          cheersLayoutHtml() +
         '</div>' +
-        '<div class="cheers-layout">' +
+      '</section>' +
+    '</div>';
+  }
+
+  function cheersLayoutHtml() {
+    return '<div class="cheers-layout">' +
           '<form class="cheers-form" id="cheersForm" novalidate>' +
             '<h3 class="sr-only">응원 한 마디 남기기</h3>' +
             '<div class="cheer-pair">' +
@@ -1790,9 +1798,7 @@
             '<p class="cheers-status" id="cheersStatus" role="status" aria-live="polite"></p>' +
             '<div class="cheers-list" id="cheersList" aria-busy="true"></div>' +
           '</div>' +
-        '</div>' +
-      '</div>' +
-    '</section>';
+        '</div>';
   }
 
   function setCheersStatus(text) {
@@ -4030,16 +4036,16 @@
   }
 
   /* ───────────── 7페이지 전환 · 해시 라우터 (#home #school #library #movies #diary #tours #schools) ───────────── */
-  var PAGE_KEYS = ['home', 'school', 'library', 'movies', 'diary', 'tours', 'schools'];
+  var PAGE_KEYS = ['home', 'school', 'library', 'movies', 'diary', 'tours', 'schools', 'cheers'];
   var LEGACY_HASH = {
     'sec-top': 'home', 'sec-about': 'home', 'sec-growth': 'home', 'sec-certs': 'home', 'sec-works': 'home',
-    'sec-portfolio': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home',
-    'sec-schools': 'schools',
+    'sec-portfolio': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home', 'sec-cheers': 'cheers',
+    'sec-schools': 'schools', cheers: 'cheers', guestbook: 'cheers',
     about: 'home', growth: 'home', challenge: 'home', works: 'home', gallery: 'home', bakery: 'tours',
     journal: 'school', school: 'school', reading: 'library', library: 'library',
     movie: 'movies', movies: 'movies', diary: 'diary', tour: 'tours', tours: 'tours'
   };
-  var SCROLL_TARGETS = { 'sec-about': 'home', 'sec-certs': 'home', 'sec-portfolio': 'home', 'sec-schoolphoto': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home' };
+  var SCROLL_TARGETS = { 'sec-about': 'home', 'sec-certs': 'home', 'sec-portfolio': 'home', 'sec-schoolphoto': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home' };
 
   var viewState = { page: 'home', schoolSem: '전체', schoolOpen: [], calY: null, calM: null, calSel: null, calView: 'month', calWeek: null, calDay: null, pmTrack: '전체', sgTrack: '전체', awardTab: '전체' };
 
@@ -4379,7 +4385,8 @@
       moviesPageHtml() +
       diaryPageHtml() +
       toursPageHtml() +
-      schoolsPageHtml();
+      schoolsPageHtml() +
+      cheersPageHtml();
 
     var slot = document.getElementById('heroArtSlot');
     if (slot && heroTpl) {

@@ -66,7 +66,8 @@ window.SEOYUL = {
     { id: "movies", label: "영화", ariaLabel: "영화" },
     { id: "diary", label: "일기", ariaLabel: "일기" },
     { id: "tours", label: "탐방", ariaLabel: "베이커리 탐방" },
-    { id: "schools", label: "대학", ariaLabel: "대학·유학 탐색" }
+    { id: "schools", label: "대학", ariaLabel: "대학·유학 탐색" },
+    { id: "cheers", label: "방명록", ariaLabel: "응원 방명록" }
   ],
 
   /* 페이지 머리말 · 학교생활 학기/11개 항목 틀 (기록이 없을 때는 빈 틀만) */
