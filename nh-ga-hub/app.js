@@ -11,9 +11,10 @@
   var ROLE_KEY = 'nh_ga_hub_role_v1';
   var VISIT_KEY = 'nh_ga_hub_visits_v1';
   var EMP_KEY = 'nh_ga_hub_saved_emp_id';
-  var ACTIVE_KEY = 'nh_ga_hub_last_active_at';
-  var AUTO_LOGOUT_MS = 2 * 60 * 60 * 1000;   // 2시간 미사용 시 자동 로그아웃
-  var ACTIVITY_WRITE_MS = 15000;             // 마지막 활동 시각 기록 스로틀(15초)
+  var IDLE_TIMEOUT_MS = 30 * 60 * 1000;      // v34: 30분 미사용 시 자동 로그아웃
+  var LAST_ACTIVE_KEY = 'nh_ga_hub_last_active_at';
+  var ACTIVITY_WRITE_MS = 10000;             // 마지막 활동 시각 기록 스로틀(10초)
+  var IDLE_CHECK_MS = 30000;                 // 포그라운드 유휴 확인 주기(30초)
 
   /* ---------- DB 역할 ↔ 샘플 역할 키 ---------- */
   var DB_ROLE_KEY = { branch_manager: 'branch', vice_branch_manager: 'deputy', edu_manager: 'edu', sales_manager: 'sales' };
@@ -503,15 +504,28 @@
   }
 
   /* =====================================================================
-     2시간 미사용 자동 로그아웃 — 마지막 활동 시각만 localStorage 에 기록
+     v34 — 비활동 30분 자동 로그아웃
+     마지막 활동 시각만 localStorage(LAST_ACTIVE_KEY)에 기록한다.
+     모바일 PWA 는 백그라운드에서 타이머가 멈추므로
+     부팅(세션 복원) · visibilitychange(visible) · focus · pageshow · 30초 간격
+     모든 시점에서 유휴 만료를 확인한다.
      ===================================================================== */
   var lastActiveWrite = 0;
-  var autoLogoutBusy = false;
+  var idleLoggingOut = false;
   function loadLastActive() {
-    try { return Number(localStorage.getItem(ACTIVE_KEY) || 0) || 0; } catch (e) { return 0; }
+    try { return Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0) || 0; } catch (e) { return 0; }
   }
   function writeLastActive(ts) {
-    try { localStorage.setItem(ACTIVE_KEY, String(ts)); } catch (e) { /* 무시 */ }
+    try { localStorage.setItem(LAST_ACTIVE_KEY, String(ts)); } catch (e) { /* 무시 */ }
+  }
+  function clearLastActive() {
+    try { localStorage.removeItem(LAST_ACTIVE_KEY); } catch (e) { /* 무시 */ }
+    lastActiveWrite = 0;
+  }
+  function markActiveNow() {
+    var now = Date.now();
+    lastActiveWrite = now;
+    writeLastActive(now);
   }
   function touchActivity(force) {
     if (state.mode !== 'real') return;
@@ -520,40 +534,44 @@
     lastActiveWrite = now;
     writeLastActive(now);
   }
-  function isInactiveExpired() {
+  function isIdleExpired() {
     var last = loadLastActive();
-    return !!last && (Date.now() - last) >= AUTO_LOGOUT_MS;
+    return !!last && (Date.now() - last) >= IDLE_TIMEOUT_MS;
   }
-  function autoLogoutNow() {
-    if (autoLogoutBusy) return Promise.resolve();
-    autoLogoutBusy = true;
+  function idleLogoutNow() {
+    if (idleLoggingOut) return Promise.resolve();
+    idleLoggingOut = true;
     return REAL.signOut().catch(function () { /* 이미 끊긴 세션 무시 */ }).then(function () {
-      resetSessionState();
-      state.sessionNotice = '보안을 위해 2시간 미사용으로 자동 로그아웃됐어요.';
+      resetSessionState();   // LAST_ACTIVE_KEY 삭제 포함
+      state.sessionNotice = '30분 동안 사용하지 않아 자동 로그아웃되었습니다.';
       render();
       window.scrollTo(0, 0);
-      autoLogoutBusy = false;
+      idleLoggingOut = false;
     });
   }
-  function checkAutoLogout() {
-    if (state.mode !== 'real') return;
-    if (isInactiveExpired()) autoLogoutNow();
+  function checkIdle() {
+    if (idleLoggingOut) return;
+    if (state.mode !== 'real') return;   // 부팅 중에는 init 의 세션 복원 분기가 확인한다
+    if (isIdleExpired()) idleLogoutNow();
   }
   function handleActivity() {
     if (state.mode !== 'real') return;
-    if (isInactiveExpired()) { autoLogoutNow(); return; }
+    if (isIdleExpired()) { idleLogoutNow(); return; }
     touchActivity(false);
   }
-  function bindActivityWatch() {
-    ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (ev) {
+  function bindIdleWatch() {
+    ['pointerdown', 'touchstart', 'keydown', 'click', 'scroll'].forEach(function (ev) {
       document.addEventListener(ev, function () { handleActivity(); }, { passive: true, capture: true });
     });
-    window.addEventListener('focus', function () { handleActivity(); });
+    // 백그라운드에서 타이머가 멈췄다가 돌아오는 순간 즉시 확인
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) touchActivity(true);
-      else handleActivity();
+      if (document.visibilityState === 'visible') checkIdle();
     });
-    setInterval(function () { checkAutoLogout(); }, 60000);
+    window.addEventListener('focus', function () { checkIdle(); });
+    window.addEventListener('pageshow', function () { checkIdle(); });
+    setInterval(function () {
+      if (document.visibilityState === 'visible') checkIdle();
+    }, IDLE_CHECK_MS);
   }
 
   /* =====================================================================
@@ -4020,7 +4038,6 @@
     var remEl = document.getElementById('login-remember');
     var remember = !remEl || remEl.checked;
     state.email = loginId;
-    state.sessionNotice = '';
     showLoginError('');
     setLoginBusy(true);
     /* 사번이 첫 로그인 초대(비밀번호 미설정) 상태면 비밀번호 입력 없이도 설정 패널로 안내 */
@@ -4043,6 +4060,7 @@
 
   function enterReal(user) {
     state.authBusy = false;
+    markActiveNow();   // v34: 새 로그인(첫 로그인 설정 완료 포함) 즉시 활동 시각 기록
     state.mode = 'boot';
     state.loading = true;
     state.email = user && user.email ? user.email : '';
@@ -4108,8 +4126,7 @@
       resetCalcState();
       resetTermState();
       ensureTermProducts();   /* v29: 자료실 '전체 상품' 드롭다운을 로그인 직후 미리 불러 둔다 */
-      lastActiveWrite = Date.now();
-      writeLastActive(lastActiveWrite);
+      markActiveNow();   // v34: 데이터 로딩 완료 시점에도 최신으로
       try { history.replaceState({ __nh: 1, d: 0, tab: 'home', overlay: null }, '', location.href); } catch (e) { /* 무시 */ }
       render();
       window.scrollTo(0, 0);
@@ -4156,8 +4173,7 @@
     state.inviteError = '';
     state.inviteBusy = false;
     state.codeResult = null;
-    try { localStorage.removeItem(ACTIVE_KEY); } catch (e) { /* 무시 */ }
-    lastActiveWrite = 0;
+    clearLastActive();
     resetCalcState();
     resetTermState();
   }
@@ -6620,7 +6636,7 @@
     renderHeader();
     renderNav();
     renderMain();
-    bindActivityWatch();
+    bindIdleWatch();
 
     if (!window.supabase || !REAL || !window.GA_SUPABASE) {
       state.mode = 'login';
@@ -6632,7 +6648,10 @@
 
     REAL.getSession().then(function (session) {
       if (session && session.user) {
-        if (isInactiveExpired()) return autoLogoutNow();
+        // v34: 세션 복원 시 유휴 만료면 즉시 로그아웃
+        if (isIdleExpired()) return idleLogoutNow();
+        // v34: 기존 로그인 사용자가 처음 v34 로 올라올 때 기록이 없으면 지금부터 시작(갑자기 로그아웃 방지)
+        if (!loadLastActive()) markActiveNow();
         return enterReal(session.user);
       }
       state.mode = 'login';

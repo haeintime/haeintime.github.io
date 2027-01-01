@@ -1,11 +1,11 @@
-/* NH 충청GA 통합 현장 허브 — PWA 서비스 워커 (v33: network-first) */
-var CACHE = 'nh-ga-hub-v33';
+/* NH 충청GA 통합 현장 허브 — PWA 서비스 워커 (v34: network-first) */
+var CACHE = 'nh-ga-hub-v34';
 var ASSETS = [
   './',
   './index.html',
-  './styles.css?v=33',
-  './data.js?v=33',
-  './app.js?v=33',
+  './styles.css?v=34',
+  './data.js?v=34',
+  './app.js?v=34',
   './manifest.json',
   './nhfire-logo.png',
   './icon-192.png',
