@@ -914,8 +914,9 @@ window.GA_SUPABASE = {
       next_visit: !!payload.nextVisit
     };
     /* 요청일지 확장 필드 (2027-01-01) — 넘어온 것만 저장 */
-    if (payload.date && payload.date !== dateKey(new Date())) {
-      var nowT = hhmm(new Date());
+    /* v28: 시간(tm)을 넣었으면 그 시각으로, 아니면 기존처럼 날짜가 오늘이 아닐 때만 현재 시각으로 logged_at 설정 */
+    if (payload.date && (payload.date !== dateKey(new Date()) || payload.time)) {
+      var nowT = payload.time || hhmm(new Date());
       var d = new Date(payload.date + 'T' + nowT + ':00');
       if (!isNaN(d.getTime())) row.logged_at = d.toISOString();
     }
@@ -941,9 +942,9 @@ window.GA_SUPABASE = {
       branch_id: payload.branchId || null,
       next_visit: !!payload.nextVisit
     };
-    /* 날짜를 바꾼 경우에만 logged_at 이동 (같은 날짜 수정은 기록 시각 유지) */
-    if (payload.date && payload.date !== payload.prevDate) {
-      var nowT = hhmm(new Date());
+    /* 날짜 또는 시간을 바꾼 경우에만 logged_at 이동 (같은 날짜·같은 시간 수정은 기록 시각 유지) */
+    if (payload.date && (payload.date !== payload.prevDate || (payload.time || '') !== (payload.prevTime || ''))) {
+      var nowT = payload.time || hhmm(new Date());
       var d = new Date(payload.date + 'T' + nowT + ':00');
       if (!isNaN(d.getTime())) row.logged_at = d.toISOString();
     }

@@ -176,12 +176,14 @@
     { id: '10', label: '+10만 이내' }
   ];
 
-  /* ---------- 요청일지 선택지 (2027-01-01 요청일지 개편) ---------- */
+  /* ---------- 요청일지 선택지 (v28 · 2027-01-01 해인님 #27918 슬림·조건부 개편) ---------- */
   var REQ_TYPES = [
-    { id: 'edu', label: '교육' },
-    { id: 'visit', label: '방문' },
-    { id: 'followup', label: '팔로업' }
+    { id: 'edu', label: '교육', badge: 'badge-blue' },
+    { id: 'absence', label: '부재', badge: 'badge-yellow' },
+    { id: 'support', label: '지원요청', badge: 'badge-on' },
+    { id: 'other', label: '기타', badge: 'badge-gray' }
   ];
+  /* v27 이하 저장분 표시용 (화면 버튼 아님) */
   var EDU_MOODS = [
     { id: 'good', label: '좋음' },
     { id: 'neutral', label: '보통' },
@@ -193,12 +195,21 @@
     { id: 'workshop', label: '워크샵' },
     { id: 'other', label: '기타' }
   ];
-  var SUPPORT_TYPES = [
-    { id: 'operating_cost', label: '운영비' },
-    { id: 'supplies', label: '물품·다과' },
-    { id: 'promo', label: '판촉물' },
-    { id: 'material', label: '교육자료' }
+  var ABSENCE_OPTS = ABSENCE_TYPES.filter(function (a) { return a.id !== 'none'; });
+  /* 지원요청 7항목 — cost:true(물품·다과·판촉물·A4·회식비)는 지점장·관리자·작성자 본인에게만 보인다 (#27930) */
+  var SUPPORT_ITEMS = [
+    { id: 'material', label: '교육자료', cost: false },
+    { id: 'edu_request', label: '교육요청', cost: false },
+    { id: 'supplies', label: '물품·다과', cost: true },
+    { id: 'promo', label: '판촉물', cost: true },
+    { id: 'a4', label: 'A4', cost: true },
+    { id: 'dinner', label: '회식비', cost: true },
+    { id: 'etc', label: '기타', cost: false }
   ];
+  /* DB support_types CHECK 허용값 (스키마 무변경) — 나머지 항목은 memo 봉투에만 저장 */
+  var SUPPORT_DB_IDS = ['operating_cost', 'material', 'supplies', 'promo'];
+  var SUPPORT_COST_IDS = ['supplies', 'promo', 'a4', 'dinner', 'operating_cost'];
+  var LEGACY_SUPPORT_LABELS = { operating_cost: '운영비' };
   var REQ_STATUS = [
     { id: 'received', label: '접수' },
     { id: 'reviewing', label: '확인' },
@@ -297,6 +308,7 @@
     diseases: [],
     viewAll: false,
     showAllBranchesRank: false,
+    homeRankFilter: 'on',   // 홈 지사 순위 필터: all 전체 | on 가동(기본) | off 미가동 (v28 #27943)
     isAdmin: false,
     adminScope: 'all',
     scope: 'all',          // 현재 열람 범위: all | chungnam | daejeon | chungbuk | mine (v27)
@@ -1057,7 +1069,8 @@
   }
   function viewVisit() {
     var isReal = state.mode === 'real';
-    var visits = (state.visits || []).filter(function (v) { return !isVisitCheck(v); }).slice().sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+    /* v28 #27930: 지금 로그인한 사람에게 보이는 행만 목록·카운트·미처리 수에 반영 (비용 항목만 있는 행은 숨김) */
+    var visits = (state.visits || []).filter(function (v) { return !isVisitCheck(v) && reqProject(v).visible; }).slice().sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
     var c = reqCounts(visits);
     var list = visits.filter(function (v) { return reqMatchesFilter(v, state.reqFilter); });
     var pending = visits.filter(function (v) { return (v.requestStatus || 'received') !== 'done'; }).length;
@@ -1085,7 +1098,7 @@
     return h;
   }
 
-  /* ---------- 요청일지 작성 바텀시트 ---------- */
+  /* ---------- 요청일지 작성 바텀시트 (v28 · 2027-01-01 #27918 슬림·조건부 개편) ---------- */
   function reqBranchOptionsHtml() {
     var q = String(state.reqForm.q || '').trim();
     var list = state.branches.filter(function (b) { return branchMatchesQuery(b, q); });
@@ -1098,59 +1111,82 @@
       return '<option value="' + esc(b.id) + '"' + (state.reqForm.branchId === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(b.hqName || '') + '</option>';
     }).join('');
   }
+  function reqTypeOn(f, id) { return !!(f && f.types && f.types.indexOf(id) > -1); }
+  /* 작성/수정 시트 — 맨 위 날짜·시간 → 유형 4버튼(다중 선택) → 누른 유형의 카드만 펼침 → 신규 설계·체결 → 지사 → 저장 */
   function renderRequestSheet() {
     var sheet = document.getElementById('agency-sheet');
     var f = state.reqForm || (state.reqForm = newReqForm());
-    var isEdu = f.type === 'edu';
-    var hasAbs = f.absenceType && f.absenceType !== 'none';
-    sheet.innerHTML =
-      '<div class="sheet-handle"></div>' +
+    var onEdu = reqTypeOn(f, 'edu'), onAbs = reqTypeOn(f, 'absence'), onSup = reqTypeOn(f, 'support'), onOther = reqTypeOn(f, 'other');
+    var today = dateKey(new Date());
+    var h = '<div class="sheet-handle"></div>' +
       '<div class="sheet-head"><div><span class="sheet-kicker">' + (state.editingId ? '요청일지 · 수정' : '요청일지 · 10초 입력') + '</span><h3 class="sheet-title">' + (state.editingId ? '요청일지 수정' : '요청일지 작성') + '</h3></div>' +
         '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
-      '<div class="vs-field"><label class="field-label" for="rf-search">지사명 검색</label>' +
-        '<input id="rf-search" class="field-input" type="search" placeholder="지사명 · 본점명 · 지사코드" value="' + esc(f.q) + '" autocomplete="off"></div>' +
-      '<div class="vs-field"><label class="field-label" for="rf-branch">지사 선택</label>' +
-        '<select id="rf-branch" class="field-select">' + reqBranchOptionsHtml() + '</select></div>' +
-      '<div class="vs-field"><label class="field-label" for="rf-date">날짜</label>' +
-        '<input id="rf-date" class="field-input" type="date" value="' + esc(f.date || dateKey(new Date())) + '"></div>' +
-      '<div class="vs-field"><span class="field-label">유형</span><div class="pills vs-types">' +
-        REQ_TYPES.map(function (t) { return '<button type="button" class="pill' + (f.type === t.id ? ' active' : '') + '" data-action="rf-set" data-field="type" data-value="' + t.id + '">' + t.label + '</button>'; }).join('') +
-      '</div></div>' +
 
-      '<div class="rf-block' + (isEdu ? ' is-focus' : '') + '">' +
-        '<div class="rf-block-head">🎓 교육 결과' + (isEdu ? '<span class="rf-focus-tag">오늘 교육 어땠나요?</span>' : '') + '</div>' +
-        '<div class="field-row">' +
-          '<div><label class="field-label" for="rf-attendees">참석 인원</label><div class="rf-unit"><input id="rf-attendees" class="field-input" type="number" inputmode="numeric" min="0" max="10000" placeholder="0" value="' + esc(f.eduAttendees === '' ? '' : String(f.eduAttendees)) + '"><span>명</span></div></div>' +
-          '<div><span class="field-label">반응</span><div class="pills rf-pills">' +
-            EDU_MOODS.map(function (m) { return '<button type="button" class="pill' + (f.eduMood === m.id ? ' active' : '') + '" data-action="rf-set" data-field="eduMood" data-value="' + m.id + '">' + m.label + '</button>'; }).join('') +
-          '</div></div>' +
+      '<div class="vs-field rf-date-sec"><span class="field-label">날짜 · 시간</span>' +
+        '<div class="rf-dates">' +
+          '<div><label class="field-label rf-sublabel" for="rf-start">시작일</label><input id="rf-start" class="field-input" type="date" value="' + esc(f.start || today) + '"></div>' +
+          '<div><label class="field-label rf-sublabel" for="rf-end">종료일</label><input id="rf-end" class="field-input" type="date" value="' + esc(f.end || f.start || today) + '"></div>' +
         '</div>' +
+        '<div class="rf-time-row"><label class="field-label rf-sublabel" for="rf-time">시간 <small>선택 · 비워도 돼요</small></label>' +
+          '<input id="rf-time" class="field-input rf-time-input" type="time" value="' + esc(f.time || '') + '"></div>' +
       '</div>' +
 
-      '<div class="rf-block">' +
-        '<div class="rf-block-head">✈️ 부재·특이 일정</div>' +
-        '<div class="pills rf-pills">' + ABSENCE_TYPES.map(function (a) { return '<button type="button" class="pill' + (f.absenceType === a.id ? ' active' : '') + '" data-action="rf-absence" data-value="' + a.id + '">' + a.label + '</button>'; }).join('') + '</div>' +
-        (hasAbs ? '<div class="field-row rf-range"><div><label class="field-label" for="rf-abs-start">시작일</label><input id="rf-abs-start" class="field-input" type="date" value="' + esc(f.absenceStart) + '"></div>' +
-          '<div><label class="field-label" for="rf-abs-end">종료일</label><input id="rf-abs-end" class="field-input" type="date" value="' + esc(f.absenceEnd) + '"></div></div>' : '') +
-      '</div>' +
+      '<div class="vs-field"><span class="field-label">유형 <small>여러 개 선택 가능</small></span><div class="pills vs-types rf-types">' +
+        REQ_TYPES.map(function (t) {
+          var on = reqTypeOn(f, t.id);
+          return '<button type="button" class="pill rf-type-btn' + (on ? ' active' : '') + '" data-action="rf-toggle-type" data-value="' + t.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + t.label + '</button>';
+        }).join('') +
+      '</div></div>';
 
-      '<div class="rf-block">' +
-        '<div class="rf-block-head">📦 지원 요청 <small>여러 개 선택</small></div>' +
-        '<div class="pills rf-pills rf-multi">' + SUPPORT_TYPES.map(function (s) { var on = f.supportTypes.indexOf(s.id) > -1; return '<button type="button" class="pill' + (on ? ' active' : '') + '" data-action="rf-support" data-value="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + '</button>'; }).join('') + '</div>' +
-        '<input id="rf-support-note" class="field-input rf-mt" type="text" maxlength="80" placeholder="지원 상세 메모 (선택) · 예: 다음 주 화요일 다과 20인분" value="' + esc(f.supportNote) + '" autocomplete="off">' +
-      '</div>' +
+    if (onEdu) {
+      h += '<div class="rf-block is-focus" data-card="edu">' +
+        '<div class="rf-block-head">🎓 교육</div>' +
+        '<label class="field-label" for="rf-attendees">참석 인원</label>' +
+        '<div class="rf-unit rf-half"><input id="rf-attendees" class="field-input" type="number" inputmode="numeric" min="0" max="10000" placeholder="0" value="' + esc(f.attendees === '' || f.attendees == null ? '' : String(f.attendees)) + '"><span>명</span></div>' +
+        '<label class="field-label rf-mt" for="rf-edu-memo">교육 반응 · 메모</label>' +
+        '<textarea id="rf-edu-memo" class="field-input rf-textarea" rows="2" placeholder="예: 상품 비교 질문 많았음, 반응 좋음">' + esc(f.eduMemo || '') + '</textarea>' +
+      '</div>';
+    }
+    if (onAbs) {
+      h += '<div class="rf-block" data-card="absence">' +
+        '<div class="rf-block-head">✈️ 부재</div>' +
+        '<div class="pills rf-pills rf-wrap">' + ABSENCE_OPTS.map(function (a) {
+          var on = f.absenceType === a.id;
+          return '<button type="button" class="pill' + (on ? ' active' : '') + '" data-action="rf-absence" data-value="' + a.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + a.label + '</button>';
+        }).join('') + '</div>' +
+      '</div>';
+    }
+    if (onSup) {
+      h += '<div class="rf-block" data-card="support">' +
+        '<div class="rf-block-head">📦 지원요청 <small>여러 개 선택</small></div>' +
+        '<div class="pills rf-pills rf-multi rf-wrap">' + SUPPORT_ITEMS.map(function (s) {
+          var on = (f.supportItems || []).indexOf(s.id) > -1;
+          return '<button type="button" class="pill' + (on ? ' active' : '') + '" data-action="rf-support-item" data-value="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + '</button>';
+        }).join('') + '</div>' +
+        '<label class="field-label rf-mt" for="rf-support-note">상세 요청 메모</label>' +
+        '<textarea id="rf-support-note" class="field-input rf-textarea" rows="2" placeholder="예: 다음 주 화요일 다과 20인분 지원 부탁드려요">' + esc(f.supportNote || '') + '</textarea>' +
+      '</div>';
+    }
+    if (onOther) {
+      h += '<div class="rf-block" data-card="other">' +
+        '<div class="rf-block-head">📝 기타</div>' +
+        '<textarea id="rf-memo" class="field-input rf-textarea" rows="2" placeholder="자유롭게 적어 주세요" aria-label="기타 메모">' + esc(f.memo || '') + '</textarea>' +
+      '</div>';
+    }
 
-      '<div class="rf-block">' +
-        '<div class="rf-block-head">📈 신규 설계·체결</div>' +
-        '<label class="vs-next rf-chk" for="rf-new"><input type="checkbox" id="rf-new"' + (f.hasNewActivity ? ' checked' : '') + '><span>설계·체결 신호 있음 <small>(갑자기 들어와 체결)</small></span></label>' +
-        (f.hasNewActivity ? '<input id="rf-agent" class="field-input rf-mt" type="text" maxlength="60" placeholder="사용인(설계사) 이름 · 예: 홍길동" value="' + esc(f.agentNames) + '" autocomplete="off">' : '') +
-        '<label class="vs-next rf-chk" for="rf-edu-req"><input type="checkbox" id="rf-edu-req"' + (f.needsEducation ? ' checked' : '') + '><span>🙋 교육 잡아주세요</span></label>' +
-      '</div>' +
+    h += '<div class="rf-block" data-card="new">' +
+      '<div class="rf-block-head">📈 신규 설계·체결</div>' +
+      '<label class="vs-next rf-chk" for="rf-new"><input type="checkbox" id="rf-new"' + (f.newActivity ? ' checked' : '') + '><span>설계·체결 신호 있음 <small>(갑자기 들어와 체결)</small></span></label>' +
+      (f.newActivity ? '<input id="rf-agent" class="field-input rf-mt" type="text" maxlength="60" placeholder="사용인(설계사) 이름 · 예: 홍길동" value="' + esc(f.agentNames) + '" autocomplete="off">' : '') +
+    '</div>' +
 
-      '<div class="vs-field"><label class="field-label" for="rf-memo">한 줄 메모 (선택)</label>' +
-        '<input id="rf-memo" class="field-input" type="text" maxlength="80" placeholder="예: 오늘 신담보 교육 20명 · 반응 좋음" value="' + esc(f.memo) + '" autocomplete="off"></div>' +
-      '<button type="button" class="vs-submit" data-action="rf-submit">' + (state.editingId ? '수정 저장' : '요청일지 저장') + '</button>' +
-      '<p class="sheet-note">' + (state.editingId ? '수정 저장 · 요청일지 · 내 계정' : '저장 · 요청일지 · 내 계정') + '</p>';
+    '<div class="vs-field"><label class="field-label" for="rf-search">지사명 검색</label>' +
+      '<input id="rf-search" class="field-input" type="search" placeholder="지사명 · 본점명 · 지사코드" value="' + esc(f.q) + '" autocomplete="off"></div>' +
+    '<div class="vs-field"><label class="field-label" for="rf-branch">지사 선택</label>' +
+      '<select id="rf-branch" class="field-select">' + reqBranchOptionsHtml() + '</select></div>' +
+    '<button type="button" class="vs-submit" data-action="rf-submit">' + (state.editingId ? '수정 저장' : '요청일지 저장') + '</button>' +
+    '<p class="sheet-note">' + (state.editingId ? '수정 저장 · 요청일지 · 내 계정' : '저장 · 요청일지 · 내 계정') + '</p>';
+    sheet.innerHTML = h;
   }
   function openRequestSheet() {
     if (state.mode !== 'real' || !state.profile) { toast('로그인 후 사용할 수 있어요'); return; }
@@ -1159,7 +1195,9 @@
     state.editingPlace = '';
     state.reqForm = newReqForm();
     renderRequestSheet();
-    openSheet(document.getElementById('agency-sheet'));
+    var sh = document.getElementById('agency-sheet');
+    openSheet(sh);
+    sh.scrollTop = 0;
   }
   function submitRequestSheet() {
     var f = state.reqForm || {};
@@ -1168,27 +1206,51 @@
     var editingId = state.editingId; var editingVisitCheck = state.editingIsVisitCheck;
     if (!b && !editingId) { toast('지사를 먼저 선택해 주세요'); return; }
     if (state.mode !== 'real') { toast('로그인 후 저장할 수 있어요'); return; }
-    var isEdu = f.type === 'edu';
-    var hasAbs = f.absenceType && f.absenceType !== 'none';
-    var payload = {
-      type: f.type, place: b ? b.name : (state.editingPlace || ''), memo: (f.memo || '').trim(), regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false,
-      date: f.date || dateKey(new Date()),
-      eduAttendees: (isEdu && f.eduAttendees !== '' && f.eduAttendees != null) ? Number(f.eduAttendees) : null,
-      eduMood: isEdu ? (f.eduMood || null) : null,
-      absenceType: hasAbs ? f.absenceType : 'none',
-      absenceStart: hasAbs ? (f.absenceStart || null) : null,
-      absenceEnd: hasAbs ? (f.absenceEnd || null) : null,
-      supportTypes: f.supportTypes || [],
-      supportNote: (f.supportNote || '').trim() || null,
-      hasNewActivity: !!f.hasNewActivity,
-      agentNames: f.hasNewActivity ? ((f.agentNames || '').trim() || null) : null,
-      needsEducation: !!f.needsEducation
-    };
-    if (editingVisitCheck) payload.memo = VISIT_CHECK_MEMO;   /* 오늘 방문 대리점 행은 수정해도 그 성격 유지 */
+    var today = dateKey(new Date());
+    var start = f.start || today;
+    var end = f.end || start;
+    if (f.start && f.end && f.end < f.start) { toast('종료일이 시작일보다 빠를 수 없어요'); return; }
+    var types = (f.types || []).slice();
+    if (!editingVisitCheck && !types.length) { toast('유형을 하나 이상 선택해 주세요 (교육·부재·지원요청·기타)'); return; }
+    if (!editingVisitCheck && types.indexOf('absence') > -1 && (!f.absenceType || f.absenceType === 'none')) { toast('부재 종류를 선택해 주세요 (해외여행·워크샵·기타)'); return; }
+
+    var payload;
+    if (editingVisitCheck) {
+      /* 오늘 방문 대리점 행은 수정해도 그 성격(memo='방문 대리점 체크') 유지 */
+      payload = { type: 'visit', place: b ? b.name : (state.editingPlace || ''), memo: VISIT_CHECK_MEMO, regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false, date: start };
+    } else {
+      var isEdu = types.indexOf('edu') > -1, isAbs = types.indexOf('absence') > -1, isSup = types.indexOf('support') > -1, isOther = types.indexOf('other') > -1;
+      var items = isSup ? (f.supportItems || []).filter(function (x) { return !!x; }).slice().sort(function (x, y) { return reqSupportOrder(x) - reqSupportOrder(y); }) : [];
+      var supportNote = isSup ? String(f.supportNote || '').trim() : '';
+      var otherMemo = isOther ? String(f.memo || '').trim() : '';
+      var eduMemo = isEdu ? String(f.eduMemo || '').trim() : '';
+      var att = (isEdu && f.attendees !== '' && f.attendees != null) ? Number(f.attendees) : null;
+      if (att != null && (isNaN(att) || att < 0 || att > 10000)) { toast('참석 인원은 0~10000 사이로 넣어 주세요'); return; }
+      /* v28 저장 봉투 — 유형·시간·교육 반응 메모·지원항목 목록을 memo 끝에 JSON 으로 (스키마 무변경) */
+      var env = { v: 28, t: types, s: items };
+      if (f.time) env.tm = f.time;
+      if (eduMemo) env.e = eduMemo;
+      var dbSupport = items.filter(function (x) { return SUPPORT_DB_IDS.indexOf(x) > -1; });
+      var logType = isEdu ? 'edu' : (isSup ? 'followup' : 'visit');
+      payload = {
+        type: logType, place: b ? b.name : (state.editingPlace || ''), memo: reqEncodeMemo(otherMemo, env), regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false,
+        date: start, time: f.time || '',
+        eduAttendees: isEdu ? att : null,
+        eduMood: isEdu ? (f.eduMood || null) : null,
+        absenceType: isAbs ? (f.absenceType || 'other') : 'none',
+        absenceStart: start, absenceEnd: end,
+        supportTypes: dbSupport,
+        supportNote: supportNote || null,
+        hasNewActivity: !!f.newActivity,
+        agentNames: f.newActivity ? (String(f.agentNames || '').trim() || null) : null,
+        needsEducation: items.indexOf('edu_request') > -1
+      };
+    }
     if (editingId) {
       var orig = null;
       for (var k = 0; k < state.visits.length; k++) if (state.visits[k].id === editingId) { orig = state.visits[k]; break; }
       payload.prevDate = orig ? orig.date : '';
+      payload.prevTime = orig ? (reqModel(orig).time || '') : '';
     }
     var task = editingId ? REAL.updateVisit(editingId, payload) : REAL.insertVisit(payload);
     task.then(function () {
@@ -1461,7 +1523,7 @@
     });
   }
 
-  /* ---------- 요청일지 공통 ---------- */
+  /* ---------- 요청일지 공통 (v28 · 2027-01-01 #27918 슬림·조건부 개편 · #27930 비용항목 열람 제한) ---------- */
   function reqStatusLabel(id) {
     for (var i = 0; i < REQ_STATUS.length; i++) if (REQ_STATUS[i].id === id) return REQ_STATUS[i].label;
     return '접수';
@@ -1470,18 +1532,115 @@
     for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i].label;
     return '';
   }
+
+  /* v28 저장 봉투 — DB 스키마 무변경 제약(log_type·edu_mood·absence_type·support_types) 안에서
+     유형 다중선택·시간·교육 반응 메모·확장 지원항목(교육요청·A4·회식비·기타)을 memo 끝에 JSON 으로 보관.
+     memo 앞쪽은 사람이 읽는 기타 메모 평문이고, 봉투가 없는 v27 이하 행은 기존 컬럼만으로 그대로 읽는다. */
+  var REQ_ENV_MARK = '⟦v28⟧';
+  function reqEncodeMemo(otherMemo, env) {
+    var text = String(otherMemo || '').replace(/\s+$/, '');
+    return (text ? text + '\n' : '') + REQ_ENV_MARK + JSON.stringify(env);
+  }
+  function reqParseEnv(memo) {
+    var s = String(memo || '');
+    var at = s.lastIndexOf(REQ_ENV_MARK);
+    if (at < 0) return null;
+    try {
+      var o = JSON.parse(s.slice(at + REQ_ENV_MARK.length));
+      if (!o || o.v !== 28) return null;
+      return { text: s.slice(0, at).replace(/\n+$/, ''), env: o };
+    } catch (e) { return null; }
+  }
+  function reqTypeOpt(id) {
+    for (var i = 0; i < REQ_TYPES.length; i++) if (REQ_TYPES[i].id === id) return REQ_TYPES[i];
+    return { id: id, label: id, badge: 'badge-gray' };
+  }
+  function reqSupportLabel(id) {
+    for (var i = 0; i < SUPPORT_ITEMS.length; i++) if (SUPPORT_ITEMS[i].id === id) return SUPPORT_ITEMS[i].label;
+    return LEGACY_SUPPORT_LABELS[id] || id;
+  }
+  function reqSupportOrder(id) {
+    for (var i = 0; i < SUPPORT_ITEMS.length; i++) if (SUPPORT_ITEMS[i].id === id) return i;
+    return SUPPORT_ITEMS.length;
+  }
+  function reqIsCostItem(id) { return SUPPORT_COST_IDS.indexOf(id) > -1; }
+
+  /* 열람 마스킹 (#27930) — 비용성 지원항목(물품·다과·판촉물·A4·회식비·구 운영비)은
+     지점장(branch_manager) · 관리자(is_admin) · 작성자 본인에게만 보인다. */
+  function canSeeReqCost(v) {
+    if (state.mode !== 'real' || !state.profile) return true;
+    if (state.isAdmin) return true;
+    if (state.profile.role === 'branch_manager') return true;
+    return !!(v && v.authorId && v.authorId === state.profile.id);
+  }
+
+  /* 저장된 visit_logs 행 → v28 요청 모델 (봉투 있으면 봉투 기준, 없으면 v27 이하 컬럼에서 유추) */
+  function reqModel(v) {
+    var parsed = reqParseEnv(v.memo);
+    var env = parsed ? parsed.env : null;
+    var items = env ? (Object.prototype.toString.call(env.s) === '[object Array]' ? env.s.slice() : []) : (v.supportTypes || []).slice();
+    if (v.needsEducation && items.indexOf('edu_request') < 0) items.push('edu_request');
+    var otherMemo = parsed ? parsed.text : (isVisitCheck(v) ? '' : (v.memo || ''));
+    var types;
+    if (env && Object.prototype.toString.call(env.t) === '[object Array]') {
+      types = env.t.slice();
+    } else {
+      types = [];
+      if (v.type === 'edu' || v.eduAttendees != null || v.eduMood) types.push('edu');
+      if (v.absenceType && v.absenceType !== 'none') types.push('absence');
+      if (items.length || v.supportNote) types.push('support');
+      if (otherMemo) types.push('other');
+    }
+    types = REQ_TYPES.map(function (t) { return t.id; }).filter(function (id) { return types.indexOf(id) > -1; });
+    var start = v.absenceStart || v.date || '';
+    var end = v.absenceEnd || start;
+    return {
+      isV28: !!env,
+      types: types,
+      time: env ? (env.tm || '') : '',
+      eduMemo: env ? (env.e || '') : '',
+      items: items,
+      supportNote: v.supportNote || '',
+      otherMemo: otherMemo,
+      start: start,
+      end: end,
+      absenceType: (v.absenceType && v.absenceType !== 'none') ? v.absenceType : ''
+    };
+  }
+
+  /* 지금 로그인한 사람 기준으로 보이는 만큼만 투영 — 목록·홈 알림·카운트가 모두 이걸 쓴다.
+     비용 항목이 숨겨져 보이는 내용이 하나도 없으면 visible=false (목록·카운트에서 제외). */
+  function reqProject(v) {
+    var m = reqModel(v);
+    var seeCost = canSeeReqCost(v);
+    var visItems = m.items.filter(function (id) { return seeCost || !reqIsCostItem(id); });
+    var costHidden = visItems.length < m.items.length;
+    var showNote = !!m.supportNote && (!costHidden || visItems.length > 0);
+    var types = m.types.filter(function (t) { return t !== 'support' || visItems.length > 0 || showNote; });
+    var hasNew = !!v.hasNewActivity;
+    var eduInfo = (v.eduAttendees != null) || !!m.eduMemo;
+    var visible = types.length > 0 || hasNew || eduInfo || (!m.isV28 && !costHidden);
+    return {
+      model: m, isV28: m.isV28, seeCost: seeCost, visItems: visItems, costHidden: costHidden, showNote: showNote,
+      types: types, hasNew: hasNew, absenceType: m.absenceType, hasEduReq: !!v.needsEducation, visible: visible
+    };
+  }
   function reqMatchesFilter(v, f) {
     if (isVisitCheck(v)) return false;
-    if (f === 'support') return !!(v.supportTypes && v.supportTypes.length);
-    if (f === 'absence') return !!(v.absenceType && v.absenceType !== 'none');
-    if (f === 'new') return !!v.hasNewActivity;
-    if (f === 'edu') return !!v.needsEducation;
+    var p = reqProject(v);
+    if (!p.visible) return false;
+    if (f === 'support') return p.visItems.length > 0 || p.showNote;
+    if (f === 'absence') return !!p.absenceType;
+    if (f === 'new') return p.hasNew;
+    if (f === 'edu') return p.hasEduReq;
     return true;
   }
   function reqCounts(list) {
     var c = { all: 0, support: 0, absence: 0, 'new': 0, edu: 0 };
     (list || []).forEach(function (v) {
       if (isVisitCheck(v)) return;
+      var p = reqProject(v);
+      if (!p.visible) return;
       c.all++;
       REQ_FILTERS.forEach(function (f) { if (reqMatchesFilter(v, f.id)) c[f.id]++; });
     });
@@ -1509,50 +1668,66 @@
     }).join('');
   }
   function fmtRange(a, b) {
-    function s(x) { var p = String(x || '').split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : ''; }
-    var sa = s(a), sb = s(b);
-    if (sa && sb) return sa + '~' + sb;
-    if (sa) return sa + '~';
-    if (sb) return '~' + sb;
-    return '';
+    return reqRangeLabel(a, b);
+  }
+  function shortMd(k) { var p = String(k || '').split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : ''; }
+  function reqRangeLabel(start, end) {
+    var a = shortMd(start), b = shortMd(end);
+    if (a && b && b !== a) return a + '~' + b;
+    return a || b || '';
+  }
+  function reqWhenLabel(m) {
+    var rng = reqRangeLabel(m.start, m.end);
+    if (!rng) return '';
+    return rng + (m.time ? ' ' + m.time : '');
   }
   function reqLogHtml(v) {
+    var p = reqProject(v);
+    var m = p.model;
     var t = VISIT_TYPES[v.type] || VISIT_TYPES.visit;
     var d = new Date(v.ts);
-    var timeLbl = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(v.ts);
+    var legacyWhen = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(v.ts);
+    var timeLbl = m.isV28 ? (reqWhenLabel(m) || legacyWhen) : legacyWhen;
     var st = v.requestStatus || 'received';
     var handle = canHandleReq();
+    var badges = '';
+    if (m.isV28) {
+      badges = p.types.map(function (id) { var o = reqTypeOpt(id); return '<span class="badge ' + o.badge + '">' + esc(o.label) + '</span>'; }).join('');
+    } else {
+      badges = '<span class="badge ' + t.badge + '">' + esc(t.label) + '</span>';
+    }
     var chips = [];
     if (v.eduAttendees != null || v.eduMood) {
       var moodTxt = v.eduMood ? ' · 반응 ' + optLabel(EDU_MOODS, v.eduMood) : '';
       var cntTxt = v.eduAttendees != null ? '참석 ' + v.eduAttendees + '명' : '교육';
       chips.push('<span class="rc rc-edu">🎓 ' + esc(cntTxt + moodTxt) + '</span>');
     }
-    if (v.absenceType && v.absenceType !== 'none') {
-      var rng = fmtRange(v.absenceStart, v.absenceEnd);
-      chips.push('<span class="rc rc-abs">✈️ ' + esc(optLabel(ABSENCE_TYPES, v.absenceType) + (rng ? ' ' + rng : '')) + '</span>');
+    if (p.absenceType) {
+      var rng = reqRangeLabel(m.start, m.end);
+      chips.push('<span class="rc rc-abs">✈️ ' + esc(optLabel(ABSENCE_TYPES, p.absenceType) + (rng ? ' ' + rng : '')) + '</span>');
     }
-    if (v.supportTypes && v.supportTypes.length) {
-      chips.push('<span class="rc rc-sup">📦 ' + esc(v.supportTypes.map(function (x) { return optLabel(SUPPORT_TYPES, x) || x; }).join(' · ')) + '</span>');
+    /* 지원요청 — 비용 항목은 열람 권한이 있을 때만 (없으면 0개 → 칩 자체가 안 보인다) */
+    if (p.visItems.length) {
+      chips.push('<span class="rc rc-sup">📦 ' + esc(p.visItems.map(reqSupportLabel).join(' · ')) + '</span>');
     }
     if (v.hasNewActivity) {
       chips.push('<span class="rc rc-new">📈 신규 체결' + (v.agentNames ? ' · ' + esc(v.agentNames) : '') + '</span>');
     }
-    if (v.needsEducation) chips.push('<span class="rc rc-edureq">🙋 교육 잡아주세요</span>');
 
     var acts = '';
     if (canEditVisit(v)) acts += '<button type="button" class="req-act-btn" data-action="edit-visit" data-id="' + esc(v.id) + '" aria-label="요청 수정">수정</button>';
     if (canDeleteReq(v)) acts += '<button type="button" class="req-act-btn del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="요청 삭제">삭제</button>';
     var h = '<div class="req-item st-' + esc(st) + '" data-req-id="' + esc(v.id) + '">';
     h += '<div class="req-item-top"><span class="req-when">' + esc(timeLbl) + '</span>' +
-      '<span class="badge ' + t.badge + '">' + esc(t.label) + '</span>' +
+      badges +
       (v.authorName ? '<span class="req-author">' + esc(v.authorName) + '</span>' : '') +
       (acts ? '<span class="req-row-acts">' + acts + '</span>' : '') +
       '</div>';
     h += '<b class="req-place">' + esc(v.place || '지사 미지정') + '</b>';
     if (chips.length) h += '<div class="req-chips">' + chips.join('') + '</div>';
-    if (v.memo) h += '<p class="req-memo">' + esc(v.memo) + '</p>';
-    if (v.supportNote) h += '<p class="req-memo">지원 메모 · ' + esc(v.supportNote) + '</p>';
+    if (m.eduMemo) h += '<p class="req-memo req-memo-pre">🎓 ' + esc(m.eduMemo) + '</p>';
+    if (m.otherMemo) h += '<p class="req-memo req-memo-pre">' + esc(m.otherMemo) + '</p>';
+    if (p.showNote) h += '<p class="req-memo req-memo-pre">지원 메모 · ' + esc(m.supportNote) + '</p>';
     if (handle) {
       h += '<div class="req-status-row" role="group" aria-label="처리 상태">' + REQ_STATUS.map(function (s) {
         return '<button type="button" class="req-status-btn rst-' + s.id + (st === s.id ? ' on' : '') + '" data-action="set-req-status" data-id="' + esc(v.id) + '" data-status="' + s.id + '" aria-pressed="' + (st === s.id ? 'true' : 'false') + '">' + s.label + '</button>';
@@ -1564,32 +1739,36 @@
     return h;
   }
   function newReqForm() {
+    var today = dateKey(new Date());
     return {
-      q: '', branchId: '', date: dateKey(new Date()), type: 'edu',
-      eduAttendees: '', eduMood: '',
-      absenceType: 'none', absenceStart: '', absenceEnd: '',
-      supportTypes: [], supportNote: '',
-      hasNewActivity: false, agentNames: '', needsEducation: false,
-      memo: ''
+      q: '', branchId: '',
+      start: today, end: today, time: '',
+      types: [],
+      attendees: '', eduMemo: '', eduMood: '',
+      absenceType: 'none',
+      supportItems: [], supportNote: '',
+      memo: '',
+      newActivity: false, agentNames: ''
     };
   }
-  /* 기존 visit_logs 행 → 요청일지 작성 시트 초기값 (v27 수정 #27767) */
+  /* 기존 visit_logs 행 → 요청일지 작성/수정 시트 초기값 (v28: 봉투가 있으면 그대로, v27 이하 행은 컬럼에서 변환) */
   function visitToReqForm(v) {
+    var m = reqModel(v);
     var f = newReqForm();
     f.branchId = v.branchId || '';
-    f.date = v.date || dateKey(new Date());
-    f.type = v.type || 'visit';
-    f.eduAttendees = (v.eduAttendees == null) ? '' : String(v.eduAttendees);
-    f.eduMood = v.eduMood || '';
-    f.absenceType = v.absenceType || 'none';
-    f.absenceStart = v.absenceStart || '';
-    f.absenceEnd = v.absenceEnd || '';
-    f.supportTypes = (v.supportTypes || []).slice();
-    f.supportNote = v.supportNote || '';
-    f.hasNewActivity = !!v.hasNewActivity;
+    f.start = m.start || f.start;
+    f.end = m.end || f.start;
+    f.time = m.time || '';
+    f.types = m.types.slice();
+    f.attendees = (v.eduAttendees == null) ? '' : String(v.eduAttendees);
+    f.eduMood = v.eduMood || '';            /* 구버전 반응값은 화면에 안 보이게 보존만 (수정 저장 시 유지) */
+    f.eduMemo = m.eduMemo;
+    f.absenceType = m.absenceType || 'none';
+    f.supportItems = m.items.slice();
+    f.supportNote = m.supportNote;
+    f.memo = state.editingIsVisitCheck ? '' : m.otherMemo;
+    f.newActivity = !!v.hasNewActivity;
     f.agentNames = v.agentNames || '';
-    f.needsEducation = !!v.needsEducation;
-    f.memo = state.editingIsVisitCheck ? '' : (v.memo || '');
     return f;
   }
   function openEditVisit(id) {
@@ -2640,6 +2819,7 @@
       state.editingId = null; state.editingIsVisitCheck = false; state.editingPlace = '';
       state.tab = 'home';
       state.showAllBranchesRank = false;
+      state.homeRankFilter = 'on';
       state.resQuery = ''; state.resCat = 'all'; state.resMonth = null; state.naFilter = 'all';
       state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
       state.schedRegion = (defScope === 'mine') ? 'all' : defaultSchedRegionFor(profile); state.schedAssignee = 'all'; state.schedType = 'all';
@@ -2682,6 +2862,7 @@
     state.naFilter = 'all';
     state.viewAll = false;
     state.showAllBranchesRank = false;
+    state.homeRankFilter = 'on';
     state.tab = 'home';
     state.loading = false;
     state.authError = '';
@@ -2973,7 +3154,7 @@
     var p = state.profile || {};
     var show = state.isAdmin || p.role === 'branch_manager' || p.role === 'vice_branch_manager';
     if (!show) return '';
-    var reqVisits = (state.visits || []).filter(function (v) { return !isVisitCheck(v); });
+    var reqVisits = (state.visits || []).filter(function (v) { return !isVisitCheck(v) && reqProject(v).visible; });
     var c = reqCounts(reqVisits);
     var pending = reqVisits.filter(function (v) { return (v.requestStatus || 'received') !== 'done'; }).length;
     return '<section class="section req-sum-sec">' +
@@ -3676,31 +3857,37 @@
     '</section>';
     h += visitCheckCardHtml(true);
 
-    /* ④ 🏆 지사 순위 (기본 상위 10곳 · 전체 보기 펼치기/접기 · 내 담당 범위면 본인 맵핑 지사 전체) */
+    /* ④ 🏆 지사 순위 (v28 #27943/#27961: 전체·가동·미가동 필터 칩 3개 — 기본 가동 · 상위 10곳 + 전체 보기 · 내 담당이면 본인 맵핑 지사 전체) */
     var ranks = rankMapOf(state.branches);
     var mineView = state.scope === 'mine';
+    var rankFilter = state.homeRankFilter || 'on';
     var activeAll = state.branches.filter(function (b) { return b.active; });
-    var showAllRank = !mineView && state.showAllBranchesRank && activeAll.length > 10;
-    var top = (mineView || showAllRank) ? activeAll : activeAll.slice(0, 10);
-    var rankTitle = mineView ? '내 담당 지사' : (showAllRank ? '지사 순위 · 전체 ' + activeAll.length + '곳' : '지사 순위 · 상위 ' + top.length + '곳');
-    var rankToggle = (!mineView && activeAll.length > 10)
-      ? '<button type="button" class="branch-more" data-action="toggle-all-branch-rank" aria-expanded="' + (showAllRank ? 'true' : 'false') + '">' + (showAllRank ? '상위 10곳만 보기 ∧' : '전체 보기 (' + activeAll.length + '곳) ∨') + '</button>'
+    var inactiveAll = state.branches.filter(function (b) { return !b.active; });
+    var rankPool = rankFilter === 'all' ? state.branches : (rankFilter === 'off' ? inactiveAll : activeAll);
+    var showAllRank = !mineView && state.showAllBranchesRank && rankPool.length > 10;
+    var top = (mineView || showAllRank) ? rankPool : rankPool.slice(0, 10);
+    var rankFilterLbl = rankFilter === 'all' ? '전체' : (rankFilter === 'off' ? '미가동' : '가동');
+    var rankTitle = mineView ? '내 담당 지사' : (showAllRank ? '지사 순위 · ' + rankFilterLbl + ' ' + rankPool.length + '곳' : '지사 순위 · 상위 ' + top.length + '곳');
+    var rankToggle = (!mineView && rankPool.length > 10)
+      ? '<button type="button" class="branch-more" data-action="toggle-all-branch-rank" aria-expanded="' + (showAllRank ? 'true' : 'false') + '">' + (showAllRank ? '상위 10곳만 보기 ∧' : '전체 보기 (' + rankPool.length + '곳) ∨') + '</button>'
       : '';
-    h += '<section class="section">' +
+    var rankEmpty = rankFilter === 'off' ? '미가동 지사가 없습니다.' : (rankFilter === 'on' ? '가동 중인 지사가 없습니다.' : '지사가 없습니다.');
+    h += '<section class="section home-rank-sec">' +
       '<div class="section-head"><h2 class="section-title">' + rankTitle + '</h2><span class="section-sub">지사 전체 ' + state.branches.length + '곳 · ' + esc(latest ? latest.label.slice(2).replace('-', '.') : '') + ' 순실적순</span></div>' +
-      (top.length ? '<div class="list">' + top.map(function (b) { return realBranchCardHtml(b, ranks[b.id]); }).join('') + '</div>' : '<div class="empty">실적이 있는 지사가 없습니다.</div>') +
+      '<div class="pills home-rank-pills" role="tablist" aria-label="지사 순위 필터">' +
+        [['all', '전체'], ['on', '가동'], ['off', '미가동']].map(function (x) {
+          var on = rankFilter === x[0];
+          return '<button type="button" class="pill hrp-btn' + (on ? ' active' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-action="set-home-rank-filter" data-value="' + x[0] + '">' + x[1] + '</button>';
+        }).join('') +
+      '</div>' +
+      (top.length ? '<div class="list">' + top.map(function (b) { return realBranchCardHtml(b, ranks[b.id]); }).join('') + '</div>' : '<div class="empty">' + rankEmpty + '</div>') +
       rankToggle +
     '</section>';
 
     /* ⑤ 🏆 시상 근접자 (예시 10명 · 미리보기 3명 + 전체 10명 보기) */
     h += nearAwardsCardHtml();
 
-    h += summaryTableHtml();
-
-    h += '<div class="shortcut-grid">' +
-      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="resources">' + ICONS.folder + '자료실 전체 보기</button>' +
-      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="visit">' + ICONS.clipboard + '요청일지 · 일정</button>' +
-    '</div>';
+    /* v28 #27994: 충청GA지점 월별 요약은 '대리점' 탭 맨 위로 이동 · 하단 바로가기 2개(#27980)는 하단 탭과 중복이라 삭제 */
     return '<div class="home-v23">' + h + '</div>';
   }
 
@@ -3785,7 +3972,8 @@
     var title = mineView ? '내 담당 지사 ' + state.branches.length + '곳' : (scopeTxt ? scopeTxt + ' 지사 현황' : '전체 지사 현황');
     var sub = (mineView ? '내 담당 맵핑 · ' : (scopeTxt ? scopeTxt + ' 구역 · ' : '충청GA · ')) + '지사 ' + state.branches.length + '곳 (가동 ' + activeCount + ' · 미가동 ' + (state.branches.length - activeCount) + ')' + (latest ? ' · ' + latest.label.replace('-', '.') + ' 기준' : '');
     var h = pageHead(title, sub);
-    h += visitCheckCardHtml();
+    /* v28 #27991/#27994: [오늘 방문 대리점] 카드 삭제 · [충청GA지점 월별 요약]을 대리점 탭 맨 위(pageHead 바로 아래·검색창 위)로 이동 */
+    h += summaryTableHtml();
     h += '<div class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.2 16.2"/></svg>' +
       '<input id="branch-search" type="search" placeholder="지사명 · 본점명 · 지사코드 검색 (예: 천안12지점)" value="' + esc(state.branchQuery) + '" autocomplete="off"></div>';
     h += '<div class="pills">' + [['all', '전체'], ['on', '가동'], ['off', '미가동'], ['up', '전월 대비 +'], ['down', '전월 대비 -']].map(function (x) {
@@ -3894,6 +4082,7 @@
     state.schedAssignee = 'all';
     state.branchQuery = '';
     state.showAllBranchesRank = false;
+    state.homeRankFilter = 'on';
     var model = REAL.buildScopedModel(state.raw, p, scope);
     applyEduScopeFilter(model, scope, p);
     state.summary = model.summary;
@@ -4442,6 +4631,11 @@
       case 'logout': doLogout(); break;
       case 'toggle-view-all': toggleViewAll(); break;
       case 'toggle-all-branch-rank': state.showAllBranchesRank = !state.showAllBranchesRank; rerenderKeepScroll(); break;
+      case 'set-home-rank-filter':
+        state.homeRankFilter = el.getAttribute('data-value') || 'on';
+        state.showAllBranchesRank = false;
+        rerenderKeepScroll();
+        break;
       case 'set-admin-scope': applyAdminScope(el.getAttribute('data-scope')); break;
       case 'home-sched-view':
         var hsv = el.getAttribute('data-value') || 'day';
@@ -4491,19 +4685,30 @@
       /* ----- 요청일지 ----- */
       case 'open-request-sheet': openRequestSheet(); break;
       case 'rf-submit': submitRequestSheet(); break;
-      case 'rf-set':
-        if (state.reqForm) { state.reqForm[el.getAttribute('data-field')] = el.getAttribute('data-value'); renderRequestSheet(); }
+      case 'rf-toggle-type':
+        if (state.reqForm) {
+          var tid = el.getAttribute('data-value');
+          var ts = state.reqForm.types || [];
+          var ti = ts.indexOf(tid);
+          if (ti > -1) ts.splice(ti, 1); else ts.push(tid);
+          state.reqForm.types = ts;
+          renderRequestSheet();
+        }
         break;
       case 'rf-absence':
-        if (state.reqForm) { state.reqForm.absenceType = el.getAttribute('data-value'); renderRequestSheet(); }
+        if (state.reqForm) {
+          var aid = el.getAttribute('data-value');
+          state.reqForm.absenceType = (state.reqForm.absenceType === aid) ? 'none' : aid;
+          renderRequestSheet();
+        }
         break;
-      case 'rf-support':
+      case 'rf-support-item':
         if (state.reqForm) {
           var sid = el.getAttribute('data-value');
-          var arr = state.reqForm.supportTypes || [];
+          var arr = state.reqForm.supportItems || [];
           var at = arr.indexOf(sid);
           if (at > -1) arr.splice(at, 1); else arr.push(sid);
-          state.reqForm.supportTypes = arr;
+          state.reqForm.supportItems = arr;
           renderRequestSheet();
         }
         break;
@@ -4582,7 +4787,9 @@
         if (sel) sel.innerHTML = reqBranchOptionsHtml();
       }
     } else if (t.id === 'rf-attendees') {
-      if (state.reqForm) state.reqForm.eduAttendees = t.value;
+      if (state.reqForm) state.reqForm.attendees = t.value;
+    } else if (t.id === 'rf-edu-memo') {
+      if (state.reqForm) state.reqForm.eduMemo = t.value;
     } else if (t.id === 'rf-agent') {
       if (state.reqForm) state.reqForm.agentNames = t.value;
     } else if (t.id === 'rf-support-note') {
@@ -4612,21 +4819,29 @@
       calcSet('age', Number(t.value));
     } else if (t && t.id === 'rf-branch') {
       if (state.reqForm) state.reqForm.branchId = t.value;
-    } else if (t && t.id === 'rf-date') {
-      if (state.reqForm) state.reqForm.date = t.value;
-    } else if (t && (t.id === 'rf-abs-start' || t.id === 'rf-abs-end')) {
+    } else if (t && t.id === 'rf-start') {
       if (state.reqForm) {
-        if (t.id === 'rf-abs-start') state.reqForm.absenceStart = t.value;
-        else state.reqForm.absenceEnd = t.value;
+        state.reqForm.start = t.value;
+        var endEl = document.getElementById('rf-end');
+        if (endEl && state.reqForm.end && state.reqForm.start && state.reqForm.end < state.reqForm.start) {
+          state.reqForm.end = state.reqForm.start;
+          endEl.value = state.reqForm.end;
+        }
       }
+    } else if (t && t.id === 'rf-end') {
+      if (state.reqForm) {
+        var newEnd = t.value;
+        if (state.reqForm.start && newEnd && newEnd < state.reqForm.start) { newEnd = state.reqForm.start; t.value = newEnd; }
+        state.reqForm.end = newEnd;
+      }
+    } else if (t && t.id === 'rf-time') {
+      if (state.reqForm) state.reqForm.time = t.value;
     } else if (t && t.id === 'rf-new') {
       if (state.reqForm) {
-        state.reqForm.hasNewActivity = !!t.checked;
+        state.reqForm.newActivity = !!t.checked;
         if (!t.checked) state.reqForm.agentNames = '';
         renderRequestSheet();
       }
-    } else if (t && t.id === 'rf-edu-req') {
-      if (state.reqForm) state.reqForm.needsEducation = !!t.checked;
     }
   });
 
