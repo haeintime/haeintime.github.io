@@ -760,7 +760,7 @@
         '<div><span>본점</span><b>' + esc((b && b.hqName) || '–') + '</b></div>' +
         '<div><span>오늘 방문</span><b>' + todayVisitChecks().length + '곳</b></div>' +
       '</div>' +
-      (b && b.amount ? '<div class="drill-stats"><div><span>11월 순실적</span><b>' + esc(won(b.amount)) + '</b></div><div><span>사용인 가동</span><b>' + (b.activePeople != null ? b.activePeople + '명' : '–') + '</b></div><div><span>10만원 이상</span><b>' + (b.active10 != null ? b.active10 + '명' : '–') + '</b></div></div>' : '') +
+      (b && b.amount ? '<div class="drill-stats"><div><span>11월 순실적</span><b>' + esc(won(b.amount)) + '</b></div><div><span>유실적 사용인</span><b>' + (b.activePeople != null ? b.activePeople + '명' : '–') + '</b></div><div><span>10만원 이상</span><b>' + (b.active10 != null ? b.active10 + '명' : '–') + '</b></div></div>' : '') +
       '<p class="sheet-note">' + VISIT_CHECK_TITLE + ' · 내 계정 기록</p>';
     if (canEditVisit(v) || canDeleteReq(v)) h += '<div class="vc-detail-acts">' +
       (canEditVisit(v) ? '<button type="button" class="vc-edit" data-action="edit-visit" data-id="' + esc(v.id) + '">수정</button>' : '') +
@@ -2822,7 +2822,7 @@
     if (!rows.length) return '';
     var h = '<section class="section"><div class="section-head"><h2 class="section-title">충청GA지점 월별 요약</h2><span class="section-sub">' + esc(String(rows[0].label).replace('-', '.')) + ' ~ ' + esc(String(rows[rows.length - 1].label).replace('-', '.')) + ((state.isAdmin && state.adminScope !== 'all') ? ' · 지점 전체 기준' : '') + '</span></div>';
     h += '<div class="card sum-card">' +
-      '<div class="sum-row sum-head"><span>월</span><span>순실적</span><span>전월 대비</span><span>사용인 가동</span><span>10만↑</span></div>';
+      '<div class="sum-row sum-head"><span>월</span><span>순실적</span><span>전월 대비</span><span>유실적 사용인</span><span>10만↑</span></div>';
     rows.forEach(function (s) {
       var dc = s.deltaRate != null ? (s.deltaRate > 0 ? 'up' : s.deltaRate < 0 ? 'down' : 'flat') : deltaCls(s.delta);
       var dTxt = s.deltaRate != null ? fmtRate(s.deltaRate) : (s.delta ? deltaLabel(s.delta) : '–');
@@ -3591,7 +3591,7 @@
         '<div class="bp-m"><span>11월</span><b>' + esc(won0(amount11)) + '</b><em class="' + (rate11 == null ? (amount11 - amount10 >= 0 ? 'up' : 'down') : (rate11 > 0 ? 'up' : rate11 < 0 ? 'down' : 'flat')) + '">' + esc(rate11 != null ? pct(rate11) : (b.deltaNote || '–')) + '</em></div>' +
       '</div>' +
       '<div class="drill-stats">' +
-        '<div><span>11월 사용인 가동</span><b>' + (b.activePeople == null ? '–' : b.activePeople + '명') + '</b></div>' +
+        '<div><span>11월 유실적 사용인</span><b>' + (b.activePeople == null ? '–' : b.activePeople + '명') + '</b></div>' +
         '<div><span>10만원 이상</span><b>' + (b.active10 == null ? '–' : b.active10 + '명') + '</b></div>' +
         '<div><span>P/F (11월)</span><b>' + (b.pf == null ? '–' : (b.pf * 100).toFixed(2) + '%') + '</b></div>' +
       '</div>' +
@@ -3626,7 +3626,7 @@
       stats = '<div class="home-hero-stats">' +
         '<div><b>' + esc(manwon(latest.amount)) + '</b><span>' + esc(latest.label.slice(2).replace('-', '.') + ' 순실적') + '</span></div>' +
         '<div><b class="' + deltaCls(latest.delta) + '">' + esc(rateTxt) + '</b><span>전월 대비</span></div>' +
-        '<div><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>사용인 가동</span></div>' +
+        '<div><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>유실적 사용인</span></div>' +
       '</div>';
     } else {
       var tot = sum(state.agencies, 'amount');
@@ -3723,7 +3723,7 @@
           '<span class="agency-top"><span class="agency-name-line"><b class="agency-name">' + esc(b.name) + '</b>' +
             '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' + awardChip + '</span>' +
           '<span class="branch-sub-line"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
-            '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 사용인 ' + b.activePeople + '명' + (b.active10 ? ' · 10만↑ ' + b.active10 + '명' : '') + '</span></span>' +
+            '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 유실적 사용인 ' + b.activePeople + '명' + (b.active10 ? ' · <span class="nw">10만↑ ' + b.active10 + '명</span>' : '') + '</span></span>' +
         '</span>' +
         '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small>' +
           '<span class="agency-delta amt-delta ' + cls + '"><span class="ad-v">' + esc(deltaLabel(b.delta)) + '</span>' + (b.deltaRate != null ? '<span class="ad-r">(' + esc(fmtRate(b.deltaRate)) + ')</span>' : '') + '</span></span>' +
@@ -3825,7 +3825,7 @@
         var rate = b.deltaRate != null ? fmtRate(b.deltaRate) : (b.deltaNote || '–');
         return '<li class="perf-row' + (b.amount > 0 ? '' : ' is-off') + '">' +
           '<span class="perf-rank">' + (idx + 1) + '</span>' +
-          '<div class="perf-main"><b>' + esc(b.name) + '</b><span>' + esc(b.code) + ' · 사용인 ' + b.activePeople + '명 · 10만↑ ' + b.active10 + '명</span></div>' +
+          '<div class="perf-main"><b>' + esc(b.name) + '</b><span>' + esc(b.code) + ' · 유실적 사용인 ' + b.activePeople + '명 · 10만↑ ' + b.active10 + '명</span></div>' +
           '<div class="perf-right"><b>' + esc(won(b.amount)) + '</b><span class="' + (b.deltaRate != null ? (b.deltaRate > 0 ? 'up' : b.deltaRate < 0 ? 'down' : 'flat') : bcls) + '">' + esc(rate) + '</span></div>' +
           '<span class="badge ' + (b.amount > 0 ? 'badge-on' : 'badge-off') + '">' + (b.amount > 0 ? '가동' : '미가동') + '</span>' +
         '</li>';
@@ -4138,18 +4138,18 @@
           '<span class="perf-rank">' + (idx + 1) + '</span>' +
           '<div class="perf-main"><b>' + esc(p.name) + '</b><span>전월 ' + esc(won(p.prev)) + '</span></div>' +
           '<div class="perf-right"><b>' + esc(won(p.amount)) + '</b><span class="' + pcls + '">' + esc(deltaLabel(p.delta)) + '</span></div>' +
-          '<span class="badge ' + (p.active ? 'badge-on' : 'badge-off') + '">' + (p.active ? '가동' : '미가동') + '</span>' +
+          '<span class="badge ' + (p.active ? 'badge-on' : 'badge-off') + '">' + (p.active ? '유실적 사용인' : '미가동 사용인') + '</span>' +
         '</li>';
       }).join('') + '</ul>';
     } else {
-      h += '<div class="empty">유실적 가동 사용인이 없습니다.<br>이번 달 실적 0원 · 전월 ' + esc(won(a.prev)) + '</div>' +
+      h += '<div class="empty">유실적 사용인이 없습니다.<br>이번 달 실적 0원 · 전월 ' + esc(won(a.prev)) + '</div>' +
         '<ul class="perf-list" style="margin-top:8px;">' + a.performers.map(function (p, idx) {
           var pcls = deltaCls(p.delta);
           return '<li class="perf-row is-off">' +
             '<span class="perf-rank">' + (idx + 1) + '</span>' +
             '<div class="perf-main"><b>' + esc(p.name) + '</b><span>전월 ' + esc(won(p.prev)) + '</span></div>' +
             '<div class="perf-right"><b>' + esc(won(p.amount)) + '</b><span class="' + pcls + '">' + esc(deltaLabel(p.delta)) + '</span></div>' +
-            '<span class="badge badge-off">미가동</span>' +
+            '<span class="badge badge-off">미가동 사용인</span>' +
           '</li>';
         }).join('') + '</ul>';
     }

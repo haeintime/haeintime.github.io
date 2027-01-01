@@ -1584,7 +1584,7 @@ ul, ol { padding: 0; list-style: none; }
 .branch-card .agency-name-line .badge { flex: none; white-space: nowrap; font-size: 9.5px; padding: 1px 6px; }
 .branch-card .branch-sub-line { min-width: 0; gap: 4px; }
 .branch-card .branch-sub-line .hq-chip { max-width: 42%; }
-.branch-card .branch-sub-line .agency-sub { flex: 1 1 auto; min-width: 0; font-size: 10px; letter-spacing: -.03em; }
+.branch-card .branch-sub-line .agency-sub { flex: 1 1 auto; min-width: 0; font-size: 10px; letter-spacing: -.03em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 .branch-card .agency-amt { gap: 0; }
 .branch-card .agency-amt .amt-delta { display: flex; flex-direction: column; align-items: flex-end; gap: 0; font-weight: 800; line-height: 1.2; white-space: nowrap; margin-top: 1px; }
 .branch-card .agency-amt .amt-delta .ad-v { font-size: 10px; font-weight: 800; }
@@ -1637,3 +1637,4 @@ ul, ol { padding: 0; list-style: none; }
 .scope-mine-bar .admin-scope-btn { padding: 3px 14px; font-size: 11.5px; }
 /* 오늘 방문 대리점 상세: 2칸 균등 요약(본점 | 오늘 방문) */
 .drill-stats.two { grid-template-columns: repeat(2, 1fr); }
+.branch-card .agency-sub .nw { white-space: nowrap; }
