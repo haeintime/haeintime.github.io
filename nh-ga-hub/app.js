@@ -1855,6 +1855,7 @@
   var integTermTimer = null;
 
   function resetTermState() {
+    if (PV && PV.open) pvForceClose();
     state.term = {
       query: '', product: '', includeOld: false,
       loading: false, error: '', result: null, seq: 0,
@@ -1966,7 +1967,7 @@
         '<span class="term-pg">p.' + pg + '</span>' +
         '<span class="term-hcnt">' + (Number(r.hit) || 0) + '건</span>' +
         (r.versionTag && r.isCurrent === false ? '<span class="term-old-tag">이전판 ' + esc(r.versionTag) + '</span>' : '') +
-        '<button type="button" class="term-pdf" data-action="term-pdf" data-path="' + esc(r.storagePath) + '" data-page="' + pg + '" aria-label="p.' + pg + ' 약관 PDF 새 탭으로 열기">PDF 열기 (p.' + pg + ')</button>' +
+        '<button type="button" class="term-pdf" data-action="term-pdf" data-path="' + esc(r.storagePath) + '" data-page="' + pg + '" data-q="' + esc(query || '') + '" aria-label="p.' + pg + ' 약관 PDF 앱에서 열기">PDF 열기 (p.' + pg + ')</button>' +
       '</div>' +
       '<p class="term-sn">' + termHighlight(r.snippet, query) + '</p>' +
     '</div>';
@@ -2151,24 +2152,573 @@
     runTermSearch();
   }
 
-  /* PDF 열기 — 클릭 순간에 빈 탭을 먼저 열어(팝업 차단 회피) 서명 URL + '#page=N' 으로 보낸다 */
-  function openTermPage(path, pageNo) {
-    if (!path) return;
-    if (state.mode !== 'real') { toast('로그인 후 약관을 열 수 있어요'); return; }
-    var pg = Number(pageNo) || 0;
-    var w = null;
-    try { w = window.open('about:blank', '_blank'); } catch (e) { w = null; }
-    if (w) { try { w.opener = null; } catch (e) { /* 무시 */ } }
-    signedTermUrl(path, '').then(function (url) {
-      var target = url + (pg ? '#page=' + pg : '');
-      if (w && !w.closed) w.location.href = target;
-      else window.open(target, '_blank', 'noopener');
-      toast('약관 PDF를 새 탭에서 열어요' + (pg ? ' (p.' + pg + ')' : ''));
-    }).catch(function () {
-      if (w && !w.closed) { try { w.close(); } catch (e) { /* 무시 */ } }
-      toast('약관 PDF 링크를 발급하지 못했어요');
+  /* =====================================================================
+     📄 약관 PDF 인앱 쪽 뷰어 (v30 · 2027-01-01 #28253/#28283)
+     · Supabase 비공개 버킷 nh-terms 의 원본 PDF 를 createSignedUrl(300초) 로 서명해
+       PDF.js 3.11.174 (jsDelivr → 실패 시 unpkg) 로 그 쪽(page_no)을 <canvas> 에 렌더링한다.
+     · Range 요청(PDFDataRangeTransport) 우선 → 실패하면 전체(ArrayBuffer) 로드로 자동 폴백.
+     · 탭: 📄 원본 PDF(기본) | 📝 원문 글자(term_pages.content · 실패 시 PDF 글자 레이어) + 검색어 <mark>
+     · 하단 바: ← 이전 쪽 · 쪽 입력 · 다음 쪽 → · −/+ 확대축소 · 원본 PDF 저장
+     · 기존 오버레이/뒤로가기(popstate) 체계에 'pdf' 오버레이로 참여 → 안드로이드 뒤로가기는 뷰어만 닫는다.
+     ===================================================================== */
+  var PV_CDNS = [
+    { base: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/' },
+    { base: 'https://unpkg.com/pdfjs-dist@3.11.174/' }
+  ];
+  var PV_SIGN_TTL = 300;        /* 서명 URL 유효 초 (5분) — 만료 전 재서명 */
+  var PV_ZOOM_MIN = 0.75, PV_ZOOM_MAX = 3, PV_ZOOM_STEP = 0.25;
+  var PV = {
+    open: false, path: '', page: 0, total: 0, versionTag: '',
+    title: '', product: '',
+    query: '', tab: 'pdf', zoom: 1,
+    seq: 0, loading: false, error: '',
+    shownPage: 0, shownZoom: 0, renderTask: null,
+    doc: null, docPath: '', docPromise: null, forceFull: false,
+    signUrl: '', signExp: 0, signPend: null,
+    cdn: null, libPromise: null,
+    text: '', textPg: 0, textSource: '', textLoading: false, textError: '', textMetaRow: null
+  };
+  var pvResizeTimer = null;
+
+  function pvFmtNum(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  /* ---------- PDF.js 로더 (CDN 2곳 순서 시도) ---------- */
+  function pvLoadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('PDF.js 스크립트를 불러오지 못했어요')); };
+      document.head.appendChild(s);
     });
   }
+  function pvLoadPdfJs() {
+    if (window.pdfjsLib && PV.cdn) return Promise.resolve(window.pdfjsLib);
+    if (PV.libPromise) return PV.libPromise;
+    var i = 0;
+    function tryNext() {
+      if (i >= PV_CDNS.length) return Promise.reject(new Error('PDF.js를 불러오지 못했어요 · 네트워크를 확인해 주세요'));
+      var cdn = PV_CDNS[i++];
+      return pvLoadScript(cdn.base + 'build/pdf.min.js').then(function () {
+        if (!window.pdfjsLib) throw new Error('pdfjsLib 없음');
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = cdn.base + 'build/pdf.worker.min.js';
+        PV.cdn = cdn;
+        return window.pdfjsLib;
+      }).catch(function () { PV.cdn = null; return tryNext(); });
+    }
+    PV.libPromise = tryNext().then(function (lib) { PV.libPromise = null; return lib; }, function (err) { PV.libPromise = null; throw err; });
+    return PV.libPromise;
+  }
+
+  /* ---------- 서명 URL (300초 · 만료 15초 전 재발급) ---------- */
+  function pvSignedUrl(force) {
+    if (!force && PV.signUrl && PV.signExp > Date.now() + 15000) return Promise.resolve(PV.signUrl);
+    if (!force && PV.signPend) return PV.signPend;
+    PV.signUrl = ''; PV.signExp = 0;
+    var pend = REAL.signTerm(PV.path, '', PV_SIGN_TTL).then(function (url) {
+      if (PV.signPend === pend) { PV.signUrl = url; PV.signExp = Date.now() + (PV_SIGN_TTL - 15) * 1000; PV.signPend = null; }
+      return url;
+    }, function (err) {
+      if (PV.signPend === pend) PV.signPend = null;
+      throw err;
+    });
+    PV.signPend = pend;
+    return pend;
+  }
+
+  /* Range 청크 하나 — 206 이 아니면 401/403 은 재서명 후 재시도 */
+  function pvFetchRange(begin, end, attempt) {
+    attempt = attempt || 0;
+    return pvSignedUrl(attempt > 0).then(function (url) {
+      return fetch(url, { headers: { Range: 'bytes=' + begin + '-' + (end - 1) }, cache: 'no-store' });
+    }).then(function (res) {
+      if (res.status === 206) return res.arrayBuffer();
+      if ((res.status === 401 || res.status === 403) && attempt < 2) return pvFetchRange(begin, end, attempt + 1);
+      throw new Error('Range 요청 실패 (' + res.status + ')');
+    });
+  }
+
+  /* Range 우선 로드 — CORS 로 Accept-Ranges 가 안 보이면 PDF.js 기본 Range 감지가 꺼지므로
+     HEAD 로 전체 크기만 받아 직접 PDFDataRangeTransport 를 돌린다. */
+  function pvRangeDoc(lib, url, base) {
+    return new Promise(function (resolve, reject) {
+      var settled = false, aborted = false;
+      function fail(err) {
+        if (settled) return;
+        settled = true; aborted = true;
+        reject(err || new Error('Range 로드 실패'));
+      }
+      fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
+        if (!res.ok) throw new Error('HEAD ' + res.status);
+        var len = parseInt(res.headers.get('content-length') || '', 10);
+        if (!len || len < 1024) throw new Error('PDF 크기를 읽지 못했어요');
+        var transport = new lib.PDFDataRangeTransport(len, new Uint8Array(0));
+        transport.requestDataRange = function (begin, end) {
+          pvFetchRange(begin, end, 0).then(function (buf) {
+            if (aborted) return;
+            transport.onDataRange(begin, new Uint8Array(buf));
+          }).catch(fail);
+        };
+        transport.abort = function () { aborted = true; };
+        var task = lib.getDocument({
+          range: transport,
+          cMapUrl: base + 'cmaps/', cMapPacked: true, standardFontDataUrl: base + 'standard_fonts/',
+          rangeChunkSize: 65536, disableAutoFetch: true, disableStream: true, verbosity: 0
+        });
+        task.promise.then(function (doc) {
+          if (settled) { try { doc.destroy(); } catch (e) { /* 무시 */ } return; }
+          settled = true;
+          resolve(doc);
+        }, fail);
+      }).catch(fail);
+    });
+  }
+
+  /* 폴백 — 서명 URL 로 전체 PDF(ArrayBuffer)를 받아 연다 */
+  function pvFullDoc(lib, base) {
+    return pvSignedUrl(true).then(function (url) {
+      return fetch(url, { cache: 'no-store' });
+    }).then(function (res) {
+      if (!res.ok) throw new Error('PDF ' + res.status);
+      return res.arrayBuffer();
+    }).then(function (buf) {
+      return lib.getDocument({
+        data: new Uint8Array(buf),
+        cMapUrl: base + 'cmaps/', cMapPacked: true, standardFontDataUrl: base + 'standard_fonts/',
+        disableAutoFetch: true, disableStream: true, verbosity: 0
+      }).promise;
+    });
+  }
+
+  function pvDestroyDoc() {
+    if (PV.renderTask) { try { PV.renderTask.cancel(); } catch (e) { /* 무시 */ } PV.renderTask = null; }
+    var d = PV.doc;
+    PV.doc = null; PV.docPath = ''; PV.docPromise = null;
+    PV.shownPage = 0; PV.shownZoom = 0;
+    if (d && d.destroy) { try { d.destroy(); } catch (e) { /* 무시 */ } }
+  }
+  function pvEnsureDoc() {
+    if (PV.doc && PV.docPath === PV.path) return Promise.resolve(PV.doc);
+    if (PV.docPromise && PV.docPath === PV.path) return PV.docPromise;
+    var path = PV.path;
+    PV.docPath = path;
+    var chain = pvLoadPdfJs().then(function (lib) {
+      var base = PV.cdn.base;
+      if (!PV.forceFull) {
+        return pvSignedUrl(false).then(function (url) {
+          return pvRangeDoc(lib, url, base);
+        }).catch(function () {
+          PV.forceFull = true;              /* Range 실패 → 전체 로드로 자동 폴백 */
+          return pvFullDoc(lib, base);
+        });
+      }
+      return pvFullDoc(lib, base);
+    }).then(function (doc) {
+      if (PV.path !== path) { try { doc.destroy(); } catch (e) { /* 무시 */ } throw new Error('closed'); }
+      PV.doc = doc; PV.docPromise = null;
+      return doc;
+    }, function (err) {
+      if (PV.docPath === path) { PV.docPromise = null; PV.docPath = ''; }
+      throw err;
+    });
+    PV.docPromise = chain;
+    return chain;
+  }
+
+  /* ---------- 뷰어 껍데기 ---------- */
+  function pvShellHtml() {
+    return '<div class="pv-panel">' +
+      '<header class="pv-head">' +
+        '<button type="button" class="pv-back" data-action="nav-back" aria-label="이전으로" title="이전으로">' + ICONS.arrowL + '</button>' +
+        '<div class="pv-title-wrap">' +
+          '<b class="pv-title" id="pv-title">약관</b>' +
+          '<span class="pv-pageinfo" id="pv-pageinfo">p.1</span>' +
+        '</div>' +
+        '<button type="button" class="pv-close" data-action="pv-close" aria-label="닫기">×</button>' +
+      '</header>' +
+      '<div class="pv-tabs" role="tablist" aria-label="보기 방식">' +
+        '<button type="button" class="pv-tab on" role="tab" id="pv-tab-pdf" data-action="pv-tab" data-tab="pdf" aria-selected="true">📄 원본 PDF</button>' +
+        '<button type="button" class="pv-tab" role="tab" id="pv-tab-text" data-action="pv-tab" data-tab="text" aria-selected="false">📝 원문 글자</button>' +
+      '</div>' +
+      '<div class="pv-body">' +
+        '<div class="pv-pane pv-pane-pdf" id="pv-pane-pdf">' +
+          '<div class="pv-stage" id="pv-stage"><canvas id="pv-canvas" aria-label="약관 원본 PDF 쪽"></canvas></div>' +
+          '<div class="pv-overlay" id="pv-overlay"><div class="pv-spin" aria-hidden="true"></div><div class="pv-ov-text" id="pv-ov-text">원본 PDF 불러오는 중…</div>' +
+            '<button type="button" class="pv-retry" id="pv-retry" data-action="pv-retry" hidden>다시 시도</button></div>' +
+        '</div>' +
+        '<div class="pv-pane pv-pane-text" id="pv-pane-text" hidden>' +
+          '<div class="pv-text-meta" id="pv-text-meta"></div>' +
+          '<div class="pv-text" id="pv-text"></div>' +
+        '</div>' +
+      '</div>' +
+      '<footer class="pv-bar">' +
+        '<div class="pv-nav">' +
+          '<button type="button" class="pv-btn" id="pv-prev" data-action="pv-prev">← 이전 쪽</button>' +
+          '<label class="pv-pagebox"><input id="pv-page-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="쪽 번호 입력"><span class="pv-pageof" id="pv-pageof"></span></label>' +
+          '<button type="button" class="pv-btn" id="pv-next" data-action="pv-next">다음 쪽 →</button>' +
+        '</div>' +
+        '<div class="pv-tools">' +
+          '<div class="pv-zoom" role="group" aria-label="확대 축소">' +
+            '<button type="button" class="pv-zbtn" data-action="pv-zoom" data-dir="-1" aria-label="축소 (-)">−</button>' +
+            '<span class="pv-zval" id="pv-zval">100%</span>' +
+            '<button type="button" class="pv-zbtn" data-action="pv-zoom" data-dir="1" aria-label="확대 (+)">+</button>' +
+          '</div>' +
+          '<button type="button" class="pv-save" id="pv-save" data-action="pv-save">원본 PDF 저장</button>' +
+        '</div>' +
+      '</footer>' +
+    '</div>';
+  }
+
+  function pvUpdateHead() {
+    var t = document.getElementById('pv-title');
+    if (t) t.textContent = PV.title || PV.product || '약관';
+    var pi = document.getElementById('pv-pageinfo');
+    if (pi) pi.textContent = 'p.' + pvFmtNum(PV.page) + (PV.total ? ' / ' + pvFmtNum(PV.total) : '');
+  }
+  function pvUpdateBar() {
+    var inp = document.getElementById('pv-page-input');
+    if (inp && document.activeElement !== inp) inp.value = String(PV.page || '');
+    var of = document.getElementById('pv-pageof');
+    if (of) of.textContent = PV.total ? '/ ' + pvFmtNum(PV.total) : '';
+    var prev = document.getElementById('pv-prev');
+    if (prev) prev.disabled = PV.page <= 1;
+    var next = document.getElementById('pv-next');
+    if (next) next.disabled = !!PV.total && PV.page >= PV.total;
+    var z = document.getElementById('pv-zval');
+    if (z) z.textContent = Math.round(PV.zoom * 100) + '%';
+  }
+  function pvUpdateTabs() {
+    var pdf = document.getElementById('pv-tab-pdf'), txt = document.getElementById('pv-tab-text');
+    if (pdf) { pdf.classList.toggle('on', PV.tab === 'pdf'); pdf.setAttribute('aria-selected', PV.tab === 'pdf' ? 'true' : 'false'); }
+    if (txt) { txt.classList.toggle('on', PV.tab === 'text'); txt.setAttribute('aria-selected', PV.tab === 'text' ? 'true' : 'false'); }
+    var pp = document.getElementById('pv-pane-pdf'), pt = document.getElementById('pv-pane-text');
+    if (pp) { if (PV.tab === 'pdf') pp.removeAttribute('hidden'); else pp.setAttribute('hidden', ''); }
+    if (pt) { if (PV.tab === 'text') pt.removeAttribute('hidden'); else pt.setAttribute('hidden', ''); }
+  }
+  function pvSetOverlay(kind, text) {
+    var ov = document.getElementById('pv-overlay');
+    if (!ov) return;
+    if (kind === 'hide') { ov.classList.remove('on'); return; }
+    ov.classList.add('on');
+    var spin = ov.querySelector('.pv-spin');
+    var tx = document.getElementById('pv-ov-text');
+    var rt = document.getElementById('pv-retry');
+    if (spin) spin.style.display = kind === 'loading' ? '' : 'none';
+    if (tx) tx.innerHTML = text || '';
+    if (rt) { if (kind === 'error') rt.removeAttribute('hidden'); else rt.setAttribute('hidden', ''); }
+  }
+
+  /* ---------- 문서 메타(쪽수 · 상품명) — list_term_products 로 보완 ---------- */
+  function pvApplyMetaRow(row) {
+    if (!row || !PV.open) return;
+    if (row.storage_path && row.storage_path !== PV.path) return;
+    PV.total = Number(row.page_count) || 0;
+    PV.product = termProductLabel({ product_name: row.product_name, plan_name: row.plan_name });
+    PV.title = PV.product || row.doc_title || PV.title || '약관';
+    PV.versionTag = row.version_tag || '';
+    if (PV.total && PV.page > PV.total) PV.page = PV.total;
+    pvUpdateHead();
+    pvUpdateBar();
+  }
+  function pvEnsureMeta() {
+    var path = PV.path;
+    if (state.term && state.term.products && state.term.products.length) {
+      state.term.products.forEach(function (p) { if (p && p.storage_path === path) pvApplyMetaRow(p); });
+    }
+    if (PV.total) return;
+    if (typeof ensureTermProducts !== 'function') return;
+    ensureTermProducts().then(function (list) {
+      if (!PV.open || PV.path !== path) return;
+      (list || []).forEach(function (p) { if (p && p.storage_path === path) pvApplyMetaRow(p); });
+    }).catch(function () { /* 쪽수 없이도 쪽 이동은 그대로 */ });
+  }
+
+  /* ---------- PDF 쪽 렌더링 ---------- */
+  function pvDrawPage(page, seq, pg) {
+    if (PV.renderTask) { try { PV.renderTask.cancel(); } catch (e) { /* 무시 */ } PV.renderTask = null; }
+    var pane = document.getElementById('pv-pane-pdf');
+    var canvas = document.getElementById('pv-canvas');
+    if (!pane || !canvas) return Promise.reject(new Error('뷰어 화면이 없어요'));
+    var paneW = pane.clientWidth || window.innerWidth || 390;
+    var base = page.getViewport({ scale: 1 });
+    var fit = Math.max(100, paneW - 16) / base.width;      /* 폭 맞춤 배율 (zoom 100%) */
+    var cssScale = fit * PV.zoom;
+    var vpCss = page.getViewport({ scale: cssScale });
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var vp = page.getViewport({ scale: cssScale * dpr });
+    canvas.width = Math.max(1, Math.floor(vp.width));
+    canvas.height = Math.max(1, Math.floor(vp.height));
+    canvas.style.width = Math.floor(vpCss.width) + 'px';
+    canvas.style.height = Math.floor(vpCss.height) + 'px';
+    var ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    var task = page.render({ canvasContext: ctx, viewport: vp, intent: 'display' });
+    PV.renderTask = task;
+    return task.promise.then(function () {
+      if (PV.renderTask === task) PV.renderTask = null;
+      if (seq === PV.seq) { PV.shownPage = pg; PV.shownZoom = PV.zoom; }
+    }, function (err) {
+      if (PV.renderTask === task) PV.renderTask = null;
+      throw err;
+    });
+  }
+
+  function pvPdfView(seq, pg, silent) {
+    var hasShown = !!(PV.doc && PV.docPath === PV.path && PV.shownPage === pg && PV.shownZoom === PV.zoom);
+    PV.loading = true; PV.error = '';
+    if (!silent && !hasShown) pvSetOverlay('loading', '원본 PDF 불러오는 중… <b>p.' + pvFmtNum(pg) + '</b>');
+    pvEnsureDoc().then(function (doc) {
+      if (seq !== PV.seq || !PV.open || PV.tab !== 'pdf' || PV.page !== pg) return null;
+      return doc.getPage(pg).then(function (page) {
+        if (seq !== PV.seq || !PV.open || PV.tab !== 'pdf' || PV.page !== pg) return null;
+        return pvDrawPage(page, seq, pg).then(function () { return true; });
+      });
+    }).then(function (ok) {
+      if (!ok || seq !== PV.seq || !PV.open || PV.tab !== 'pdf' || PV.page !== pg) return;
+      PV.loading = false;
+      pvSetOverlay('hide');
+    }).catch(function (err) {
+      if (seq !== PV.seq || !PV.open || PV.tab !== 'pdf' || PV.page !== pg) return;
+      if (err && (err.name === 'RenderingCancelledException' || err.message === 'closed')) return;
+      /* Range 로 연 문서가 뒤에서 깨졌으면 전체 로드로 한 번만 다시 시도 */
+      if (!PV.forceFull && PV.doc) {
+        PV.forceFull = true;
+        pvDestroyDoc();
+        pvRenderCurrent();
+        return;
+      }
+      PV.loading = false;
+      PV.error = (err && err.message) || String(err);
+      pvSetOverlay('error', '원본 PDF를 열지 못했어요.<br><small>' + esc(PV.error) + '</small>');
+    });
+  }
+
+  /* ---------- 📝 원문 글자 탭 ---------- */
+  function pvPdfText(pg) {
+    return pvEnsureDoc().then(function (doc) { return doc.getPage(pg); }).then(function (page) {
+      return page.getTextContent();
+    }).then(function (tc) {
+      var lines = [], lastY = null, cur = null;
+      (tc.items || []).forEach(function (it) {
+        if (!it.str) return;
+        var y = it.transform ? it.transform[5] : 0;
+        var x = it.transform ? it.transform[4] : 0;
+        if (lastY === null || Math.abs(y - lastY) > 3) { cur = { y: y, items: [] }; lines.push(cur); lastY = y; }
+        cur.items.push({ x: x, str: it.str });
+      });
+      lines.sort(function (a, b) { return b.y - a.y; });
+      return lines.map(function (ln) {
+        ln.items.sort(function (a, b) { return a.x - b.x; });
+        return ln.items.map(function (i) { return i.str; }).join('').replace(/\s+/g, ' ').trim();
+      }).filter(function (s) { return s.length > 0; }).join('\n');
+    });
+  }
+  function pvCountMarks(html) {
+    var m = String(html || '').match(/<mark>/g);
+    return m ? m.length : 0;
+  }
+  function pvTextView(seq, pg) {
+    if (PV.textPg === pg && PV.textSource && !PV.textError) {
+      PV.textLoading = false;
+      pvRenderTextPane();
+      return;
+    }
+    PV.textLoading = true; PV.textError = ''; PV.text = ''; PV.textMetaRow = null; PV.textPg = 0; PV.textSource = '';
+    pvRenderTextPane();
+    REAL.fetchTermPage(PV.path, pg).then(function (row) {
+      if (seq !== PV.seq || PV.tab !== 'text' || PV.page !== pg) return null;
+      if (row) return { source: row.content ? 'db' : 'empty', content: row.content || '', meta: row };
+      return pvPdfText(pg).then(function (txt) { return { source: txt ? 'pdf' : 'empty', content: txt || '', meta: null }; });
+    }).then(function (got) {
+      if (!got || seq !== PV.seq || PV.tab !== 'text' || PV.page !== pg) return;
+      PV.textLoading = false;
+      PV.textSource = got.source; PV.text = got.content; PV.textPg = pg; PV.textMetaRow = got.meta;
+      pvRenderTextPane();
+    }).catch(function () {
+      /* DB(term_pages) 조회 실패 → 원본 PDF 글자 레이어로 폴백 */
+      pvPdfText(pg).then(function (txt) {
+        if (seq !== PV.seq || PV.tab !== 'text' || PV.page !== pg) return;
+        PV.textLoading = false; PV.textSource = txt ? 'pdf' : 'empty'; PV.text = txt || ''; PV.textPg = pg; PV.textMetaRow = null;
+        pvRenderTextPane();
+      }).catch(function (err2) {
+        if (seq !== PV.seq || PV.tab !== 'text' || PV.page !== pg) return;
+        PV.textLoading = false; PV.textError = (err2 && err2.message) || String(err2); PV.textSource = ''; PV.textPg = 0;
+        pvRenderTextPane();
+      });
+    });
+  }
+  function pvRenderTextPane() {
+    var meta = document.getElementById('pv-text-meta');
+    var box = document.getElementById('pv-text');
+    if (!meta || !box) return;
+    var head = '<span class="pv-tm-pg">p.' + pvFmtNum(PV.page) + '</span><span class="pv-tm-k">원문 글자</span>';
+    if (PV.textLoading) {
+      meta.innerHTML = head + '<span class="pv-tm-load">불러오는 중…</span>';
+      box.innerHTML = '<div class="pv-text-empty">이 쪽 원문을 불러오는 중…</div>';
+      return;
+    }
+    if (PV.textError) {
+      meta.innerHTML = head;
+      box.innerHTML = '<div class="pv-text-empty">원문 글자를 불러오지 못했어요.<br>' + esc(PV.textError) + '</div>';
+      return;
+    }
+    if (PV.textSource === 'pdf') head += '<span class="pv-tm-src">PDF 글자 레이어</span>';
+    else if (PV.textSource === 'db') head += '<span class="pv-tm-src">약관 원문</span>';
+    if (PV.versionTag) head += '<span class="pv-tm-ver">' + esc(PV.versionTag) + '</span>';
+    if (PV.textSource === 'empty' || !PV.text) {
+      meta.innerHTML = head;
+      box.innerHTML = '<div class="pv-text-empty">이 쪽은 글자 레이어가 없어요(표지·간지 등).<br>「📄 원본 PDF」 탭에서 확인해 주세요.</div>';
+      return;
+    }
+    var html = termHighlight(PV.text, PV.query);
+    var n = PV.query ? pvCountMarks(html) : 0;
+    if (n) head += '<span class="pv-tm-hit">‘' + esc(PV.query) + '’ <b>' + n + '</b>건</span>';
+    meta.innerHTML = head;
+    box.innerHTML = html;
+  }
+
+  /* ---------- 탭 · 쪽 이동 · 확대 ---------- */
+  function pvRenderCurrent(silent) {
+    if (!PV.open) return;
+    var seq = ++PV.seq;
+    var pg = PV.page;
+    if (PV.tab === 'pdf') pvPdfView(seq, pg, !!silent);
+    else pvTextView(seq, pg);
+  }
+  function pvSetTab(tab) {
+    if (tab !== 'pdf' && tab !== 'text') return;
+    if (PV.tab === tab) return;
+    PV.tab = tab;
+    pvUpdateTabs();
+    pvRenderCurrent();
+  }
+  function pvGoPage(pg) {
+    pg = Math.floor(Number(pg) || 0);
+    if (pg < 1) pg = 1;
+    if (PV.total && pg > PV.total) pg = PV.total;
+    PV.page = pg;
+    pvUpdateHead();
+    pvUpdateBar();
+    var pane = document.getElementById('pv-pane-pdf');
+    if (pane) { pane.scrollTop = 0; pane.scrollLeft = 0; }
+    var tpan = document.getElementById('pv-pane-text');
+    if (tpan) tpan.scrollTop = 0;
+    pvRenderCurrent();
+  }
+  function pvStepPage(dir) {
+    var pg = PV.page + dir;
+    if (pg < 1) return;
+    if (PV.total && pg > PV.total) return;
+    pvGoPage(pg);
+  }
+  function pvCommitPageInput() {
+    var inp = document.getElementById('pv-page-input');
+    if (!inp) return;
+    var digits = String(inp.value || '').replace(/[^0-9]/g, '');
+    var n = Number(digits);
+    if (!digits || !n) { inp.value = String(PV.page); return; }
+    if (PV.total && n > PV.total) { n = PV.total; }
+    if (n === PV.page) { inp.value = String(PV.page); return; }
+    pvGoPage(n);
+    try { inp.blur(); } catch (e) { /* 무시 */ }
+    inp.value = String(PV.page);
+  }
+  function pvZoom(dir) {
+    if (!dir) return;
+    var z = PV.zoom + (dir > 0 ? PV_ZOOM_STEP : -PV_ZOOM_STEP);
+    z = Math.round(z * 100) / 100;
+    if (z < PV_ZOOM_MIN) z = PV_ZOOM_MIN;
+    if (z > PV_ZOOM_MAX) z = PV_ZOOM_MAX;
+    if (z === PV.zoom) return;
+    PV.zoom = z;
+    pvUpdateBar();
+    if (PV.tab !== 'pdf') { PV.tab = 'pdf'; pvUpdateTabs(); }
+    pvRenderCurrent(true);
+  }
+
+  /* ---------- 원본 PDF 저장 (300초 서명 URL · attachment 다운로드) ---------- */
+  function pvSavePdf() {
+    if (!PV.path) return;
+    if (state.mode !== 'real') { toast('로그인 후 약관을 저장할 수 있어요'); return; }
+    var dlName = termDownloadName(PV.path);
+    toast('원본 PDF 서명 링크 발급 중…');
+    REAL.signTerm(PV.path, dlName, PV_SIGN_TTL).then(function (url) {
+      triggerDownload(url, dlName);
+      toast('원본 PDF 저장을 시작했어요');
+    }).catch(function (err) {
+      toast('원본 PDF를 저장하지 못했어요: ' + ((err && err.message) || err));
+    });
+  }
+
+  /* ---------- 열기 · 닫기 ---------- */
+  function openPdfViewer(path, pageNo, query) {
+    if (!path) return;
+    if (state.mode !== 'real') { toast('로그인 후 약관을 열 수 있어요'); return; }
+    var pg = Math.max(1, Math.floor(Number(pageNo) || 0) || 1);
+    pvDestroyDoc();
+    PV.forceFull = false;
+    PV.open = true;
+    PV.path = String(path);
+    PV.page = pg;
+    PV.total = 0; PV.versionTag = '';
+    PV.title = ''; PV.product = '';
+    PV.query = termNormalizeQuery(query == null ? '' : query);
+    PV.tab = 'pdf';
+    PV.zoom = 1;
+    PV.seq += 1;
+    PV.loading = true; PV.error = '';
+    PV.text = ''; PV.textPg = 0; PV.textSource = ''; PV.textError = ''; PV.textLoading = false; PV.textMetaRow = null;
+    PV.signUrl = ''; PV.signExp = 0; PV.signPend = null;
+    PV.shownPage = 0; PV.shownZoom = 0;
+
+    var el = document.getElementById('pdf-viewer');
+    if (!el) return;
+    el.innerHTML = pvShellHtml();
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('sheet-open');
+    scheduleHistorySync();
+    pvUpdateTabs();
+    pvUpdateHead();
+    pvUpdateBar();
+    pvEnsureMeta();
+    pvRenderCurrent();
+  }
+  function pvHideDom() {
+    var el = document.getElementById('pdf-viewer');
+    if (el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); el.innerHTML = ''; }
+  }
+  function pvClose() {
+    if (!PV.open) return;
+    PV.open = false;
+    PV.seq += 1;
+    pvDestroyDoc();
+    pvHideDom();
+    if (!document.querySelector('.sheet.open') && !document.getElementById('modal-backdrop').classList.contains('open')) {
+      document.body.classList.remove('sheet-open');
+    }
+    scheduleHistorySync();
+  }
+  /* 오버레이 정리(popstate·로그아웃)용 — history 를 건드리지 않고 뷰어만 닫는다 */
+  function pvForceClose() {
+    if (!PV.open) return;
+    PV.open = false;
+    PV.seq += 1;
+    pvDestroyDoc();
+    pvHideDom();
+    document.body.classList.remove('sheet-open');
+  }
+
+  window.addEventListener('resize', function () {
+    if (!PV.open || PV.tab !== 'pdf') return;
+    clearTimeout(pvResizeTimer);
+    pvResizeTimer = setTimeout(function () {
+      if (PV.open && PV.tab === 'pdf') pvRenderCurrent(true);
+    }, 220);
+  });
 
   /* 홈 🔍 통합 검색 '자료실에서 전체 보기 →' — 자료실 탭 최상단 카드에서 이어서 검색 */
   function openTermFromInteg(q) {
@@ -2236,7 +2786,7 @@
         '<button type="button" class="mini-link" data-action="term-open-from-integ" data-q="' + esc(qq) + '">자료실에서 전체 보기 →</button></div>';
       h += s.rows.slice(0, 5).map(function (r) {
         var pg = Number(r.page_no) || 0;
-        return '<button type="button" class="integ-row term-irow" data-action="term-pdf" data-path="' + esc(r.storage_path) + '" data-page="' + pg + '">' +
+        return '<button type="button" class="integ-row term-irow" data-action="term-pdf" data-path="' + esc(r.storage_path) + '" data-page="' + pg + '" data-q="' + esc(qq) + '">' +
           '<span class="ir-ic">📄</span>' +
           '<span class="ir-main"><b>' + esc(termProductLabel({ product_name: r.product_name, plan_name: r.plan_name })) + ' · p.' + pg + ' · ' + (Number(r.hit_count) || 0) + '건</b>' +
           '<span class="term-isn">' + termHighlight(r.snippet, qq) + '</span></span></button>';
@@ -5000,6 +5550,7 @@
        안드로이드 뒤로가기는 앱을 끄지 않고 모달 닫기 → 이전 탭 → 홈으로 돌아간다.
      ===================================================================== */
   function currentOverlayId() {
+    if (PV && PV.open) return 'pdf';
     if (document.getElementById('modal-backdrop').classList.contains('open')) return 'modal';
     if (document.getElementById('agency-sheet').classList.contains('open')) return 'agency-sheet';
     if (document.getElementById('role-sheet').classList.contains('open')) return 'role-sheet';
@@ -5023,6 +5574,7 @@
     ['role-sheet', 'agency-sheet'].forEach(function (id) { document.getElementById(id).classList.remove('open'); });
     document.getElementById('backdrop').classList.remove('open');
     document.getElementById('modal-backdrop').classList.remove('open');
+    if (PV && PV.open) pvForceClose();
     document.body.classList.remove('sheet-open');
   }
   var histSyncTimer = null;
@@ -5273,8 +5825,16 @@
       case 'term-pdf':
         var termSheetEl = document.getElementById('agency-sheet');
         if (termSheetEl && termSheetEl.classList.contains('open')) closeSheets();
-        openTermPage(el.getAttribute('data-path'), el.getAttribute('data-page'));
+        openPdfViewer(el.getAttribute('data-path'), el.getAttribute('data-page'), el.getAttribute('data-q') || '');
         break;
+      /* ----- 📄 약관 PDF 인앱 뷰어 (v30) ----- */
+      case 'pv-close': pvClose(); break;
+      case 'pv-tab': pvSetTab(el.getAttribute('data-tab')); break;
+      case 'pv-prev': pvStepPage(-1); break;
+      case 'pv-next': pvStepPage(1); break;
+      case 'pv-zoom': pvZoom(Number(el.getAttribute('data-dir')) || 0); break;
+      case 'pv-save': pvSavePdf(); break;
+      case 'pv-retry': pvRenderCurrent(); break;
       case 'term-open-from-integ': openTermFromInteg(el.getAttribute('data-q') || state.integQuery); break;
       case 'jump-schedule': closeSheets(); state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); scheduleHistorySync(); break;
       case 'open-visit-sheet': openRequestSheet(); break;
@@ -5404,6 +5964,8 @@
     } else if (t && t.id === 'term-old') {
       state.term.includeOld = !!t.checked;
       if (termNormalizeQuery(state.term.query)) runTermSearch();
+    } else if (t && t.id === 'pv-page-input') {
+      pvCommitPageInput();
     }
   });
 
@@ -5442,6 +6004,11 @@
       runCodeSearch();
       return;
     }
+    if (e.key === 'Enter' && e.target && e.target.id === 'pv-page-input') {
+      e.preventDefault();
+      pvCommitPageInput();
+      return;
+    }
     if (e.key === 'Enter' && e.target && e.target.id === 'term-q') {
       e.preventDefault();
       state.term.query = e.target.value;
@@ -5449,6 +6016,7 @@
       return;
     }
     if (e.key !== 'Escape') return;
+    if (PV && PV.open) { pvClose(); return; }
     if (document.getElementById('modal-backdrop').classList.contains('open')) closeModal();
     else closeSheets();
   });

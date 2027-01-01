@@ -994,7 +994,8 @@ window.GA_SUPABASE = {
       return r.data.signedUrl;
     });
   }
-  function signTerm(path, download) { return signStorage('nh-terms', path, 60, download); }
+  /* seconds 생략 시 60초(기존) · v30 인앱 PDF 뷰어는 300초 서명 링크를 쓴다 */
+  function signTerm(path, download, seconds) { return signStorage('nh-terms', path, seconds || 60, download); }
   function signAward(path, download) { return signStorage('nh-awards', path, 120, download); }
   function deleteVisit(id) {
     return sb().from('visit_logs').delete().eq('id', id).then(function (r) { return unwrap(r, 'visit_logs.delete'); });
@@ -1097,6 +1098,25 @@ window.GA_SUPABASE = {
   }
   function listTermProducts() {
     return sb().rpc('list_term_products').then(function (r) { return unwrap(r, 'list_term_products') || []; });
+  }
+  /* v30 인앱 PDF 뷰어 '📝 원문 글자' 탭 — public.term_pages 에서 그 쪽 원문(content) 1행을 읽는다.
+       · 로그인 직원 4역할만 SELECT 가능(RLS) · 없으면 null · 실패는 throw(호출부에서 PDF 글자 레이어로 폴백). */
+  function fetchTermPage(path, pageNo) {
+    var pg = Math.max(1, Number(pageNo) || 1);
+    function once() {
+      return sb().from('term_pages')
+        .select('page_no, content, char_count, product_name, plan_name, doc_title, version_tag, is_current, storage_path')
+        .eq('storage_path', String(path)).eq('page_no', pg)
+        .order('is_current', { ascending: false }).limit(1)
+        .then(function (r) {
+          var rows = unwrap(r, 'term_pages') || [];
+          return rows[0] || null;
+        });
+    }
+    /* PostgREST 가 간헐적으로 401(permission denied)을 줄 때가 있어 한 번만 다시 시도한다 */
+    return once().catch(function () {
+      return new Promise(function (res) { setTimeout(res, 350); }).then(once);
+    });
   }
 
   // 지사·담당 매니저 맵핑 요약 — 로그인(4역할)만 RLS 로 조회 가능. 비로그인은 401.
@@ -1258,6 +1278,7 @@ window.GA_SUPABASE = {
     searchKcd: searchKcd,
     searchTermPages: searchTermPages,
     listTermProducts: listTermProducts,
+    fetchTermPage: fetchTermPage,
     KCD_SYNONYMS: KCD_SYNONYMS,
     fetchMappingSummary: fetchMappingSummary,
     fetchBranchMappings: fetchBranchMappings
