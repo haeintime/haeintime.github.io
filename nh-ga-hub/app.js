@@ -58,6 +58,17 @@
     return 'all';
   }
 
+  /* 일정 탭 기본 지점 필터 (v23 #26696) — 로그인한 사람의 소속 지점 '전체'로 시작, 지점장은 전체.
+     이름 칩은 탭 한 번에 자기 이름으로 좁힐 수 있다. */
+  function defaultSchedRegionFor(p) {
+    p = p || {};
+    if (p.role === 'branch_manager') return 'all';
+    var rc = String(p.region_id || p.region_code || '').trim();
+    if (rc === 'sejong') return 'chungbuk';
+    if (rc === 'chungnam' || rc === 'daejeon' || rc === 'chungbuk') return rc;
+    return 'all';
+  }
+
   /* ---------- 프로필 표시명: '{이름} {직급}' (직급 중복·'계정' 접미 제거) ---------- */
   function personName(p) {
     p = p || {};
@@ -2542,7 +2553,7 @@
       state.tab = 'home';
       state.resQuery = ''; state.resCat = 'all'; state.resMonth = null; state.naFilter = 'all';
       state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
-      state.schedRegion = 'all'; state.schedAssignee = 'all'; state.schedType = 'all';
+      state.schedRegion = defaultSchedRegionFor(profile); state.schedAssignee = 'all'; state.schedType = 'all';
       state.reqFilter = 'all'; state.reqForm = null;
       state.codeQuery = ''; state.codeResult = null;
       resetCalcState();
@@ -3701,6 +3712,8 @@
     if (!state.isAdmin || !state.raw || !state.profile) return;
     if (scope !== 'all' && scope !== 'chungnam' && scope !== 'daejeon' && scope !== 'chungbuk') scope = 'all';
     state.adminScope = scope;
+    state.schedRegion = scope;          /* 개발자 · 구역을 바꾸면 일정 지점 필터도 같은 구역으로 바뀐다 */
+    state.schedAssignee = 'all';
     state.branchQuery = '';
     var model = REAL.buildScopedModel(state.raw, state.profile, scope);
     state.summary = model.summary;
