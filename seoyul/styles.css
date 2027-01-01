@@ -2416,7 +2416,8 @@ body.family-open { overflow: hidden; }
 .lb-certs .mini-cert-summary { font-size: 13px; }
 
 /* 홈 · 3탭 마퀴 (포트폴리오 · 학교생활 사진) */
-.pm-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 12px; }
+.pm-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.pm-tabs::-webkit-scrollbar { display: none; }
 .pm-tab {
   appearance: none; flex: 0 0 auto; white-space: nowrap;
   border: 1px solid #CFE5F5; background: #FFFFFF; color: #254361;
@@ -2557,10 +2558,10 @@ body.family-open { overflow: hidden; }
 .cal-go { flex: 0 0 auto; color: #2F6E9F; font-size: 11.5px; }
 .cal-hint { margin: 10px 0 0; text-align: center; font-size: 12px; color: #5B7189; line-height: 1.5; }
 
-/* 학교생활 페이지 — 학기 6칸 + 11개 항목 아코디언 */
+/* 학교생활 페이지 — 학기 7칸(전체 + 1-1~3-2) + 11개 항목 아코디언 */
 .lb-schoolpage, .lb-library, .lb-movies, .lb-diarypage { padding-top: clamp(20px, 2.8vw, 34px); }
 .sem-bar { margin: 0 0 12px; }
-.sem-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.sem-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .sem-chip {
   appearance: none; border: 1px solid #CFE5F5; background: #FFFFFF; color: #254361;
   border-radius: 999px; padding: 8px 0; font-family: var(--sans); font-size: .84rem;
@@ -2605,6 +2606,9 @@ body.family-open { overflow: hidden; }
 .sc-entry { border: 1px solid #CFE5F5; background: #F9FCFF; padding: 10px 12px; }
 .sc-entry-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sc-entry-tag { font-size: 11.5px; color: #2F6E9F; background: #E6F3FC; border: 1px solid #CFE5F5; border-radius: 999px; padding: 1px 9px; line-height: 1.6; }
+.sc-entry-sem { flex: 0 0 auto; color: #1D4B73; background: #D6ECFA; border-color: #A9D2EE; font-weight: 600; white-space: nowrap; }
+.sc-sem-sub { margin: 12px 0 8px; padding-top: 10px; border-top: 1px dashed #CFE5F5; font-family: var(--serif-ko); font-weight: 600; font-size: .95rem; color: #1D4B73; line-height: 1.4; }
+.sc-sem-sub:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .sc-entry-date { margin-left: auto; font-family: var(--serif-en); font-style: italic; font-size: .9rem; color: #5B7189; white-space: nowrap; }
 .sc-entry-title { margin: 2px 0 0; font-family: var(--serif-ko); font-weight: 600; font-size: 1rem; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
 .sc-entry-photo { margin: 8px 0 0; overflow: hidden; border: 1px solid #CFE5F5; background: #EFF6FC; }

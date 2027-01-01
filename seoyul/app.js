@@ -736,10 +736,12 @@
   }
 
   /* =========================================================
-     4. #sec-portfolio — Chapter 02 · 포트폴리오 (3탭 자동 흐름 마퀴)
-        탭: 작품 · 한식실습 · 제과실습  (분류는 meta.track)
+     4. #sec-portfolio — Chapter 02 · 포트폴리오 (4탭 자동 흐름 마퀴)
+        탭: 전체 · 작품 · 한식실습 · 제과실습  (분류는 meta.track)
      ========================================================= */
   var PM_TRACKS = ['작품', '한식실습', '제과실습'];
+  /* 탭 맨 앞 = 전체 (세 분류의 실제 사진 + 예시 이미지를 중복 없이 합쳐 보여 줌) */
+  var PM_TABS = ['전체'].concat(PM_TRACKS);
 
   /* 🐰 서율이 토끼 캐릭터 예시 컷 — 실제 사진이 없는 분류에만 보여 줍니다 */
   function bunnyExampleList(keys) {
@@ -784,6 +786,19 @@
 
   function portfolioSlides(track) {
     track = track || '작품';
+    if (track === '전체') {
+      /* 전체: 작품 · 한식실습 · 제과실습을 순서대로 합치고 같은 사진은 한 번만 */
+      var all = [], seen = {};
+      PM_TRACKS.forEach(function (t) {
+        portfolioSlides(t).forEach(function (s) {
+          var key = (s.image || '') + '|' + (s.title || '');
+          if (seen[key]) return;
+          seen[key] = 1;
+          all.push(s);
+        });
+      });
+      return all;
+    }
     var fam = worksByTrack(track);
     var slides = [];
     fam.forEach(function (e) {
@@ -816,7 +831,8 @@
           alt: (it.title || '토끼') + ' 예시 이미지',
           badge: track,
           title: it.title || '토끼 예시',
-          sample: true
+          sample: true,
+          bunny: true
         });
       });
     }
@@ -838,7 +854,7 @@
     var slides = portfolioSlides(track);
     var one = slides.map(function (s) { return pmItemHtml(s, false); }).join('');
     var two = slides.map(function (s) { return pmItemHtml(s, true); }).join('');
-    return { html: one + two, count: slides.length };
+    return { html: one + two, count: slides.length, bunny: slides.filter(function (s) { return s.bunny; }).length };
   }
 
   function pmMarqueeInnerHtml(track) {
@@ -855,11 +871,11 @@
       '<button type="button" class="pm-arrow pm-next" data-pm="next" aria-label="다음 사진">' + WC_ARROW_R + '</button>' +
     '</div>' +
     '<p class="pm-hint">사진 위에 마우스를 두거나 손으로 잡으면 멈춰요 · 좌우 화살표로도 넘길 수 있어요</p>' +
-    ((track !== '작품' && !worksByTrack(track).length) ? '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘' + esc(track) + '’에 사진을 1장 올리면 실제 사진만 보여요</p>' : '');
+    (t.bunny ? '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘' + (track === '전체' ? '한식실습 · 제과실습' : esc(track)) + '’에 사진을 1장 올리면 그 분류는 실제 사진만 보여요</p>' : '');
   }
 
   function pmTabsHtml() {
-    return '<div class="pm-tabs" role="tablist" aria-label="포트폴리오 분류">' + PM_TRACKS.map(function (t) {
+    return '<div class="pm-tabs" role="tablist" aria-label="포트폴리오 분류">' + PM_TABS.map(function (t) {
       var on = viewState.pmTrack === t;
       return '<button type="button" class="pm-tab' + (on ? ' is-active' : '') + '" role="tab" data-pm-tab="' + t + '" aria-selected="' + on + '">' + t + '</button>';
     }).join('') + '</div>';
@@ -880,8 +896,10 @@
     '</section>';
   }
 
-  /* ── 학교생활 사진 갤러리 (3탭: 학교생활 · 동아리 · 봉사활동 · 자동 흐름 · 클릭하면 #school) ── */
+  /* ── 학교생활 사진 갤러리 (4탭: 전체 · 학교생활 · 동아리 · 봉사활동 · 자동 흐름 · 클릭하면 #school) ── */
   var SG_TRACKS = ['학교생활', '동아리', '봉사활동'];
+  /* 탭 맨 앞 = 전체 (세 분류의 실제 사진 + 예시 이미지를 중복 없이 합쳐 보여 줌) */
+  var SG_TABS = ['전체'].concat(SG_TRACKS);
 
   function schoolSubTrack(sub) {
     if (sub === 'club') return '동아리';
@@ -893,8 +911,9 @@
     track = track || '학교생활';
     var rows = (FAMILY.entries || []).filter(function (e) {
       if (!e.image_url) return false;
-      if (e.section === 'journal') return track === '학교생활';
+      if (e.section === 'journal') return track === '전체' || track === '학교생활';
       if (e.section !== 'school') return false;
+      if (track === '전체') return true;
       var sub = (e.meta && e.meta.sub) || 'goal';
       return schoolSubTrack(sub) === track;
     });
@@ -907,7 +926,7 @@
       return {
         image: e.image_url,
         alt: (e.title || '학교생활') + ' 사진',
-        badge: e.section === 'journal' ? '월별 실습' : schoolSubMeta(sub).label,
+        badge: e.section === 'journal' ? '월별 실습' : (track === '전체' ? schoolSubTrack(sub) : schoolSubMeta(sub).label),
         title: e.title || '학교생활',
         sem: m.semester || '1-1',
         sub: sub
@@ -934,23 +953,51 @@
     '</figure>';
   }
 
-  function sgInnerHtml(track) {
-    track = track || viewState.sgTrack || '학교생활';
-    var slides = schoolPhotoSlides(track);
-    var samples = slides.length ? [] : bunnyExampleList(bunnyExampleKeys('school', track)).map(function (it) {
-      return { image: it.image, imageFallback: it.imageFallback, title: it.title, badge: track };
+  /* 탭별 사진 목록 — 분류마다 실제 사진이 1장이라도 있으면 그 분류는 실제 사진만,
+     없으면 토끼 예시로 채우고, 전체 탭은 세 분류를 합쳐 같은 사진을 한 번만 보여 줍니다 */
+  function sgSlidesFor(track) {
+    track = track || '전체';
+    var tracks = (track === '전체') ? SG_TRACKS : [track];
+    var out = [], seen = {};
+    tracks.forEach(function (tk) {
+      var real = schoolPhotoSlides(tk);
+      if (real.length) {
+        real.forEach(function (s) {
+          var key = 'r|' + (s.image || '');
+          if (seen[key]) return;
+          seen[key] = 1;
+          /* 전체 탭에서는 배지를 탭 분류(학교생활 · 동아리 · 봉사활동)로 통일 */
+          var item = (track === '전체') ? { image: s.image, alt: s.alt, badge: tk, title: s.title, sem: s.sem, sub: s.sub } : s;
+          out.push({ kind: 'real', s: item });
+        });
+      } else {
+        bunnyExampleList(bunnyExampleKeys('school', tk)).forEach(function (it) {
+          var key = 's|' + (it.image || '');
+          if (seen[key]) return;
+          seen[key] = 1;
+          out.push({ kind: 'sample', s: { image: it.image, imageFallback: it.imageFallback, title: it.title, badge: tk } });
+        });
+      }
     });
-    if (!slides.length && !samples.length) {
+    return out;
+  }
+
+  function sgInnerHtml(track) {
+    track = track || viewState.sgTrack || '전체';
+    var items = sgSlidesFor(track);
+    if (!items.length) {
       return '<a class="hlib-empty" href="#school" data-goto-page="school">' + esc(track) + ' 사진이 올라오면 여기 자동으로 흘러요 · 학교생활 보기 →</a>';
     }
-    var one = slides.length
-      ? slides.map(function (s) { return sgItemHtml(s, false); }).join('')
-      : samples.map(function (s) { return sgSampleItemHtml(s, false); }).join('');
-    var two = slides.length
-      ? slides.map(function (s) { return sgItemHtml(s, true); }).join('')
-      : samples.map(function (s) { return sgSampleItemHtml(s, true); }).join('');
-    var count = slides.length ? slides.length : samples.length;
+    var one = items.map(function (it) { return it.kind === 'real' ? sgItemHtml(it.s, false) : sgSampleItemHtml(it.s, false); }).join('');
+    var two = items.map(function (it) { return it.kind === 'real' ? sgItemHtml(it.s, true) : sgSampleItemHtml(it.s, true); }).join('');
+    var count = items.length;
     var dur = Math.max(16, count * 5.2);
+    var hasSample = items.some(function (it) { return it.kind === 'sample'; });
+    var hint = hasSample
+      ? (track === '전체'
+          ? '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘학교생활 · 동아리 · 봉사활동’ 중 사진을 1장 올리면 그 분류는 실제 사진만 보여요</p>'
+          : '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘' + esc(track) + '’에 사진을 1장 올리면 실제 사진만 보여요</p>')
+      : '';
     return '<div class="pm-wrap" id="schoolGalleryMarquee" data-sg-track="' + esc(track) + '">' +
       '<button type="button" class="pm-arrow pm-prev" data-pm="prev" aria-label="이전 사진">' + WC_ARROW_L + '</button>' +
       '<div class="pm-viewport" tabindex="0" aria-label="학교생활 사진 흐름">' +
@@ -958,11 +1005,11 @@
       '</div>' +
       '<button type="button" class="pm-arrow pm-next" data-pm="next" aria-label="다음 사진">' + WC_ARROW_R + '</button>' +
     '</div>' +
-    (slides.length ? '' : '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘학교생활’에 사진을 1장 올리면 실제 사진만 보여요</p>');
+    hint;
   }
 
   function sgTabsHtml() {
-    return '<div class="pm-tabs sg-tabs" role="tablist" aria-label="학교생활 사진 분류">' + SG_TRACKS.map(function (t) {
+    return '<div class="pm-tabs sg-tabs" role="tablist" aria-label="학교생활 사진 분류">' + SG_TABS.map(function (t) {
       var on = viewState.sgTrack === t;
       return '<button type="button" class="pm-tab' + (on ? ' is-active' : '') + '" role="tab" data-sg-tab="' + t + '" aria-selected="' + on + '">' + t + '</button>';
     }).join('') + '</div>';
@@ -2162,9 +2209,16 @@
      v2 페이지 — 학교생활 (#school) · 내 서재 (#library) · 영화 (#movies) · 일기 (#diary)
      ========================================================= */
   var SCHOOL = D.pages.school;
+  /* 학기 칩 맨 앞 = 전체 (1-1 ~ 3-2 모든 학기의 기록을 모아서 보여 줌) */
+  var SCHOOL_SEM_ALL = '전체';
+
+  function schoolSemKeys() {
+    return SCHOOL.semesters.map(function (s) { return s.key; });
+  }
 
   function semChipsHtml() {
-    return '<div class="sem-chips" role="group" aria-label="학기 선택">' + SCHOOL.semesters.map(function (s) {
+    var chips = [{ key: SCHOOL_SEM_ALL, label: SCHOOL_SEM_ALL }].concat(SCHOOL.semesters);
+    return '<div class="sem-chips" role="group" aria-label="학기 선택">' + chips.map(function (s) {
       var on = s.key === viewState.schoolSem;
       return '<button type="button" class="sem-chip' + (on ? ' is-active' : '') + '" data-sem-chip="' + s.key + '" aria-pressed="' + on + '">' + s.label + '</button>';
     }).join('') + '</div>';
@@ -2174,31 +2228,48 @@
     return SCHOOL.semesters.filter(function (s) { return s.key === key; })[0] || SCHOOL.semesters[0];
   }
 
+  function allSemMonths() {
+    var out = [];
+    SCHOOL.semesters.forEach(function (sd) {
+      (sd.months || []).forEach(function (m) { if (out.indexOf(m) === -1) out.push(m); });
+    });
+    return out;
+  }
+
   function schoolSubMeta(key) {
     return SCHOOL.sections.filter(function (s) { return s.key === key; })[0] || SCHOOL.sections[0];
   }
 
-  /* 학기(sem) + 세부항목(sub)에 해당하는 기록 — 레거시 journal 은 월별 실습 기록으로 이어 준다 */
+  /* 학기(sem) + 세부항목(sub)에 해당하는 기록 — 레거시 journal 은 월별 실습 기록으로 이어 준다
+     sem 이 '전체' 이면 모든 학기의 기록을 학기 순서대로 모은다 */
   function schoolEntriesFor(sem, sub) {
+    var all = (sem === SCHOOL_SEM_ALL);
     var out = [];
     (FAMILY.entries || []).forEach(function (e) {
       var meta = e.meta || {};
       if (e.section === 'school') {
-        if ((meta.semester || '1-1') === sem && (meta.sub || 'goal') === sub) out.push(e);
+        if ((all || (meta.semester || '1-1') === sem) && (meta.sub || 'goal') === sub) out.push(e);
       } else if (e.section === 'journal' && sub === 'practice') {
-        if ((meta.semester || '1-1') === sem) out.push(e);
+        if (all || (meta.semester || '1-1') === sem) out.push(e);
       }
     });
     out.sort(function (a, b) {
+      if (all) {
+        var sa = schoolSemKeys().indexOf((a.meta || {}).semester || '1-1');
+        var sb = schoolSemKeys().indexOf((b.meta || {}).semester || '1-1');
+        if (sa !== sb) return sa - sb;
+      }
       return String(a.entry_date || '9999').localeCompare(String(b.entry_date || '9999')) ||
         String(a.created_at || '').localeCompare(String(b.created_at || ''));
     });
     return out;
   }
 
-  function schoolEntryCard(e) {
+  function schoolEntryCard(e, showSem) {
+    var semLabel = showSem ? ((e.meta && e.meta.semester) || '1-1') : '';
     return '<article class="sc-entry" data-id="' + esc(e.id || '') + '">' +
       '<div class="sc-entry-top">' +
+        (semLabel ? '<span class="sc-entry-tag sc-entry-sem">' + esc(semLabel) + '</span>' : '') +
         (e.subtitle ? '<span class="sc-entry-tag">' + esc(e.subtitle) + '</span>' : '') +
         (e.entry_date ? '<span class="sc-entry-date">' + esc(e.entry_date) + '</span>' : '') +
       '</div>' +
@@ -2235,18 +2306,36 @@
     return html;
   }
 
+  /* 전체 학기 월별 실습 — 학기 제목 아래에 그 학기의 달을 붙여 줍니다 */
+  function practiceAllHtml(entries) {
+    var html = '';
+    SCHOOL.semesters.forEach(function (sd) {
+      var list = entries.filter(function (e) { return (((e.meta || {}).semester) || '1-1') === sd.key; });
+      if (!list.length) return;
+      html += '<p class="sc-sem-sub">' + esc(sd.name) + '</p>' + practiceHtml(sd.key, list);
+    });
+    return html;
+  }
+
   function schoolBodyHtml() {
     var sem = viewState.schoolSem;
+    var isAll = (sem === SCHOOL_SEM_ALL);
     var semDef = schoolSemMeta(sem);
-    var html = '<p class="sc-sem-note">' + semDef.name + ' · ' + semDef.months[0] + ' ~ ' + semDef.months[semDef.months.length - 1] + '</p>' +
+    var firstSem = SCHOOL.semesters[0], lastSem = SCHOOL.semesters[SCHOOL.semesters.length - 1];
+    var note = isAll
+      ? '전체 학기 · ' + firstSem.name + ' ~ ' + lastSem.name
+      : semDef.name + ' · ' + semDef.months[0] + ' ~ ' + semDef.months[semDef.months.length - 1];
+    var html = '<p class="sc-sem-note">' + note + '</p>' +
       SCHOOL.sections.map(function (s, i) {
         var list = schoolEntriesFor(sem, s.key);
         var open = viewState.schoolOpen.indexOf(s.key) !== -1;
         var body;
         if (list.length) {
-          body = s.monthly ? practiceHtml(sem, list) : list.map(schoolEntryCard).join('');
+          body = s.monthly
+            ? (isAll ? practiceAllHtml(list) : practiceHtml(sem, list))
+            : list.map(function (e) { return schoolEntryCard(e, isAll); }).join('');
         } else if (s.monthly) {
-          body = '<p class="sc-guide">' + esc(s.guide) + '</p><p class="sc-months">' + semDef.months.join(' · ') + '</p>';
+          body = '<p class="sc-guide">' + esc(s.guide) + '</p><p class="sc-months">' + (isAll ? allSemMonths() : semDef.months).join(' · ') + '</p>';
         } else {
           body = '<p class="sc-guide">' + esc(s.guide) + '</p>';
         }
@@ -2923,7 +3012,11 @@
     if (familyEl('familyTrack')) familyEl('familyTrack').value = '작품';
     if (familyEl('familyTeacherWho')) familyEl('familyTeacherWho').value = '';
     if (familyEl('familyTeacher')) familyEl('familyTeacher').value = '';
-    if (familyEl('familySemester')) familyEl('familySemester').value = viewState.schoolSem || '1-1';
+    if (familyEl('familySemester')) {
+      var semPick = viewState.schoolSem;
+      if (!SCHOOL.semesters.some(function (s) { return s.key === semPick; })) semPick = '1-1';
+      familyEl('familySemester').value = semPick;
+    }
     if (familyEl('familySub')) familyEl('familySub').value = 'goal';
     if (familyEl('familyKind')) familyEl('familyKind').value = '대회';
     if (familyEl('familyPhotoInput')) familyEl('familyPhotoInput').value = '';
@@ -3946,7 +4039,7 @@
   };
   var SCROLL_TARGETS = { 'sec-about': 'home', 'sec-certs': 'home', 'sec-portfolio': 'home', 'sec-schoolphoto': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home' };
 
-  var viewState = { page: 'home', schoolSem: '1-1', schoolOpen: [], calY: null, calM: null, calSel: null, calView: 'month', calWeek: null, calDay: null, pmTrack: '작품', sgTrack: '학교생활', awardTab: '전체' };
+  var viewState = { page: 'home', schoolSem: '전체', schoolOpen: [], calY: null, calM: null, calSel: null, calView: 'month', calWeek: null, calDay: null, pmTrack: '전체', sgTrack: '전체', awardTab: '전체' };
 
   function navItems() { return (D.onepageNav && D.onepageNav.length) ? D.onepageNav : []; }
 
@@ -4157,14 +4250,14 @@
       var pmTab = t.closest('[data-pm-tab]');
       if (pmTab) {
         var tr = pmTab.getAttribute('data-pm-tab');
-        if (PM_TRACKS.indexOf(tr) !== -1) { viewState.pmTrack = tr; renderPortfolioMarquee(); }
+        if (PM_TABS.indexOf(tr) !== -1) { viewState.pmTrack = tr; renderPortfolioMarquee(); }
         return;
       }
 
       var sgTab = t.closest('[data-sg-tab]');
       if (sgTab) {
         var st = sgTab.getAttribute('data-sg-tab');
-        if (SG_TRACKS.indexOf(st) !== -1) { viewState.sgTrack = st; renderSchoolGallery(); }
+        if (SG_TABS.indexOf(st) !== -1) { viewState.sgTrack = st; renderSchoolGallery(); }
         return;
       }
 
