@@ -24,6 +24,15 @@ window.SEOYUL = {
     instagramHandle: "@seoyul_1118"
   },
 
+  /* 가족 생일 (양력 · 매년 반복)
+     ⚠ 공개 사이트입니다. 출생연도·나이는 절대 적지 말고 월·일만 둡니다. */
+  FAMILY_BIRTHDAYS: [
+    { md: "04-20", label: "아빠 생일" },
+    { md: "09-10", label: "엄마 생일" },
+    { md: "09-14", label: "시우 생일" },
+    { md: "11-18", label: "서율 생일" }
+  ],
+
   /* 상단 메뉴 순서 = 페이지 순서 */
   nav: [
     { id: "home", label: "홈", en: "Home" },
@@ -38,13 +47,16 @@ window.SEOYUL = {
     { id: "growth", label: "성장 기록", en: "Growth" }
   ],
 
-  /* 상단 메뉴 — 5개 페이지 (홈 · 학교생활 · 내 서재 · 영화 · 일기) */
+  /* 상단 메뉴 — 7개 페이지 (홈 · 학교생활 · 내 서재 · 영화 · 일기 · 베이커리 탐방 · 대학)
+     모바일 390px 1줄용 짧은 라벨 + aria-label 에 풀네임 */
   onepageNav: [
-    { id: "home", label: "홈" },
-    { id: "school", label: "학교생활" },
-    { id: "library", label: "내 서재" },
-    { id: "movies", label: "영화" },
-    { id: "diary", label: "일기" }
+    { id: "home", label: "홈", ariaLabel: "홈" },
+    { id: "school", label: "학교", ariaLabel: "학교생활" },
+    { id: "library", label: "서재", ariaLabel: "내 서재" },
+    { id: "movies", label: "영화", ariaLabel: "영화" },
+    { id: "diary", label: "일기", ariaLabel: "일기" },
+    { id: "tours", label: "탐방", ariaLabel: "베이커리 탐방" },
+    { id: "schools", label: "대학", ariaLabel: "대학·유학 탐색" }
   ],
 
   /* 페이지 머리말 · 학교생활 학기/11개 항목 틀 (기록이 없을 때는 빈 틀만) */
@@ -555,6 +567,35 @@ window.SEOYUL = {
     }
   },
 
+  /* ───────────── 🐰 서율이 토끼 캐릭터 예시 일러스트 ─────────────
+     2011년생 토끼띠 서율이를 닮은 파우더 하늘색 앞치마 아기 토끼 파티시에.
+     실제 사진이 그 분류에 1장이라도 올라오면 그 자리에서는 실제 사진만 보입니다. */
+  bunnyExamples: {
+    images: {
+      "korean": { title: "미니 도마 앞에서 한식 실습", image: "assets/bunny-korean.webp", imageFallback: "assets/bunny-korean.png" },
+      "korean-2": { title: "김밥 말며 한식 배우기", image: "assets/bunny-korean-2.webp", imageFallback: "assets/bunny-korean-2.png" },
+      "baking": { title: "딸기 케이크 장식하기", image: "assets/bunny-baking.webp", imageFallback: "assets/bunny-baking.png" },
+      "baking-2": { title: "반죽 휘젓고 구움과자 굽기", image: "assets/bunny-baking-2.webp", imageFallback: "assets/bunny-baking-2.png" },
+      "school": { title: "친구 토끼들과 도시락 나누기", image: "assets/bunny-school.webp", imageFallback: "assets/bunny-school.png" },
+      "reading": { title: "창가에서 책 읽는 토끼", image: "assets/bunny-reading.webp", imageFallback: "assets/bunny-reading.png" },
+      "reading-2": { title: "책 읽고 노트에 적기", image: "assets/bunny-reading-2.webp", imageFallback: "assets/bunny-reading-2.png" },
+      "reading-3": { title: "러그 위에서 책 읽기", image: "assets/bunny-reading-3.webp", imageFallback: "assets/bunny-reading-3.png" },
+      "tour": { title: "골라 보는 빵 진열대", image: "assets/bunny-tour.webp", imageFallback: "assets/bunny-tour.png" },
+      "tour-2": { title: "카페에서 탐방 노트 쓰기", image: "assets/bunny-tour-2.webp", imageFallback: "assets/bunny-tour-2.png" }
+    },
+    portfolio: {
+      "한식실습": ["korean", "korean-2"],
+      "제과실습": ["baking", "baking-2"]
+    },
+    school: {
+      "학교생활": ["school", "korean", "baking"],
+      "동아리": ["baking", "baking-2", "school"],
+      "봉사활동": ["korean", "korean-2", "school"]
+    },
+    library: ["reading", "reading-2", "reading-3"],
+    tours: ["tour", "tour-2", "baking"]
+  },
+
   /* ───────────── 자격증 & 대회 (Chapter 01에 통합) ───────────── */
   challenge: {
     /* ── 자격증 (정직한 현재 상태만 기록) ──
@@ -582,3 +623,6 @@ window.SEOYUL = {
     ]
   }
 };
+
+/* 달력에서 읽기 쉽게 전역으로도 노출 */
+window.FAMILY_BIRTHDAYS = window.SEOYUL.FAMILY_BIRTHDAYS;

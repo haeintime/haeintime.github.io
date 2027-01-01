@@ -239,29 +239,78 @@
   function miniCerts() {
     var p = D.challenge;
     var certs = p.certificates || [];
-    var comps = p.competitions || [];
     return '<div class="lb-merged-block mc-block" id="sec-certs">' +
       '<p class="lb-mini-label">자격증 &amp; 도전</p>' +
       '<div class="mini-cert-head" id="certSummarySlot">' + miniCertSummary(certs) + '</div>' +
       '<ol class="mini-cert-list" id="certListSlot">' + certs.map(certMiniRow).join('') + '</ol>' +
       '<div class="mini-cert-family" id="certFamilySlot" hidden></div>' +
-      (comps.length ? '<div class="lb-subblock"><p class="lb-mini-label">' + p.competitionsTitle + '</p>' + competitionSection() + '</div>' : '') +
+      awardsBlockHtml() +
     '</div>';
   }
 
-  function competitionSection() {
-    var p = D.challenge;
-    var items = p.competitions || [];
-    if (!items.length) return '';
-    var fields = [['name', '대회·자격증'], ['organizer', '주관기관'], ['date', '응시일'], ['prep', '준비 과정'], ['result', '결과'], ['review', '돌아보기']];
-    return '<div class="work-grid">' + items.map(function (it) {
-      var rows = fields.slice(1).filter(function (f) { return it[f[0]]; });
-      return '<article class="work-card"><div class="work-body">' +
-        '<span class="badge">' + fields[0][1] + '</span>' +
-        '<h3 class="work-title">' + (it.name || '기록') + '</h3>' +
-        rows.map(function (f) { return '<p class="work-row"><strong>' + f[1] + '</strong> ' + it[f[0]] + '</p>'; }).join('') +
-      '</div></article>';
+  /* ───────────── 대회·수상 (자격증 바로 아래 별도 탭 영역) ─────────────
+     · 가족 관리에서 올린 기록은 section 'certs' + meta.kind('대회'|'수상') 로 저장됩니다.
+     · 기존 D.challenge.competitions 정적 기록도 함께 보여 줍니다. */
+  var AWARD_TABS = ['전체', '대회', '수상'];
+
+  function awardKindOf(e) {
+    var k = e && e.meta && e.meta.kind;
+    return (k === '대회' || k === '수상') ? k : '';
+  }
+
+  function awardItems() {
+    var out = [];
+    (D.challenge.competitions || []).forEach(function (it) {
+      var kind = (it.kind === '수상' || /수상|입상|대상|금상|은상|동상|우수상/.test(String(it.result || ''))) ? '수상' : '대회';
+      out.push({
+        kind: kind, title: it.name || '기록', subtitle: it.organizer || '', date: it.date || '',
+        body: [it.prep, it.result, it.review].filter(Boolean).join(' · ')
+      });
+    });
+    familyEntriesOf('certs').forEach(function (e) {
+      var kind = awardKindOf(e);
+      if (!kind) return;
+      out.push({ kind: kind, title: e.title || '기록', subtitle: e.subtitle || '', date: e.entry_date || '', body: e.body || '' });
+    });
+    return out;
+  }
+
+  function awardCardHtml(it) {
+    return '<article class="award-card">' +
+      '<div class="award-top">' +
+        '<span class="award-kind is-' + (it.kind === '수상' ? 'win' : 'contest') + '">' + esc(it.kind) + '</span>' +
+        (it.date ? '<span class="award-date">' + esc(it.date) + '</span>' : '') +
+      '</div>' +
+      '<h3 class="award-title">' + esc(it.title) + '</h3>' +
+      (it.subtitle ? '<p class="award-sub">' + esc(it.subtitle) + '</p>' : '') +
+      (it.body ? '<p class="award-body">' + escLines(it.body) + '</p>' : '') +
+    '</article>';
+  }
+
+  function awardsInnerHtml() {
+    var active = viewState.awardTab || '전체';
+    var all = awardItems();
+    var tabs = '<div class="award-tabs" role="tablist" aria-label="대회·수상 분류">' + AWARD_TABS.map(function (t) {
+      var on = active === t;
+      return '<button type="button" class="filter-chip award-tab' + (on ? ' is-active' : '') + '" role="tab" aria-selected="' + on + '" data-award-tab="' + t + '">' + t + '</button>';
     }).join('') + '</div>';
+    var list = all.filter(function (it) { return active === '전체' || it.kind === active; });
+    var body = list.length
+      ? '<div class="award-grid">' + list.map(awardCardHtml).join('') + '</div>'
+      : '<p class="award-empty">아직 등록된 대회·수상 기록이 없어요 · 가족 관리에서 추가</p>';
+    return tabs + body;
+  }
+
+  function awardsBlockHtml() {
+    return '<div class="lb-subblock award-block" id="sec-awards">' +
+      '<p class="lb-mini-label">대회·수상</p>' +
+      '<div id="awardSlot">' + awardsInnerHtml() + '</div>' +
+    '</div>';
+  }
+
+  function renderAwards() {
+    var slot = document.getElementById('awardSlot');
+    if (slot) slot.innerHTML = awardsInnerHtml();
   }
 
   /* ───────────── 작품 갤러리 · 실습일지 ───────────── */
@@ -559,14 +608,12 @@
 
   function schoolCard(s, i) {
     var ext = '<span class="ext" aria-hidden="true">&nearr;</span>';
-    var chevron = '<svg class="school-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    return '<details class="school-card" data-region="' + esc(s.region) + '">' +
-      '<summary class="school-summary">' +
+    return '<article class="school-card is-open" data-region="' + esc(s.region) + '">' +
+      '<div class="school-summary">' +
         '<span class="school-no" aria-hidden="true">' + pad2(i + 1) + '</span>' +
         '<h3 class="school-name">' + esc(s.summaryName || s.name) + '</h3>' +
         '<span class="school-badge">' + esc(s.badge) + '</span>' +
-        chevron +
-      '</summary>' +
+      '</div>' +
       '<div class="school-body">' +
         (s.summaryName ? '<p class="school-fullname">' + esc(s.name) + '</p>' : '') +
         (s.nameEn ? '<p class="school-en">' + escBr(s.nameEn) + '</p>' : '') +
@@ -586,7 +633,7 @@
           (s.naverMapUrl ? '<a class="school-link" href="' + esc(s.naverMapUrl) + '" target="_blank" rel="noopener noreferrer">네이버 지도 ' + ext + '</a>' : '') +
         '</div>' +
       '</div>' +
-    '</details>';
+    '</article>';
   }
 
   function schoolCardsHtml(filter) {
@@ -694,6 +741,24 @@
      ========================================================= */
   var PM_TRACKS = ['작품', '한식실습', '제과실습'];
 
+  /* 🐰 서율이 토끼 캐릭터 예시 컷 — 실제 사진이 없는 분류에만 보여 줍니다 */
+  function bunnyExampleList(keys) {
+    var ex = D.bunnyExamples || {};
+    var images = ex.images || {};
+    var out = [];
+    (keys || []).forEach(function (k) {
+      var it = images[k];
+      if (it) out.push({ key: k, title: it.title, image: it.image, imageFallback: it.imageFallback || '' });
+    });
+    return out;
+  }
+  function bunnyExampleKeys(group, track) {
+    var ex = D.bunnyExamples || {};
+    var g = ex[group] || [];
+    if (Array.isArray(g)) return g;
+    return g[track] || [];
+  }
+
   function workTrack(e) {
     var m = (e && e.meta) || {};
     if (m.track && PM_TRACKS.indexOf(m.track) !== -1) return m.track;
@@ -742,6 +807,18 @@
           sample: true
         });
       });
+    } else if (!fam.length) {
+      /* 한식실습 · 제과실습: 실제 사진이 0장일 때만 토끼 예시가 흐릅니다 */
+      bunnyExampleList(bunnyExampleKeys('portfolio', track)).forEach(function (it) {
+        slides.push({
+          image: it.image,
+          fallback: it.imageFallback || '',
+          alt: (it.title || '토끼') + ' 예시 이미지',
+          badge: track,
+          title: it.title || '토끼 예시',
+          sample: true
+        });
+      });
     }
     return slides;
   }
@@ -777,7 +854,8 @@
       '</div>' +
       '<button type="button" class="pm-arrow pm-next" data-pm="next" aria-label="다음 사진">' + WC_ARROW_R + '</button>' +
     '</div>' +
-    '<p class="pm-hint">사진 위에 마우스를 두거나 손으로 잡으면 멈춰요 · 좌우 화살표로도 넘길 수 있어요</p>';
+    '<p class="pm-hint">사진 위에 마우스를 두거나 손으로 잡으면 멈춰요 · 좌우 화살표로도 넘길 수 있어요</p>' +
+    ((track !== '작품' && !worksByTrack(track).length) ? '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘' + esc(track) + '’에 사진을 1장 올리면 실제 사진만 보여요</p>' : '');
   }
 
   function pmTabsHtml() {
@@ -845,22 +923,42 @@
     '</a>';
   }
 
+  function sgSampleItemHtml(s, clone) {
+    var img = '<picture>' +
+      (s.imageFallback ? '<source srcset="' + esc(s.image) + '" type="image/webp">' : '') +
+      '<img src="' + esc(s.imageFallback || s.image) + '" alt="' + (clone ? '' : esc(s.title + ' 예시 이미지')) + '" width="960" height="720" loading="lazy" decoding="async">' +
+      '</picture>';
+    return '<figure class="pm-item sg-item sg-sample"' + (clone ? ' aria-hidden="true"' : '') + '>' +
+      '<span class="pm-photo">' + img + '<span class="wc-sample-badge">예시 이미지</span></span>' +
+      '<span class="pm-cap"><span class="badge">' + esc(s.badge || '예시') + '</span><span class="pm-title">' + esc(s.title) + '</span></span>' +
+    '</figure>';
+  }
+
   function sgInnerHtml(track) {
     track = track || viewState.sgTrack || '학교생활';
     var slides = schoolPhotoSlides(track);
-    if (!slides.length) {
+    var samples = slides.length ? [] : bunnyExampleList(bunnyExampleKeys('school', track)).map(function (it) {
+      return { image: it.image, imageFallback: it.imageFallback, title: it.title, badge: track };
+    });
+    if (!slides.length && !samples.length) {
       return '<a class="hlib-empty" href="#school" data-goto-page="school">' + esc(track) + ' 사진이 올라오면 여기 자동으로 흘러요 · 학교생활 보기 →</a>';
     }
-    var one = slides.map(function (s) { return sgItemHtml(s, false); }).join('');
-    var two = slides.map(function (s) { return sgItemHtml(s, true); }).join('');
-    var dur = Math.max(16, slides.length * 5.2);
+    var one = slides.length
+      ? slides.map(function (s) { return sgItemHtml(s, false); }).join('')
+      : samples.map(function (s) { return sgSampleItemHtml(s, false); }).join('');
+    var two = slides.length
+      ? slides.map(function (s) { return sgItemHtml(s, true); }).join('')
+      : samples.map(function (s) { return sgSampleItemHtml(s, true); }).join('');
+    var count = slides.length ? slides.length : samples.length;
+    var dur = Math.max(16, count * 5.2);
     return '<div class="pm-wrap" id="schoolGalleryMarquee" data-sg-track="' + esc(track) + '">' +
       '<button type="button" class="pm-arrow pm-prev" data-pm="prev" aria-label="이전 사진">' + WC_ARROW_L + '</button>' +
       '<div class="pm-viewport" tabindex="0" aria-label="학교생활 사진 흐름">' +
         '<div class="pm-track pm-track--school" id="sgTrack" style="--pm-dur:' + dur + 's">' + one + two + '</div>' +
       '</div>' +
       '<button type="button" class="pm-arrow pm-next" data-pm="next" aria-label="다음 사진">' + WC_ARROW_R + '</button>' +
-    '</div>';
+    '</div>' +
+    (slides.length ? '' : '<p class="pm-hint pm-hint--sample">토끼 예시 이미지 · 가족 관리에서 ‘학교생활’에 사진을 1장 올리면 실제 사진만 보여요</p>');
   }
 
   function sgTabsHtml() {
@@ -892,10 +990,30 @@
     });
   }
 
+  function hlibSampleStripHtml(samples, ariaLabel) {
+    return '<div class="hlib-strip hlib-strip--sample" role="list" aria-label="' + esc(ariaLabel) + '">' + samples.map(function (it) {
+      return '<figure class="hlib-book hlib-sample" role="listitem">' +
+        '<span class="hlib-sample-photo">' +
+          '<picture>' +
+            (it.imageFallback ? '<source srcset="' + esc(it.image) + '" type="image/webp">' : '') +
+            '<img src="' + esc(it.imageFallback || it.image) + '" alt="' + esc(it.title + ' 예시 이미지') + '" width="960" height="720" loading="lazy" decoding="async">' +
+          '</picture>' +
+          '<span class="wc-sample-badge">예시 이미지</span>' +
+        '</span>' +
+        '<figcaption class="hlib-sample-cap">' + esc(it.title) + '</figcaption>' +
+      '</figure>';
+    }).join('') + '</div>';
+  }
+
   function homeLibStripHtml() {
     var books = readingBooks().filter(function (e) { return !!e.image_url; });
     if (!books.length) {
-      return '<a class="hlib-empty" href="#library" data-goto-page="library">아직 등록된 책이 없습니다 · 내 서재에서 추가 →</a>';
+      var samples = bunnyExampleList(bunnyExampleKeys('library'));
+      if (!samples.length) {
+        return '<a class="hlib-empty" href="#library" data-goto-page="library">아직 등록된 책이 없습니다 · 내 서재에서 추가 →</a>';
+      }
+      return hlibSampleStripHtml(samples, '내 서재 예시 이미지') +
+        '<a class="hlib-empty hlib-empty--sample" href="#library" data-goto-page="library">아직 등록된 책이 없어요 · 토끼 예시로 책장을 채워 두었어요 · 내 서재에서 추가 →</a>';
     }
     return '<div class="hlib-strip" role="list">' + books.map(function (e) {
       return '<a class="hlib-book" role="listitem" href="#library" data-goto-page="library" aria-label="' + esc((e.title || '책') + ' · 내 서재로 이동') + '">' +
@@ -917,6 +1035,83 @@
   }
 
   /* =========================================================
+     5-b. 베이커리 탐방 — 홈 사진-only 스트립 + #tours 전용 페이지
+     (seoyul_entries section 'tour' · 레거시 'bakery' 호환)
+     ========================================================= */
+  function tourEntries() {
+    return (FAMILY.entries || []).filter(function (e) {
+      return e.section === 'tour' || e.section === 'bakery';
+    }).slice().sort(function (a, b) {
+      return String(b.entry_date || b.created_at || '').localeCompare(String(a.entry_date || a.created_at || ''));
+    });
+  }
+
+  function homeTourStripHtml() {
+    var rows = tourEntries().filter(function (e) { return !!e.image_url; });
+    if (!rows.length) {
+      var samples = bunnyExampleList(bunnyExampleKeys('tours'));
+      if (!samples.length) {
+        return '<a class="hlib-empty" href="#tours" data-goto-page="tours">아직 등록된 탐방 기록이 없습니다 · 베이커리 탐방에서 추가 →</a>';
+      }
+      return hlibSampleStripHtml(samples, '베이커리 탐방 예시 이미지') +
+        '<a class="hlib-empty hlib-empty--sample" href="#tours" data-goto-page="tours">아직 등록된 탐방 기록이 없어요 · 토끼 예시로 자리를 채워 두었어요 · 베이커리 탐방에서 추가 →</a>';
+    }
+    return '<div class="hlib-strip" role="list">' + rows.map(function (e) {
+      return '<a class="hlib-book" role="listitem" href="#tours" data-goto-page="tours" aria-label="' + esc((e.title || '탐방') + ' · 베이커리 탐방으로 이동') + '">' +
+        '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '탐방') + ' 사진') + '" loading="lazy"></a>';
+    }).join('') + '</div>';
+  }
+
+  function homeToursSection() {
+    return '<section class="lb lb-homelib lb-hometour" id="sec-hometour" aria-labelledby="hometourTitle">' +
+      '<div class="wrap">' +
+        '<div class="lb-wide-head">' +
+          chapterLine('Chapter 05', 'Bakery Tour') +
+          '<h2 class="display lb-title" id="hometourTitle">' + lines(['베이커리', '탐방 사진']) + '</h2>' +
+        '</div>' +
+        '<div id="homeTourSlot">' + homeTourStripHtml() + '</div>' +
+        '<a class="more-link hlib-more" href="#tours" data-goto-page="tours">베이커리 탐방 전체 보기 <span class="arrow">→</span></a>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function tourItemHtml(e) {
+    return '<article class="tour-card" data-id="' + esc(e.id || '') + '">' +
+      '<div class="tour-photo">' + (e.image_url
+        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '탐방') + ' 사진') + '" loading="lazy">'
+        : '<span class="tour-photo-empty" aria-hidden="true">' + icon('cake') + '</span>') + '</div>' +
+      '<div class="tour-body">' +
+        '<div class="tour-meta">' +
+          (e.subtitle ? '<span class="tour-region">' + esc(e.subtitle) + '</span>' : '') +
+          (e.entry_date ? '<span class="tour-date">' + esc(e.entry_date) + '</span>' : '') +
+        '</div>' +
+        '<h3 class="tour-title">' + esc(e.title || '탐방 기록') + '</h3>' +
+        (e.body ? '<p class="tour-text">' + escLines(e.body) + '</p>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function toursListHtml() {
+    var list = tourEntries();
+    if (!list.length) return '<p class="slim-empty">아직 등록된 탐방 기록이 없습니다 · 가족 관리에서 ‘베이커리 탐방’으로 추가해 주세요</p>';
+    return '<div class="tour-list">' + list.map(tourItemHtml).join('') + '</div>';
+  }
+
+  function toursPageHtml() {
+    var p = D.bakery;
+    return '<div class="page-view" id="page-tours" data-page="tours" hidden>' +
+      '<header class="pg-head"><div class="wrap">' +
+        '<p class="pg-eyebrow">' + esc(p.eyebrow || 'Bakery Tour') + '</p>' +
+        '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
+        '<p class="pg-lead">' + p.lead + '</p>' +
+      '</div></header>' +
+      '<section class="lb lb-tourspage"><div class="wrap">' +
+        '<div id="toursList">' + toursListHtml() + '</div>' +
+      '</div></section>' +
+    '</div>';
+  }
+
+  /* =========================================================
      6. #sec-calendar — Chapter 05 · 루티너 스타일 월간 기록 캘린더
      ========================================================= */
   var CAL_CATS = {
@@ -924,9 +1119,16 @@
     reading: { label: '독서', color: '#F2994A' },
     movie: { label: '영화', color: '#EAB308' },
     school: { label: '학교생활', color: '#34A853' },
-    diary: { label: '일기', color: '#3B82F6' }
+    diary: { label: '일기', color: '#3B82F6' },
+    birthday: { label: '생일', color: '#F06292' }
   };
   var CAL_ORDER = ['cook', 'reading', 'movie', 'school', 'diary'];
+
+  /* 매년 양력 반복 가족 생일 — 월·일만 표기 (출생연도·나이 비공개) */
+  function familyBirthdays() {
+    var list = D.FAMILY_BIRTHDAYS || window.FAMILY_BIRTHDAYS || [];
+    return Array.isArray(list) ? list : [];
+  }
 
   function calEntryCategory(e) {
     if (!e) return null;
@@ -966,33 +1168,103 @@
       if (e.section === 'diary' && !e.title) title = '일기';
       (map[key] = map[key] || []).push({ cat: cat, title: title, target: calEntryTarget(e, cat), id: e.id });
     });
+    /* 가족 생일 4건: 보여 주는 해의 앞뒤 해까지 생성해 주별·일별의 월 경계까지 커버 */
+    var tt = todayKst();
+    var baseY = viewState.calY || tt.y;
+    [baseY - 1, baseY, baseY + 1].forEach(function (yy) {
+      familyBirthdays().forEach(function (b, i) {
+        var md = String((b && (b.md || b.date)) || '').trim();
+        if (!/^\d{2}-\d{2}$/.test(md)) return;
+        var key = yy + '-' + md;
+        (map[key] = map[key] || []).push({
+          cat: 'birthday', title: (b.label || '생일'),
+          target: { page: 'home', scroll: 'sec-calendar' }, id: 'bday-' + key + '-' + i, isBirthday: true
+        });
+      });
+    });
     Object.keys(map).forEach(function (k) {
-      map[k].sort(function (a, b) { return CAL_ORDER.indexOf(a.cat) - CAL_ORDER.indexOf(b.cat); });
+      map[k].sort(function (a, b) {
+        if (!!a.isBirthday !== !!b.isBirthday) return a.isBirthday ? -1 : 1;
+        return CAL_ORDER.indexOf(a.cat) - CAL_ORDER.indexOf(b.cat);
+      });
     });
     return map;
   }
 
-  function calendarHtml() {
-    var t = todayKst();
-    if (!viewState.calY) { viewState.calY = t.y; viewState.calM = t.m; }
-    var y = viewState.calY, m = viewState.calM;
-    var map = calendarMap();
-    var hasAny = Object.keys(map).length > 0;
+  /* ── 캘린더 보기 전환 : 월별 · 주별(고정 달력 주차 일~토) · 일별(하루) ── */
+  function calKeyOf(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function calKeyFromDate(dt) { return calKeyOf(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()); }
+  function calMonthInfo(y, m) {
     var first = new Date(y, m - 1, 1).getDay();
     var days = new Date(y, m, 0).getDate();
-    var todayKey = t.y + '-' + pad2(t.m) + '-' + pad2(t.d);
+    return { first: first, days: days, rows: Math.ceil((first + days) / 7) };
+  }
+  function calWeekStart(y, m, n) {
+    var info = calMonthInfo(y, m);
+    return new Date(y, m - 1, 1 - info.first + (n - 1) * 7);
+  }
+  function calCatsOf(items) {
+    var cats = [];
+    items.forEach(function (it) { if (cats.indexOf(it.cat) === -1) cats.push(it.cat); });
+    return cats.slice(0, 5);
+  }
+  function calDotsHtml(cats) {
+    return '<span class="cal-dots">' + cats.map(function (c) {
+      if (c === 'birthday') return '<span class="cal-bday" aria-hidden="true">🎂</span>';
+      return '<i style="--c:' + CAL_CATS[c].color + '"></i>';
+    }).join('') + '</span>';
+  }
+  function calEntryLiHtml(it) {
+    if (it.isBirthday) {
+      return '<li><div class="cal-entry cal-entry--bday">' +
+        (it.dateLabel ? '<span class="cal-entry-date">' + esc(it.dateLabel) + '</span>' : '') +
+        '<span class="cal-bday-mark" aria-hidden="true">🎂</span>' +
+        '<span class="cal-entry-title">' + esc(it.title) + '</span>' +
+        '<span class="cal-entry-cat cal-entry-cat--bday">생일</span>' +
+      '</div></li>';
+    }
+    return '<li><a class="cal-entry" href="#' + it.target.page + '" data-goto-page="' + it.target.page + '"' +
+      (it.target.scroll ? ' data-scroll="' + it.target.scroll + '"' : '') +
+      (it.target.sem ? ' data-sem="' + esc(it.target.sem) + '" data-sub="' + esc(it.target.sub) + '"' : '') + '>' +
+      '<i class="cal-bullet" style="--c:' + CAL_CATS[it.cat].color + '"></i>' +
+      (it.dateLabel ? '<span class="cal-entry-date">' + esc(it.dateLabel) + '</span>' : '') +
+      '<span class="cal-entry-cat">' + CAL_CATS[it.cat].label + '</span>' +
+      '<span class="cal-entry-title">' + esc(it.title) + '</span>' +
+      '<span class="cal-go">보기 →</span></a></li>';
+  }
+  function calEntryListHtml(items) {
+    return '<ul class="cal-detail-list">' + items.map(calEntryLiHtml).join('') + '</ul>';
+  }
+  function calLegendHtml() {
+    return '<ul class="cal-legend" aria-label="색깔 안내">' + CAL_ORDER.map(function (k) {
+      return '<li><i style="--c:' + CAL_CATS[k].color + '"></i>' + CAL_CATS[k].label + '</li>';
+    }).join('') + '</ul>';
+  }
+  function calTabsHtml() {
+    var v = viewState.calView || 'month';
+    var tabs = [{ k: 'month', l: '월별' }, { k: 'week', l: '주별' }, { k: 'day', l: '일별' }];
+    return '<div class="cal-views" role="tablist" aria-label="캘린더 보기 전환">' + tabs.map(function (t) {
+      var on = v === t.k;
+      return '<button type="button" class="cal-view-tab' + (on ? ' is-active' : '') + '" role="tab" aria-selected="' + on + '" data-cal-view="' + t.k + '">' + t.l + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function calMonthHtml(t, map) {
+    var y = viewState.calY, m = viewState.calM;
+    var hasAny = Object.keys(map).some(function (k) { return map[k].some(function (it) { return !it.isBirthday; }); });
+    var first = new Date(y, m - 1, 1).getDay();
+    var days = new Date(y, m, 0).getDate();
+    var todayKey = calKeyOf(t.y, t.m, t.d);
     var cells = '';
     for (var i = 0; i < first; i++) cells += '<span class="cal-cell is-blank" aria-hidden="true"></span>';
     for (var d = 1; d <= days; d++) {
-      var key = y + '-' + pad2(m) + '-' + pad2(d);
+      var key = calKeyOf(y, m, d);
       var items = map[key] || [];
-      var cats = [];
-      items.forEach(function (it) { if (cats.indexOf(it.cat) === -1) cats.push(it.cat); });
-      cats = cats.slice(0, 5);
+      var cats = calCatsOf(items);
       var cls = 'cal-cell cal-day' + (key === todayKey ? ' is-today' : '') + (key === viewState.calSel ? ' is-sel' : '') + (items.length ? ' has-rec' : '');
       cells += '<button type="button" class="' + cls + '" data-day="' + key + '" aria-label="' + (m + '월 ' + d + '일' + (items.length ? ', 기록 ' + items.length + '개' : '')) + '"' + (key === todayKey ? ' aria-current="date"' : '') + '>' +
         '<span class="cal-num">' + d + '</span>' +
-        '<span class="cal-dots">' + cats.map(function (c) { return '<i style="--c:' + CAL_CATS[c].color + '"></i>'; }).join('') + '</span>' +
+        calDotsHtml(cats) +
       '</button>';
     }
     var tail = (7 - ((first + days) % 7)) % 7;
@@ -1003,37 +1275,107 @@
       var sel = krDateFromKey(viewState.calSel);
       detail = '<div class="cal-detail" role="status">' +
         '<p class="cal-detail-date">' + sel.m + '월 ' + sel.day + '일 (' + sel.wd + ') 기록</p>' +
-        '<ul class="cal-detail-list">' + map[viewState.calSel].map(function (it) {
-          return '<li><a class="cal-entry" href="#' + it.target.page + '" data-goto-page="' + it.target.page + '"' +
-            (it.target.scroll ? ' data-scroll="' + it.target.scroll + '"' : '') +
-            (it.target.sem ? ' data-sem="' + esc(it.target.sem) + '" data-sub="' + esc(it.target.sub) + '"' : '') + '>' +
-            '<i class="cal-bullet" style="--c:' + CAL_CATS[it.cat].color + '"></i>' +
-            '<span class="cal-entry-cat">' + CAL_CATS[it.cat].label + '</span>' +
-            '<span class="cal-entry-title">' + esc(it.title) + '</span>' +
-            '<span class="cal-go">보기 →</span></a></li>';
-        }).join('') + '</ul></div>';
+        calEntryListHtml(map[viewState.calSel]) + '</div>';
     }
     var hint = hasAny ? '' : '<p class="cal-hint">기록이 올라오면 날짜 아래 색깔 동그라미가 켜져요</p>';
-    return '<div class="cal-card">' +
-      '<div class="cal-head">' +
+    return '<div class="cal-head">' +
         '<button type="button" class="cal-nav" data-cal="prev" aria-label="이전 달">' + WC_ARROW_L + '</button>' +
         '<p class="cal-title"><span class="cal-year">' + y + '년</span> <b>' + m + '월</b></p>' +
         '<button type="button" class="cal-nav" data-cal="next" aria-label="다음 달">' + WC_ARROW_R + '</button>' +
       '</div>' +
-      '<ul class="cal-legend" aria-label="색깔 안내">' + CAL_ORDER.map(function (k) {
-        return '<li><i style="--c:' + CAL_CATS[k].color + '"></i>' + CAL_CATS[k].label + '</li>';
-      }).join('') + '</ul>' +
+      calLegendHtml() +
       '<div class="cal-wds" aria-hidden="true"><span class="is-sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="is-sat">토</span></div>' +
       '<div class="cal-grid" role="group" aria-label="' + y + '년 ' + m + '월 기록 캘린더">' + cells + '</div>' +
-      detail + hint +
+      detail + hint;
+  }
+
+  function calWeekHtml(t, map) {
+    var y = viewState.calY, m = viewState.calM;
+    var info = calMonthInfo(y, m);
+    if (!viewState.calWeek) {
+      var baseKey = viewState.calDay || viewState.calSel;
+      var bk = baseKey ? krDateFromKey(baseKey) : null;
+      if (bk && bk.y === y && bk.m === m) viewState.calWeek = Math.floor((info.first + bk.day - 1) / 7) + 1;
+      else if (y === t.y && m === t.m) viewState.calWeek = Math.floor((info.first + t.d - 1) / 7) + 1;
+      else viewState.calWeek = 1;
+    }
+    var wk = Math.min(Math.max(1, viewState.calWeek), info.rows);
+    viewState.calWeek = wk;
+    var start = calWeekStart(y, m, wk);
+    var todayKey = calKeyOf(t.y, t.m, t.d);
+    var pick = viewState.calDay || todayKey;
+    var cells = '';
+    var weekItems = [];
+    var firstKey = '', lastKey = '';
+    for (var i = 0; i < 7; i++) {
+      var dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      var key = calKeyFromDate(dt);
+      if (i === 0) firstKey = key;
+      if (i === 6) lastKey = key;
+      var items = map[key] || [];
+      var cats = calCatsOf(items);
+      var outMonth = dt.getMonth() + 1 !== m;
+      cells += '<button type="button" class="cal-wcell cal-day' + (key === todayKey ? ' is-today' : '') + (key === pick ? ' is-sel' : '') + (outMonth ? ' is-out' : '') + '" data-cal-pick="' + key + '" aria-label="' + (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + KR_WEEKDAYS[i] + (items.length ? ', 기록 ' + items.length + '개' : '') + '"' + (key === todayKey ? ' aria-current="date"' : '') + '>' +
+        '<span class="cal-wcell-wd">' + KR_WEEKDAYS[i] + '</span>' +
+        '<span class="cal-num">' + dt.getDate() + '</span>' +
+        calDotsHtml(cats) +
+      '</button>';
+      items.forEach(function (it) {
+        weekItems.push({ cat: it.cat, title: it.title, target: it.target, id: it.id, isBirthday: !!it.isBirthday, dateLabel: (dt.getMonth() + 1) + '/' + dt.getDate() });
+      });
+    }
+    var chipHtml = '';
+    for (var n = 1; n <= info.rows; n++) {
+      var on = n === wk;
+      chipHtml += '<button type="button" class="cal-wchip' + (on ? ' is-active' : '') + '" data-cal-week="' + n + '" aria-pressed="' + on + '">' + n + '주</button>';
+    }
+    var sk = krDateFromKey(firstKey), ek = krDateFromKey(lastKey);
+    var range = sk.m + '월 ' + sk.day + '일 (' + sk.wd + ') ~ ' + ek.m + '월 ' + ek.day + '일 (' + ek.wd + ')';
+    var detail = '<div class="cal-detail" role="status">' +
+      '<p class="cal-detail-date">' + esc(range) + (weekItems.length ? ' 기록 · ' + weekItems.length + '개' : '') + '</p>' +
+      (weekItems.length ? calEntryListHtml(weekItems) : '<p class="cal-empty">이 주에는 아직 기록이 없어요</p>') +
     '</div>';
+    return '<div class="cal-head">' +
+        '<button type="button" class="cal-nav" data-cal="prev" aria-label="이전 주">' + WC_ARROW_L + '</button>' +
+        '<p class="cal-title"><span class="cal-year">' + y + '년</span> <b>' + m + '월 · ' + wk + '주</b></p>' +
+        '<button type="button" class="cal-nav" data-cal="next" aria-label="다음 주">' + WC_ARROW_R + '</button>' +
+      '</div>' +
+      '<div class="cal-weekchips" role="group" aria-label="주차 선택">' + chipHtml + '</div>' +
+      '<div class="cal-weekstrip" role="group" aria-label="' + y + '년 ' + m + '월 ' + wk + '주 7일">' + cells + '</div>' +
+      detail;
+  }
+
+  function calDayHtml(t, map) {
+    var todayKey = calKeyOf(t.y, t.m, t.d);
+    var key = viewState.calDay || viewState.calSel || todayKey;
+    var k = krDateFromKey(key);
+    var items = map[key] || [];
+    return '<div class="cal-daynav-row">' +
+        '<button type="button" class="cal-daynav" data-cal="prev-day">' + WC_ARROW_L + '<span>전날</span></button>' +
+        '<p class="cal-title cal-title--day"><span class="cal-year">' + k.y + '년</span> <b>' + k.m + '월 ' + k.day + '일 (' + k.wd + ')</b></p>' +
+        '<button type="button" class="cal-daynav" data-cal="next-day"><span>다음날</span>' + WC_ARROW_R + '</button>' +
+      '</div>' +
+      calLegendHtml() +
+      '<div class="cal-detail cal-detail--day" role="status">' +
+        '<p class="cal-detail-date">' + k.m + '월 ' + k.day + '일 (' + k.wd + ') 기록' + (items.length ? ' · ' + items.length + '개' : '') + '</p>' +
+        (items.length ? calEntryListHtml(items) : '<p class="cal-empty">이 날에는 아직 기록이 없어요</p>') +
+      '</div>';
+  }
+
+  function calendarHtml() {
+    var t = todayKst();
+    if (!viewState.calY) { viewState.calY = t.y; viewState.calM = t.m; }
+    var map = calendarMap();
+    var v = viewState.calView || 'month';
+    var inner = v === 'week' ? calWeekHtml(t, map) : (v === 'day' ? calDayHtml(t, map) : calMonthHtml(t, map));
+    return '<div class="cal-card cal-card--' + v + '">' + calTabsHtml() + inner + '</div>';
   }
 
   function calendarSection() {
     return '<section class="lb lb-cal" id="sec-calendar" aria-labelledby="calTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 05', 'Routine Calendar') +
+          chapterLine('Chapter 06', 'Routine Calendar') +
           '<h2 class="display lb-title" id="calTitle">' + lines(['한 달의 기록', '캘린더']) + '</h2>' +
         '</div>' +
         '<div id="calendarSlot">' + calendarHtml() + '</div>' +
@@ -1051,9 +1393,9 @@
       portfolioSection() +
       schoolGallerySection() +
       homeLibrarySection() +
+      homeToursSection() +
       calendarSection() +
       cheersSection() +
-      schoolsSection() +
     '</div>';
   }
 
@@ -1241,7 +1583,7 @@
     return '<section class="lb lb-cheers" id="sec-cheers" aria-labelledby="cheersTitle">' +
       '<div class="wrap">' +
         '<div class="lb-cheers-head">' +
-          chapterLine('Chapter 06', 'Cheers for Seoyul') +
+          chapterLine('Chapter 07', 'Cheers for Seoyul') +
           '<h2 class="display lb-title" id="cheersTitle"><span>To. 서율</span></h2>' +
           '<p class="lb-lead">가족의 응원을 남겨 주세요. 서율이에게 바로 전해져요.</p>' +
         '</div>' +
@@ -1657,7 +1999,7 @@
   /* =========================================================
      8. #sec-schools — Chapter 07 · 대학·유학 탐색 12곳
      ========================================================= */
-  function schoolsSection() {
+  function schoolsDirectoryHtml() {
     var p = D.schools;
     var list = schoolList();
     var c = schoolCounts();
@@ -1668,7 +2010,7 @@
     ].map(function (f, i) {
       return '<button type="button" class="filter-chip' + (i === 0 ? ' is-active' : '') + '" data-region="' + f.key + '" aria-pressed="' + (i === 0) + '">' + f.label + '</button>';
     }).join('');
-    var directory = list.length
+    return list.length
       ? '<div class="school-bar">' +
           '<div class="filter-bar school-filters" id="schoolFilters" role="group" aria-label="국내·해외 학교 필터">' + chips + '</div>' +
           '<p class="school-updated">공식 홈페이지 확인 · ' + esc((p.official && p.official.updated) || '') + '</p>' +
@@ -1676,18 +2018,25 @@
         '<div class="school-grid" id="schoolGrid">' + schoolCardsHtml('all') + '</div>' +
         ((p.official && p.official.note) ? '<p class="school-footnote">' + escBr(p.official.note) + '</p>' : '')
       : emptyState(p.emptyTitle, p.emptyDesc, 'cap');
-    return '<section class="lb lb-schools" id="sec-schools" aria-labelledby="schoolsTitle">' +
-      '<div class="wrap">' +
-        '<div class="lb-wide-head">' +
-          chapterLine('Chapter 07', 'Career &amp; Schools') +
-          '<h2 class="display lb-title" id="schoolsTitle">' + lines(p.title) + '</h2>' +
-          '<p class="lb-lead">' + plainLead(p.lead) + '</p>' +
-          (p.desc && p.desc.length ? '<p class="lb-body">' + p.desc.join('<br>') + '</p>' : '') +
+  }
+
+  /* 대학 전용 페이지 (#schools) — 12곳 접힘 없이 전부 펼침 + 비교 가이드 하단 */
+  function schoolsPageHtml() {
+    var p = D.schools;
+    return '<div class="page-view" id="page-schools" data-page="schools" hidden>' +
+      '<header class="pg-head"><div class="wrap">' +
+        '<p class="pg-eyebrow">' + esc(p.eyebrow || 'Career & Schools') + '</p>' +
+        '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
+        '<p class="pg-lead">' + plainLead(p.lead) + '</p>' +
+        (p.desc && p.desc.length ? '<p class="pg-lead pg-desc">' + p.desc.join(' ') + '</p>' : '') +
+      '</div></header>' +
+      '<section class="lb lb-schools lb-schoolpage">' +
+        '<div class="wrap">' +
+          schoolsDirectoryHtml() +
+          formGuide(p.formTitle, p.form) +
         '</div>' +
-        directory +
-        formGuide(p.formTitle, p.form) +
-      '</div>' +
-    '</section>';
+      '</section>' +
+    '</div>';
   }
 
   /* =========================================================
@@ -1953,25 +2302,29 @@
 
   var FAMILY_SECTIONS = [
     { key: 'certs', label: '자격증', hint: '예: 한식조리기능사' },
+    { key: 'awards', label: '대회·수상', hint: '예: 전국 학생 제과 경연대회' },
     { key: 'works', label: '포트폴리오', hint: '예: 딸기 생크림 케이크' },
     { key: 'school', label: '학교생활', hint: '예: 3월 한식 실습 — 잡채' },
     { key: 'reading', label: '내 서재(독서)', hint: '예: 제과제빵 과학' },
     { key: 'movie', label: '영화', hint: '예: 리틀 포레스트' },
     { key: 'diary', label: '일기', hint: '예: 비 오는 날의 실습' },
-    { key: 'story', label: '소개 이야기', hint: '예: 요리를 시작한 계기' }
+    { key: 'story', label: '소개 이야기', hint: '예: 요리를 시작한 계기' },
+    { key: 'tour', label: '베이커리 탐방', hint: '예: 성심당 본점' }
   ];
-  var FAMILY_SECTION_LABELS = { certs: '자격증', works: '포트폴리오', school: '학교생활', reading: '내 서재(독서)', movie: '영화', diary: '일기', story: '소개 이야기', journal: '실습', bakery: '탐방' };
-  var FAMILY_SECTION_ORDER = ['certs', 'works', 'school', 'reading', 'movie', 'diary', 'story', 'journal', 'bakery'];
+  var FAMILY_SECTION_LABELS = { certs: '자격증', awards: '대회·수상', works: '포트폴리오', school: '학교생활', reading: '내 서재(독서)', movie: '영화', diary: '일기', story: '소개 이야기', journal: '실습', bakery: '베이커리 탐방', tour: '베이커리 탐방' };
+  var FAMILY_SECTION_ORDER = ['certs', 'awards', 'works', 'school', 'reading', 'movie', 'diary', 'story', 'tour', 'journal', 'bakery'];
 
   /* 기록 유형마다 달라지는 칸 이름 · 안내문 */
   var FAMILY_SECTION_META = {
     certs: { title: '제목', titlePh: '예: 한식조리기능사', subtitle: '부제 · 기관', subtitlePh: '예: 한국산업인력공단 / 기관명', date: '날짜', datePh: '예: 2027.01.15', body: '내용', bodyPh: '취득 점수 · 합격 소감을 적어 주세요', titleRequired: true },
+    awards: { title: '대회·수상 이름', titlePh: '예: 전국 학생 제과 경연대회', subtitle: '주관기관 (선택)', subtitlePh: '예: 한국제과협회', date: '날짜', datePh: '예: 2027.05.20', body: '준비 과정 · 결과 · 돌아보기', bodyPh: '준비 과정, 결과, 느낀 점을 자유롭게 적어 주세요', titleRequired: true },
     works: { title: '작품 제목', titlePh: '예: 딸기 생크림 케이크', subtitle: '카테고리 (선택)', subtitlePh: '예: 디저트·케이크', date: '날짜', datePh: '예: 2027-01-15', body: '설명 · 소감', bodyPh: '작품에 대한 설명이나 만든 과정을 적어 주세요', titleRequired: true },
     school: { title: '제목', titlePh: '예: 3월 한식 실습 — 잡채', subtitle: '과목 · 부제 (선택)', subtitlePh: '예: 한식 · 잡채', date: '날짜', datePh: '예: 2027-04-12', body: '내용', bodyPh: '배운 점, 과정, 소감을 자유롭게 적어 주세요', titleRequired: true },
     reading: { title: '책 제목', titlePh: '예: 제과제빵 과학', subtitle: '저자', subtitlePh: '예: 저자 이름', date: '읽은 날짜', datePh: '예: 2027-01-15', body: '감상평', bodyPh: '짧은 감상평도, 여러 단락도 좋아요', titleRequired: true },
     movie: { title: '영화 제목', titlePh: '예: 리틀 포레스트', subtitle: '장르 · 한 줄 소개 (선택)', subtitlePh: '예: 힐링 드라마', date: '기록일', datePh: '예: 2027-01-15', body: '감상평', bodyPh: '인상 깊었던 장면과 감상을 적어 주세요', titleRequired: true },
     diary: { title: '제목 (선택)', titlePh: '예: 비 오는 날의 실습', subtitle: '', subtitlePh: '', date: '날짜', datePh: '예: 2027-04-01', body: '오늘의 일기', bodyPh: '오늘 하루를 길게 적어도 좋아요. 줄바꿈도 그대로 보여요', titleRequired: false },
-    story: { title: '제목 (선택)', titlePh: '예: 요리를 시작한 계기', subtitle: '한 줄 소개 (선택)', subtitlePh: '예: 아홉 살, 처음 만든 쿠키', date: '날짜 (선택)', datePh: '예: 2027-01-01', body: '이야기', bodyPh: '요리를 시작한 계기를 자유롭게 적어 주세요', titleRequired: false }
+    story: { title: '제목 (선택)', titlePh: '예: 요리를 시작한 계기', subtitle: '한 줄 소개 (선택)', subtitlePh: '예: 아홉 살, 처음 만든 쿠키', date: '날짜 (선택)', datePh: '예: 2027-01-01', body: '이야기', bodyPh: '요리를 시작한 계기를 자유롭게 적어 주세요', titleRequired: false },
+    tour: { title: '베이커리 · 카페 이름', titlePh: '예: 성심당 본점', subtitle: '지역 (선택)', subtitlePh: '예: 대전 · 은행동', date: '방문일', datePh: '예: 2027-01-15', body: '후기', bodyPh: '맛 · 분위기 · 다시 가고 싶은 이유를 적어 주세요', titleRequired: true }
   };
   var FAMILY_CERT_STATUSES = ['준비 중', '합격', '취득'];
   var FAMILY_PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
@@ -2056,7 +2409,7 @@
     var sec = document.getElementById('sec-certs');
     if (!sec) return;
     var base = D.challenge.certificates || [];
-    var fam = familyEntriesOf('certs');
+    var fam = familyEntriesOf('certs').filter(function (e) { return !awardKindOf(e); });
     var summary = document.getElementById('certSummarySlot');
     if (summary) {
       summary.innerHTML = miniCertSummary(base.concat(fam.map(function (e) { return { status: e.status || '준비 중' }; })));
@@ -2071,6 +2424,7 @@
         slot.innerHTML = '';
       }
     }
+    renderAwards();
   }
 
   function renderFamilyWorks() {
@@ -2146,6 +2500,8 @@
   function renderFamilyCertsOnly() { renderFamilyCerts(); }
   function renderStory() { var s = document.getElementById('storySlot'); if (s) s.innerHTML = storySlotHtml(); }
   function renderHomeLibrary() { var s = document.getElementById('homeLibSlot'); if (s) s.innerHTML = homeLibStripHtml(); }
+  function renderHomeTours() { var s = document.getElementById('homeTourSlot'); if (s) s.innerHTML = homeTourStripHtml(); }
+  function renderToursPage() { var s = document.getElementById('toursList'); if (s) s.innerHTML = toursListHtml(); }
   function renderCalendar() { var s = document.getElementById('calendarSlot'); if (s) s.innerHTML = calendarHtml(); }
   function renderLibraryPage() { var s = document.getElementById('libraryList'); if (s) s.innerHTML = libraryListHtml(); }
   function renderMoviesPage() { var s = document.getElementById('moviesList'); if (s) s.innerHTML = moviesListHtml(); }
@@ -2191,6 +2547,8 @@
     renderPortfolioMarquee();
     renderSchoolGallery();
     renderHomeLibrary();
+    renderHomeTours();
+    renderToursPage();
     renderCalendar();
     renderSchoolBody();
     renderLibraryPage();
@@ -2358,6 +2716,8 @@
     }
     var stField = familyEl('familyStatusField');
     if (stField) stField.hidden = key !== 'certs';
+    var kindField = familyEl('familyKindField');
+    if (kindField) kindField.hidden = key !== 'awards';
     var schoolField = familyEl('familySchoolField');
     if (schoolField) schoolField.hidden = key !== 'school';
     var yearField = familyEl('familyYearField');
@@ -2433,6 +2793,7 @@
     if (familyEl('familyTeacher')) familyEl('familyTeacher').value = '';
     if (familyEl('familySemester')) familyEl('familySemester').value = viewState.schoolSem || '1-1';
     if (familyEl('familySub')) familyEl('familySub').value = 'goal';
+    if (familyEl('familyKind')) familyEl('familyKind').value = '대회';
     if (familyEl('familyPhotoInput')) familyEl('familyPhotoInput').value = '';
     var cancelBtn = familyEl('familyCancelEdit');
     if (cancelBtn) cancelBtn.hidden = true;
@@ -2546,16 +2907,21 @@
 
   /* ───────────── 기록 추가 / 수정 / 삭제 ───────────── */
   function familyFormValues() {
-    var section = currentFamilySection();
+    var formSection = currentFamilySection();
+    /* 대회·수상은 DB 허용 섹션인 'certs' + meta.kind 로 저장합니다 */
+    var section = formSection === 'awards' ? 'certs' : formSection;
     var v = {
       section: section,
       title: (familyEl('familyTitle').value || '').trim(),
       subtitle: (familyEl('familySubtitle').value || '').trim(),
-      status: section === 'certs' ? (familyEl('familyStatus').value || FAMILY_CERT_STATUSES[0]) : '',
+      status: formSection === 'certs' ? (familyEl('familyStatus').value || FAMILY_CERT_STATUSES[0]) : '',
       entry_date: (familyEl('familyDate').value || '').trim(),
       body: (familyEl('familyBodyText').value || '').replace(/\r\n/g, '\n').trim(),
       meta: {}
     };
+    if (formSection === 'awards') {
+      v.meta.kind = (familyEl('familyKind') && familyEl('familyKind').value) || '대회';
+    }
     if (section === 'works') {
       if (familyEl('familyFeatured')) v.meta.featured = !!familyEl('familyFeatured').checked;
       if (familyEl('familyTrack')) v.meta.track = familyEl('familyTrack').value || '작품';
@@ -2692,7 +3058,8 @@
       top.className = 'family-record-top';
       var sec = document.createElement('span');
       sec.className = 'family-record-sec';
-      sec.textContent = FAMILY_SECTION_LABELS[e.section] || e.section;
+      var isAward = e.section === 'certs' && !!awardKindOf(e);
+      sec.textContent = isAward ? '대회·수상' : (FAMILY_SECTION_LABELS[e.section] || e.section);
       top.appendChild(sec);
       if (e.section === 'school' && e.meta) {
         var sm = document.createElement('span');
@@ -2718,7 +3085,12 @@
         wm.textContent = e.meta.track + (e.meta.featured ? ' · 대표' : '');
         top.appendChild(wm);
       }
-      if (e.section === 'certs' && e.status) {
+      if (isAward) {
+        var ak = document.createElement('span');
+        ak.className = 'family-record-status';
+        ak.textContent = awardKindOf(e);
+        top.appendChild(ak);
+      } else if (e.section === 'certs' && e.status) {
         var st = document.createElement('span');
         st.className = 'family-record-status';
         st.textContent = e.status;
@@ -2770,7 +3142,10 @@
     }
     FAMILY.editingId = e.id;
     if (familyEl('familyEditId')) familyEl('familyEditId').value = e.id;
-    var sectionKey = FAMILY_SECTION_META[e.section] ? e.section : (e.section === 'journal' ? 'school' : (e.section === 'bakery' ? 'story' : 'certs'));
+    var mm = e.meta || {};
+    var sectionKey = (e.section === 'certs' && awardKindOf(e)) ? 'awards'
+      : (FAMILY_SECTION_META[e.section] ? e.section
+        : (e.section === 'journal' ? 'school' : (e.section === 'bakery' ? 'tour' : 'certs')));
     selectFamilySection(sectionKey);
     if (familyEl('familyTitle')) familyEl('familyTitle').value = e.title || '';
     if (familyEl('familySubtitle')) familyEl('familySubtitle').value = e.subtitle || '';
@@ -2780,7 +3155,7 @@
     }
     if (familyEl('familyDate')) familyEl('familyDate').value = e.entry_date || '';
     if (familyEl('familyBodyText')) familyEl('familyBodyText').value = e.body || '';
-    var mm = e.meta || {};
+    if (familyEl('familyKind')) familyEl('familyKind').value = mm.kind === '수상' ? '수상' : '대회';
     if (familyEl('familySemester')) familyEl('familySemester').value = mm.semester || (e.section === 'journal' ? '1-1' : '1-1');
     if (familyEl('familySub')) familyEl('familySub').value = e.section === 'journal' ? 'practice' : (mm.sub || 'goal');
     if (familyEl('familyYear')) familyEl('familyYear').value = mm.year || '';
@@ -3151,24 +3526,25 @@
     });
   }
 
-  /* ───────────── 5페이지 전환 · 해시 라우터 (#home #school #library #movies #diary) ───────────── */
-  var PAGE_KEYS = ['home', 'school', 'library', 'movies', 'diary'];
+  /* ───────────── 7페이지 전환 · 해시 라우터 (#home #school #library #movies #diary #tours #schools) ───────────── */
+  var PAGE_KEYS = ['home', 'school', 'library', 'movies', 'diary', 'tours', 'schools'];
   var LEGACY_HASH = {
     'sec-top': 'home', 'sec-about': 'home', 'sec-growth': 'home', 'sec-certs': 'home', 'sec-works': 'home',
-    'sec-portfolio': 'home', 'sec-homelib': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home', 'sec-schools': 'home',
-    about: 'home', growth: 'home', challenge: 'home', works: 'home', gallery: 'home', bakery: 'home',
+    'sec-portfolio': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home',
+    'sec-schools': 'schools',
+    about: 'home', growth: 'home', challenge: 'home', works: 'home', gallery: 'home', bakery: 'tours',
     journal: 'school', school: 'school', reading: 'library', library: 'library',
-    movie: 'movies', movies: 'movies', diary: 'diary'
+    movie: 'movies', movies: 'movies', diary: 'diary', tour: 'tours', tours: 'tours'
   };
-  var SCROLL_TARGETS = { 'sec-about': 'home', 'sec-certs': 'home', 'sec-portfolio': 'home', 'sec-schoolphoto': 'home', 'sec-homelib': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home', 'sec-schools': 'home' };
+  var SCROLL_TARGETS = { 'sec-about': 'home', 'sec-certs': 'home', 'sec-portfolio': 'home', 'sec-schoolphoto': 'home', 'sec-homelib': 'home', 'sec-hometour': 'home', 'sec-calendar': 'home', 'sec-cheers': 'home' };
 
-  var viewState = { page: 'home', schoolSem: '1-1', schoolOpen: [], calY: null, calM: null, calSel: null, pmTrack: '작품', sgTrack: '학교생활' };
+  var viewState = { page: 'home', schoolSem: '1-1', schoolOpen: [], calY: null, calM: null, calSel: null, calView: 'month', calWeek: null, calDay: null, pmTrack: '작품', sgTrack: '학교생활', awardTab: '전체' };
 
   function navItems() { return (D.onepageNav && D.onepageNav.length) ? D.onepageNav : []; }
 
   function buildNav() {
     navList.innerHTML = navItems().map(function (n) {
-      return '<li><a href="#' + n.id + '" data-page="' + n.id + '">' + n.label + '</a></li>';
+      return '<li><a href="#' + n.id + '" data-page="' + n.id + '"' + (n.ariaLabel ? ' aria-label="' + esc(n.ariaLabel) + '"' : '') + '>' + n.label + '</a></li>';
     }).join('');
   }
 
@@ -3288,6 +3664,40 @@
     renderCalendar();
   }
 
+  function shiftCal(delta) {
+    var v = viewState.calView || 'month';
+    if (v === 'week') shiftWeek(delta);
+    else if (v === 'day') shiftDay(delta);
+    else shiftMonth(delta);
+  }
+
+  /* 주별: 고정 달력 주차(그 주 일~토) 안에서만 이동 */
+  function shiftWeek(delta) {
+    var y = viewState.calY, m = viewState.calM, wk = viewState.calWeek || 1;
+    var info = calMonthInfo(y, m);
+    var n = wk + delta;
+    if (n >= 1 && n <= info.rows) { viewState.calWeek = n; renderCalendar(); return; }
+    var start = calWeekStart(y, m, wk);
+    var nd = new Date(start.getFullYear(), start.getMonth(), start.getDate() + delta * 7);
+    var ny = nd.getFullYear(), nm = nd.getMonth() + 1;
+    var ni = calMonthInfo(ny, nm);
+    var row = Math.floor((ni.first + nd.getDate() - 1) / 7) + 1;
+    viewState.calY = ny; viewState.calM = nm; viewState.calWeek = row;
+    renderCalendar();
+  }
+
+  /* 일별: 딱 하루만. 전날/다음날 이동 */
+  function shiftDay(delta) {
+    var t = todayKst();
+    var key = viewState.calDay || viewState.calSel || calKeyOf(t.y, t.m, t.d);
+    var p = key.split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2] + delta);
+    viewState.calDay = calKeyFromDate(d);
+    viewState.calY = d.getFullYear(); viewState.calM = d.getMonth() + 1;
+    viewState.calSel = viewState.calDay;
+    renderCalendar();
+  }
+
   function pmStep(wrap, dir) {
     if (!wrap) return;
     var vp = wrap.querySelector('.pm-viewport');
@@ -3350,14 +3760,73 @@
         return;
       }
 
-      var calBtn = t.closest('[data-cal]');
-      if (calBtn) { shiftMonth(calBtn.getAttribute('data-cal') === 'next' ? 1 : -1); return; }
+      var awardTab = t.closest('[data-award-tab]');
+      if (awardTab) {
+        var at = awardTab.getAttribute('data-award-tab');
+        if (AWARD_TABS.indexOf(at) !== -1) { viewState.awardTab = at; renderAwards(); }
+        return;
+      }
 
-      var dayBtn = t.closest('.cal-day');
+      var calPick = t.closest('[data-cal-pick]');
+      if (calPick) {
+        viewState.calDay = calPick.getAttribute('data-cal-pick');
+        viewState.calSel = viewState.calDay;
+        renderCalendar();
+        return;
+      }
+
+      var calWeekBtn = t.closest('[data-cal-week]');
+      if (calWeekBtn) {
+        viewState.calWeek = parseInt(calWeekBtn.getAttribute('data-cal-week'), 10) || 1;
+        renderCalendar();
+        return;
+      }
+
+      var calViewBtn = t.closest('[data-cal-view]');
+      if (calViewBtn) {
+        var cv = calViewBtn.getAttribute('data-cal-view');
+        if (['month', 'week', 'day'].indexOf(cv) !== -1) {
+          viewState.calView = cv;
+          var tt = todayKst();
+          var tk = calKeyOf(tt.y, tt.m, tt.d);
+          if (cv === 'day' && !viewState.calDay) viewState.calDay = viewState.calSel || tk;
+          if (cv === 'week') {
+            var bkey = viewState.calDay || viewState.calSel;
+            var bk = bkey ? krDateFromKey(bkey) : null;
+            if (bk && bk.y === viewState.calY && bk.m === viewState.calM) {
+              var wi = calMonthInfo(viewState.calY, viewState.calM);
+              viewState.calWeek = Math.floor((wi.first + bk.day - 1) / 7) + 1;
+            } else if (viewState.calY === tt.y && viewState.calM === tt.m) {
+              var wi2 = calMonthInfo(tt.y, tt.m);
+              viewState.calWeek = Math.floor((wi2.first + tt.d - 1) / 7) + 1;
+            } else if (!viewState.calWeek) {
+              viewState.calWeek = 1;
+            }
+          }
+          renderCalendar();
+        }
+        return;
+      }
+
+      var calBtn = t.closest('[data-cal]');
+      if (calBtn) {
+        var act = calBtn.getAttribute('data-cal');
+        if (act === 'prev-day' || act === 'next-day') shiftDay(act === 'next-day' ? 1 : -1);
+        else shiftCal(act === 'next' ? 1 : -1);
+        return;
+      }
+
+      var dayBtn = t.closest('[data-day]');
       if (dayBtn) {
         var dk = dayBtn.getAttribute('data-day');
         var map = calendarMap();
         viewState.calSel = (viewState.calSel === dk) ? null : (map[dk] ? dk : null);
+        if (viewState.calSel) {
+          viewState.calDay = viewState.calSel;
+          var sk = krDateFromKey(viewState.calSel);
+          var si = calMonthInfo(sk.y, sk.m);
+          viewState.calWeek = Math.floor((si.first + sk.day - 1) / 7) + 1;
+        }
         renderCalendar();
         return;
       }
@@ -3405,7 +3874,9 @@
       schoolPageHtml() +
       libraryPageHtml() +
       moviesPageHtml() +
-      diaryPageHtml();
+      diaryPageHtml() +
+      toursPageHtml() +
+      schoolsPageHtml();
 
     var slot = document.getElementById('heroArtSlot');
     if (slot && heroTpl) {
