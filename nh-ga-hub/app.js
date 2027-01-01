@@ -19,8 +19,8 @@
   var DB_ROLE_KEY = { branch_manager: 'branch', vice_branch_manager: 'deputy', edu_manager: 'edu', sales_manager: 'sales' };
   var DB_ROLE_LABEL = { branch_manager: '지점장', vice_branch_manager: '부지점장', edu_manager: '교육매니저', sales_manager: '설계매니저' };
   var REAL_ROLE_DESC = {
-    branch_manager: '전체 대리점·지사·일정·방문일지를 총괄합니다.',
-    vice_branch_manager: '내 구역의 대리점·지사·일정·방문일지를 함께 봅니다.',
+    branch_manager: '전체 대리점·지사·일정·요청일지를 총괄합니다.',
+    vice_branch_manager: '내 구역의 대리점·지사·일정·요청일지를 함께 봅니다.',
     edu_manager: '교육·방문 일정과 자료실·질병코드를 관리합니다.',
     sales_manager: '내 담당 대리점의 실적과 일정·자료를 확인합니다.'
   };
@@ -113,17 +113,84 @@
     { id: 'home', label: '홈', icon: ICONS.home },
     { id: 'schedule', label: '일정', icon: ICONS.cal },
     { id: 'agencies', label: '대리점', icon: ICONS.store },
-    { id: 'visit', label: '방문일지', icon: ICONS.clipboard },
+    { id: 'visit', label: '요청일지', icon: ICONS.clipboard },
     { id: 'resources', label: '자료실', icon: ICONS.folder },
     { id: 'disease', label: '질병코드', icon: ICONS.searchPlus }
   ];
 
   var VISIT_TYPES = {
-    visit: { label: '방문·출근', badge: 'badge-blue' },
+    edu: { label: '교육', badge: 'badge-blue' },
+    visit: { label: '방문', badge: 'badge-blue' },
+    followup: { label: '팔로업', badge: 'badge-red' },
     move: { label: '이동', badge: 'badge-yellow' },
-    leave: { label: '퇴근', badge: 'badge-dark' },
-    followup: { label: '후속 조치', badge: 'badge-red' }
+    leave: { label: '퇴근', badge: 'badge-dark' }
   };
+
+  /* ---------- 요청일지 선택지 (2027-01-01 요청일지 개편) ---------- */
+  var REQ_TYPES = [
+    { id: 'edu', label: '교육' },
+    { id: 'visit', label: '방문' },
+    { id: 'followup', label: '팔로업' }
+  ];
+  var EDU_MOODS = [
+    { id: 'good', label: '좋음' },
+    { id: 'neutral', label: '보통' },
+    { id: 'low', label: '아쉬움' }
+  ];
+  var ABSENCE_TYPES = [
+    { id: 'none', label: '없음' },
+    { id: 'travel', label: '해외여행' },
+    { id: 'workshop', label: '워크샵' },
+    { id: 'other', label: '기타' }
+  ];
+  var SUPPORT_TYPES = [
+    { id: 'operating_cost', label: '운영비' },
+    { id: 'supplies', label: '물품·다과' },
+    { id: 'promo', label: '판촉물' },
+    { id: 'material', label: '교육자료' }
+  ];
+  var REQ_STATUS = [
+    { id: 'received', label: '접수' },
+    { id: 'reviewing', label: '확인' },
+    { id: 'done', label: '완료' }
+  ];
+  var REQ_FILTERS = [
+    { id: 'support', label: '지원요청', ic: '📦' },
+    { id: 'absence', label: '부재예정', ic: '✈️' },
+    { id: 'new', label: '신규체결', ic: '📈' },
+    { id: 'edu', label: '교육요청', ic: '🎓' }
+  ];
+  var REQ_GUIDE_TEXT = '[NH 충청GA 요청일지] https://haeintime.github.io/nh-ga-hub/ — 사번 로그인 → 요청일지 탭 → 요청일지 작성.\n' +
+    '오늘 교육 어땠는지(참석 인원·반응) / 해외여행·워크샵 등 자리 비우는 기간 / 운영비·물품 지원 필요 / 갑자기 들어온 신규 설계·체결(사용인 이름) / 교육 잡아주세요 — 를 남겨주세요.';
+
+  /* ---------- 27년 1월 NH 주요상품 라인업 (27.1월 농협GA소식지 12쪽 · 약관은 nh-terms 비공개 버킷) ---------- */
+  var TERMS_TAG = '~2027.01.03 적용 · 1/4 개정 예정';
+  var PRODUCT_GROUPS = [
+    {
+      id: 'adult', title: '성인/자녀보험',
+      items: [
+        { name: 'NH아이맘헤아림 어린이보험', badges: [{ t: '인기', c: 'hot' }], meta: '1,2종 태아~15세 / 3종 20~30세', note: '납입면제 8종', terms: [{ label: '약관', path: '04-imom-hearim-child-2604-1-2.pdf' }] },
+        { name: 'NH가성비굿 건강보험', badges: [], meta: '갱신형 15~90세 / 세만기형 15~70세 · 1~6종', note: '납입면제 8종', terms: [{ label: '갱신형', path: '01-gasbibigut-2604-renew-1-2.pdf' }, { label: '세만기형', path: '01-gasbibigut-2604-semangi-3-6.pdf' }] },
+        { name: 'NH 5.N.5 굿플러스 건강보험(1040)', badges: [], meta: '10~40세 · 1,2종', note: '무사고전환할인 15년 · 납입면제 7종', terms: [{ label: '약관', path: '02-5n5-goodplus-1040-2609-1-2.pdf' }] },
+        { name: 'NH 5.N.5 굿플러스 건강보험(4160)', badges: [{ t: '1월 개정', c: 'rev' }], meta: '41~60세 · 3,4종', note: '무사고전환할인 15년 · 납입면제 8종', terms: [], pending: '약관 준비중' }
+      ]
+    },
+    {
+      id: 'simple', title: '유병자 간편',
+      items: [
+        { name: 'NH 3.10.5 고당지 건강', badges: [{ t: '고당지', c: 'plain' }], meta: '20~80세 · 1종', note: '납입면제 5종', terms: [{ label: '약관', path: '05-hearim-3-10-5-godangji-1.pdf' }] },
+        { name: 'NH 뉴헤아림 3.10.10 건강', badges: [{ t: '인기', c: 'hot' }, { t: '뇌,허', c: 'plain' }], meta: '20~80세 · 1~2종', note: '납입면제 5종', terms: [{ label: '약관', path: '06-newhearim-3-10-10-1-2.pdf' }] },
+        { name: '3N5', badges: [], meta: '3월 출시예정', note: '', terms: [], soon: '3월 출시' },
+        { name: 'NH헤아림355 건강보험', badges: [], meta: '20~90세 · 1~4종', note: '', terms: [{ label: '갱신형', path: '07-hearim355-2604-renew-1-2.pdf' }, { label: '세만기형', path: '07-hearim355-2604-semangi-3-4.pdf' }] },
+        { name: 'NH올원더풀 백년동행 간병보험(355)', badges: [{ t: '인기', c: 'hot' }], meta: '40~80세 · 1~3종', note: '장기요양진단 납입면제', terms: [{ label: '약관', path: '08-allwell-100year-care-2601-1-3.pdf' }] }
+      ]
+    }
+  ];
+  function productAllTerms() {
+    var out = [];
+    PRODUCT_GROUPS.forEach(function (g) { g.items.forEach(function (it) { (it.terms || []).forEach(function (t) { out.push(t.path); }); }); });
+    return out;
+  }
 
   var AMOUNT_FILTERS = [
     { id: 'all', label: '전체' },
@@ -182,6 +249,9 @@
     integQuery: '',
     integCat: 'all',
     visitForm: { q: '', branchId: '', type: 'visit', memo: '', nextVisit: false },
+    reqFilter: 'all',
+    reqForm: null,
+    awards: null,
     resQuery: '',
     resCat: 'all',
     codeQuery: '',
@@ -484,14 +554,22 @@
     if (r.pages) meta.push(r.pages + '페이지');
     if (r.tags && r.tags.length) meta.push(r.tags.join(' · '));
     var warn = warnBadgesHtml(r.tags);
-    return '<button type="button" class="res-card" data-action="open-resource" data-id="' + esc(r.id) + '">' +
+    var inner =
       '<span class="res-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
         '<span class="res-date">' + esc(dateTxt) + '</span></span>' +
       '<b class="res-title">' + esc(r.title) + '</b>' +
       (warn ? '<span class="res-warns">' + warn + '</span>' : '') +
       '<p class="res-summary">' + esc(r.summary) + '</p>' +
-      '<span class="res-meta">' + esc(meta.join(' · ')) + '</span>' +
-    '</button>';
+      '<span class="res-meta">' + esc(meta.join(' · ')) + '</span>';
+    if (state.mode === 'real' && r.category === '약관' && r.storagePath) {
+      return '<div class="res-card res-card-term" role="button" tabindex="0" data-action="open-resource" data-id="' + esc(r.id) + '">' + inner +
+        '<div class="res-acts">' +
+          '<button type="button" class="res-act res-act-open" data-action="open-term" data-path="' + esc(r.storagePath) + '">📄 바로 열기</button>' +
+          '<button type="button" class="res-act" data-action="save-term" data-path="' + esc(r.storagePath) + '">저장</button>' +
+        '</div>' +
+      '</div>';
+    }
+    return '<button type="button" class="res-card" data-action="open-resource" data-id="' + esc(r.id) + '">' + inner + '</button>';
   }
 
   /* =====================================================================
@@ -703,100 +781,500 @@
   }
 
   /* =====================================================================
-     방문일지 탭 (전원 공통)
+     요청일지 탭 (2027-01-01 방문일지 → 요청일지 전면 개편 · 전원 공통)
      ===================================================================== */
-  function tlItemHtml(v, withDate) {
+  function reqHeadHtml() {
+    var now = new Date();
+    var roleLbl = (ROLE_META[state.role] || ROLE_META.branch).label;
+    return '<div class="page-head req-page-head"><div class="req-page-title"><h1>요청일지</h1>' +
+      '<p>' + esc(fmtDateKr(now)) + ' · ' + esc(roleLbl) + ' · 교육 결과·부재 일정·지원 요청·신규 체결·교육 요청</p></div>' +
+      '<button type="button" class="req-copy-btn" data-action="copy-req-guide" aria-label="내 피클에 복붙할 안내 복사">복붙 안내 복사</button></div>';
+  }
+  function viewVisit() {
+    var isReal = state.mode === 'real';
+    var visits = (state.visits || []).slice().sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+    var c = reqCounts(visits);
+    var list = visits.filter(function (v) { return reqMatchesFilter(v, state.reqFilter); });
+    var pending = visits.filter(function (v) { return (v.requestStatus || 'received') !== 'done'; }).length;
+
+    var h = reqHeadHtml();
+    h += '<div class="req-top-row">' +
+      '<button type="button" class="req-new-btn" data-action="open-request-sheet">＋ 요청일지 작성</button>' +
+      '<span class="req-top-note">' + (isReal ? '접수 ' + c.all + '건 · 처리 전 ' + pending + '건' : '샘플 모드') + '</span>' +
+    '</div>';
+    h += '<div class="req-filters">' +
+      '<button type="button" class="req-fbtn rf-all' + (state.reqFilter === 'all' ? ' on' : '') + '" data-action="set-req-filter" data-value="all" aria-pressed="' + (state.reqFilter === 'all' ? 'true' : 'false') + '"><span class="req-fbtn-ic">📋</span><span class="req-fbtn-lbl">전체</span><b>' + c.all + '</b></button>' +
+      reqBadgeButtonsHtml(c, 'set-req-filter') +
+    '</div>';
+
+    h += '<div class="section-head"><h2 class="section-title">' + (state.reqFilter === 'all' ? '요청 목록' : esc(optLabel(REQ_FILTERS, state.reqFilter) + ' 목록')) + '</h2><span class="section-sub">' + list.length + '건' + (isReal ? ' · Supabase 저장' : ' · 기기 임시 저장') + '</span></div>';
+    h += list.length
+      ? '<div class="req-list">' + list.map(reqLogHtml).join('') + '</div>'
+      : '<div class="empty">' + (state.reqFilter === 'all' ? '아직 요청일지 기록이 없어요.<br>＋ 요청일지 작성으로 오늘 교육·부재·지원 요청을 남겨보세요.' : '이 조건에 맞는 요청이 없어요.') + '</div>';
+
+    if (canHandleReq()) {
+      h += '<p class="req-foot-note">지점장·부지점장·관리자는 각 요청 카드의 <b>접수 → 확인 → 완료</b>를 탭해서 바로 바꿀 수 있어요. (DB 저장)</p>';
+    }
+    return h;
+  }
+
+  /* ---------- 요청일지 작성 바텀시트 ---------- */
+  function reqBranchOptionsHtml() {
+    var q = String(state.reqForm.q || '').trim();
+    var list = state.branches.filter(function (b) { return branchMatchesQuery(b, q); });
+    return '<option value="">지사 선택</option>' + list.map(function (b) {
+      return '<option value="' + esc(b.id) + '"' + (state.reqForm.branchId === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(b.hqName || '') + '</option>';
+    }).join('');
+  }
+  function renderRequestSheet() {
+    var sheet = document.getElementById('agency-sheet');
+    var f = state.reqForm || (state.reqForm = newReqForm());
+    var isEdu = f.type === 'edu';
+    var hasAbs = f.absenceType && f.absenceType !== 'none';
+    sheet.innerHTML =
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">요청일지 · 10초 입력</span><h3 class="sheet-title">요청일지 작성</h3></div>' +
+        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
+      '<div class="vs-field"><label class="field-label" for="rf-search">지사명 검색</label>' +
+        '<input id="rf-search" class="field-input" type="search" placeholder="지사명 · 본점명 · 지사코드" value="' + esc(f.q) + '" autocomplete="off"></div>' +
+      '<div class="vs-field"><label class="field-label" for="rf-branch">지사 선택</label>' +
+        '<select id="rf-branch" class="field-select">' + reqBranchOptionsHtml() + '</select></div>' +
+      '<div class="vs-field"><label class="field-label" for="rf-date">날짜</label>' +
+        '<input id="rf-date" class="field-input" type="date" value="' + esc(f.date || dateKey(new Date())) + '"></div>' +
+      '<div class="vs-field"><span class="field-label">유형</span><div class="pills vs-types">' +
+        REQ_TYPES.map(function (t) { return '<button type="button" class="pill' + (f.type === t.id ? ' active' : '') + '" data-action="rf-set" data-field="type" data-value="' + t.id + '">' + t.label + '</button>'; }).join('') +
+      '</div></div>' +
+
+      '<div class="rf-block' + (isEdu ? ' is-focus' : '') + '">' +
+        '<div class="rf-block-head">🎓 교육 결과' + (isEdu ? '<span class="rf-focus-tag">오늘 교육 어땠나요?</span>' : '') + '</div>' +
+        '<div class="field-row">' +
+          '<div><label class="field-label" for="rf-attendees">참석 인원</label><div class="rf-unit"><input id="rf-attendees" class="field-input" type="number" inputmode="numeric" min="0" max="10000" placeholder="0" value="' + esc(f.eduAttendees === '' ? '' : String(f.eduAttendees)) + '"><span>명</span></div></div>' +
+          '<div><span class="field-label">반응</span><div class="pills rf-pills">' +
+            EDU_MOODS.map(function (m) { return '<button type="button" class="pill' + (f.eduMood === m.id ? ' active' : '') + '" data-action="rf-set" data-field="eduMood" data-value="' + m.id + '">' + m.label + '</button>'; }).join('') +
+          '</div></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="rf-block">' +
+        '<div class="rf-block-head">✈️ 부재·특이 일정</div>' +
+        '<div class="pills rf-pills">' + ABSENCE_TYPES.map(function (a) { return '<button type="button" class="pill' + (f.absenceType === a.id ? ' active' : '') + '" data-action="rf-absence" data-value="' + a.id + '">' + a.label + '</button>'; }).join('') + '</div>' +
+        (hasAbs ? '<div class="field-row rf-range"><div><label class="field-label" for="rf-abs-start">시작일</label><input id="rf-abs-start" class="field-input" type="date" value="' + esc(f.absenceStart) + '"></div>' +
+          '<div><label class="field-label" for="rf-abs-end">종료일</label><input id="rf-abs-end" class="field-input" type="date" value="' + esc(f.absenceEnd) + '"></div></div>' : '') +
+      '</div>' +
+
+      '<div class="rf-block">' +
+        '<div class="rf-block-head">📦 지원 요청 <small>여러 개 선택</small></div>' +
+        '<div class="pills rf-pills rf-multi">' + SUPPORT_TYPES.map(function (s) { var on = f.supportTypes.indexOf(s.id) > -1; return '<button type="button" class="pill' + (on ? ' active' : '') + '" data-action="rf-support" data-value="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + '</button>'; }).join('') + '</div>' +
+        '<input id="rf-support-note" class="field-input rf-mt" type="text" maxlength="80" placeholder="지원 상세 메모 (선택) · 예: 다음 주 화요일 다과 20인분" value="' + esc(f.supportNote) + '" autocomplete="off">' +
+      '</div>' +
+
+      '<div class="rf-block">' +
+        '<div class="rf-block-head">📈 신규 설계·체결</div>' +
+        '<label class="vs-next rf-chk" for="rf-new"><input type="checkbox" id="rf-new"' + (f.hasNewActivity ? ' checked' : '') + '><span>설계·체결 신호 있음 <small>(갑자기 들어와 체결)</small></span></label>' +
+        (f.hasNewActivity ? '<input id="rf-agent" class="field-input rf-mt" type="text" maxlength="60" placeholder="사용인(설계사) 이름 · 예: 홍길동" value="' + esc(f.agentNames) + '" autocomplete="off">' : '') +
+        '<label class="vs-next rf-chk" for="rf-edu-req"><input type="checkbox" id="rf-edu-req"' + (f.needsEducation ? ' checked' : '') + '><span>🙋 교육 잡아주세요</span></label>' +
+      '</div>' +
+
+      '<div class="vs-field"><label class="field-label" for="rf-memo">한 줄 메모 (선택)</label>' +
+        '<input id="rf-memo" class="field-input" type="text" maxlength="80" placeholder="예: 오늘 신담보 교육 20명 · 반응 좋음" value="' + esc(f.memo) + '" autocomplete="off"></div>' +
+      '<button type="button" class="vs-submit" data-action="rf-submit">요청일지 저장</button>' +
+      '<p class="sheet-note">저장 · Supabase visit_logs (요청일지) · 내 계정</p>';
+  }
+  function openRequestSheet() {
+    if (state.mode !== 'real' || !state.profile) { toast('로그인 후 사용할 수 있어요'); return; }
+    state.reqForm = newReqForm();
+    renderRequestSheet();
+    openSheet(document.getElementById('agency-sheet'));
+  }
+  function submitRequestSheet() {
+    var f = state.reqForm || {};
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === f.branchId) { b = state.branches[i]; break; } }
+    if (!b) { toast('지사를 먼저 선택해 주세요'); return; }
+    if (state.mode !== 'real') { toast('로그인 후 저장할 수 있어요'); return; }
+    var isEdu = f.type === 'edu';
+    var hasAbs = f.absenceType && f.absenceType !== 'none';
+    var payload = {
+      type: f.type, place: b.name, memo: (f.memo || '').trim(), regionId: state.profile.region_id || null, branchId: b.id, nextVisit: false,
+      date: f.date || dateKey(new Date()),
+      eduAttendees: (isEdu && f.eduAttendees !== '' && f.eduAttendees != null) ? Number(f.eduAttendees) : null,
+      eduMood: isEdu ? (f.eduMood || null) : null,
+      absenceType: hasAbs ? f.absenceType : 'none',
+      absenceStart: hasAbs ? (f.absenceStart || null) : null,
+      absenceEnd: hasAbs ? (f.absenceEnd || null) : null,
+      supportTypes: f.supportTypes || [],
+      supportNote: (f.supportNote || '').trim() || null,
+      hasNewActivity: !!f.hasNewActivity,
+      agentNames: f.hasNewActivity ? ((f.agentNames || '').trim() || null) : null,
+      needsEducation: !!f.needsEducation
+    };
+    REAL.insertVisit(payload).then(function () { return reloadRealVisits(); }).then(function () {
+      closeSheets();
+      rerenderKeepScroll();
+      toast('요청일지 저장 완료 · ' + b.name);
+    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
+  }
+  function setReqStatus(id, status) {
+    if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
+    if (!canHandleReq()) { toast('지점장·부지점장·관리자만 상태를 바꿀 수 있어요'); return; }
+    var v = null;
+    for (var i = 0; i < state.visits.length; i++) if (state.visits[i].id === id) { v = state.visits[i]; break; }
+    if (!v) return;
+    if ((v.requestStatus || 'received') === status) return;
+    REAL.updateVisitStatus(id, status).then(function () {
+      return reloadRealVisits();
+    }).then(function () {
+      rerenderKeepScroll();
+      toast('요청 상태 · ' + reqStatusLabel(status));
+    }).catch(function (err) { toast('상태 변경 실패: ' + (err.message || err)); });
+  }
+  function copyReqGuide() {
+    var txt = REQ_GUIDE_TEXT;
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select(); ta.setSelectionRange(0, txt.length);
+        var ok = document.execCommand('copy');
+        ta.remove();
+        toast(ok ? '복사했어요 · 피클에 붙여넣기' : '복사하지 못했어요');
+      } catch (e) { toast('복사하지 못했어요'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('복사했어요 · 피클에 붙여넣기'); }).catch(fallback);
+    } else fallback();
+  }
+
+  /* =====================================================================
+     서명 URL · 약관(nh-terms) · 시상안(nh-awards) · 요청일지 공통 헬퍼 (2027-01-01)
+     ===================================================================== */
+  var SIGN_CACHE = {};
+  function showModalEl() {
+    document.getElementById('modal-backdrop').classList.add('open');
+    document.body.classList.add('sheet-open');
+    var m = document.getElementById('resource-modal');
+    if (m) m.scrollTop = 0;
+  }
+  function fmtFileSize(bytes) {
+    var n = Number(bytes || 0);
+    if (!n) return '';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + 'MB';
+    if (n >= 1024) return Math.round(n / 1024) + 'KB';
+    return n + 'B';
+  }
+  function signedTermUrl(path, download) {
+    var key = 'term|' + path + '|' + (download || '');
+    var c = SIGN_CACHE[key];
+    if (c && c.exp > Date.now()) return Promise.resolve(c.url);
+    return REAL.signTerm(path, download || undefined).then(function (url) {
+      SIGN_CACHE[key] = { url: url, exp: Date.now() + 52000 };
+      return url;
+    });
+  }
+  function signedAwardUrl(path, download) {
+    var key = 'award|' + path + '|' + (download || '');
+    var c = SIGN_CACHE[key];
+    if (c && c.exp > Date.now()) return Promise.resolve(c.url);
+    return REAL.signAward(path, download || undefined).then(function (url) {
+      SIGN_CACHE[key] = { url: url, exp: Date.now() + 112000 };
+      return url;
+    });
+  }
+  function termInfo(path) {
+    var list = state.resources || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].storagePath === path) return { id: list[i].id, title: list[i].title, sizeBytes: list[i].fileSizeBytes, summary: list[i].summary || '' };
+    }
+    return null;
+  }
+  function termDownloadName(path) {
+    var info = termInfo(path);
+    return (info && info.title ? info.title : String(path || '약관').replace(/\.pdf$/i, '')) + '.pdf';
+  }
+  function triggerDownload(url, filename) {
+    var a = document.createElement('a');
+    a.href = url; a.download = filename; a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { try { a.remove(); } catch (e) { /* 무시 */ } }, 300);
+  }
+
+  /* ---------- 약관 모달 (바로 열기 / 저장) ---------- */
+  function openTermModal(path) {
+    if (!path) return;
+    if (state.mode !== 'real') { toast('로그인 후 약관을 열 수 있어요'); return; }
+    var info = termInfo(path);
+    var dlName = termDownloadName(path);
+    var modal = document.getElementById('resource-modal');
+    modal.innerHTML =
+      '<div class="modal-top"><span class="cat-badge cat-약관">약관</span>' +
+        '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
+      '<h3 class="modal-title">' + esc(info ? info.title : path) + '</h3>' +
+      '<div class="term-meta"><span class="term-tag">' + esc(TERMS_TAG) + '</span>' + (info && info.sizeBytes ? ' · ' + esc(fmtFileSize(info.sizeBytes)) : '') + '</div>' +
+      '<div id="term-actions" class="term-actions"><div class="term-loading">서명 링크 발급 중…</div></div>' +
+      '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
+      '<p class="modal-note">비공개 저장소 nh-terms · 로그인한 직원에게만 열리는 60초 링크</p>';
+    showModalEl();
+    Promise.all([signedTermUrl(path, ''), signedTermUrl(path, dlName)]).then(function (urls) {
+      var el = document.getElementById('term-actions');
+      if (!el) return;
+      el.innerHTML =
+        '<a class="drive-btn term-open-btn" href="' + esc(urls[0]) + '" target="_blank" rel="noopener noreferrer">' + ICONS.external + '<span>바로 열기</span></a>' +
+        '<a class="term-save-btn" href="' + esc(urls[1]) + '" download="' + esc(dlName) + '">저장</a>';
+    }).catch(function (err) {
+      var el = document.getElementById('term-actions');
+      if (el) el.innerHTML = '<div class="term-error">약관 링크를 발급하지 못했어요.<br>' + esc((err && err.message) || '') + '</div>';
+    });
+  }
+  function saveTerm(path) {
+    if (!path) return;
+    if (state.mode !== 'real') { toast('로그인 후 약관을 저장할 수 있어요'); return; }
+    var dlName = termDownloadName(path);
+    toast('약관 저장 준비 중…');
+    signedTermUrl(path, dlName).then(function (url) {
+      triggerDownload(url, dlName);
+      toast('약관 저장을 시작했어요');
+    }).catch(function (err) {
+      toast('약관 저장 실패: ' + ((err && err.message) || err));
+    });
+  }
+
+  /* ---------- 27년 1월 NH 주요상품 라인업 카드 ---------- */
+  function productTermsHtml(it) {
+    if (it.soon) return '<span class="prod-soon">' + esc(it.soon) + '</span>';
+    if (it.terms && it.terms.length) {
+      return '<div class="prod-terms' + (it.terms.length > 1 ? ' two' : '') + '">' + it.terms.map(function (t) {
+        return '<button type="button" class="pt-terms" data-action="open-term" data-path="' + esc(t.path) + '" aria-label="' + esc(it.name + ' ' + t.label + ' 약관 열기') + '"><span class="pt-ico">📄</span>' + esc(t.label) + '</button>';
+      }).join('') + '</div>';
+    }
+    return '<span class="prod-pending">' + esc(it.pending || '약관 준비중') + '<small>1/4 개정 예정</small></span>';
+  }
+  function productsCardHtml() {
+    var h = '<section class="section prod-sec" id="products-lineup">';
+    h += '<div class="section-head"><h2 class="section-title">27년 1월 NH 주요상품 라인업</h2><span class="section-sub">' + productAllTerms().length + '개 약관</span></div>';
+    h += '<div class="prod-top"><span class="prod-shield">📄</span><span>각 상품 오른쪽 <b>📄 약관</b>을 탭하면 바로 열기 · 저장</span></div>';
+    h += '<div class="term-meta"><span class="term-tag">' + esc(TERMS_TAG) + '</span></div>';
+    PRODUCT_GROUPS.forEach(function (g) {
+      h += '<div class="prod-group"><div class="prod-group-head"><b>' + esc(g.title) + '</b><span>' + g.items.length + '종</span></div>';
+      h += '<div class="prod-list">' + g.items.map(function (it) {
+        return '<div class="prod-row">' +
+          '<div class="prod-main">' +
+            '<div class="prod-name-line"><b class="prod-name">' + esc(it.name) + '</b>' +
+              (it.badges || []).map(function (b) { return '<span class="prod-tag pt-' + esc(b.c || 'plain') + '">' + esc(b.t) + '</span>'; }).join('') +
+            '</div>' +
+            '<div class="prod-meta">' + esc(it.meta) + '</div>' +
+            (it.note ? '<div class="prod-note">' + esc(it.note) + '</div>' : '') +
+          '</div>' +
+          '<div class="prod-side">' + productTermsHtml(it) + '</div>' +
+        '</div>';
+      }).join('') + '</div></div>';
+    });
+    h += '</section>';
+    return h;
+  }
+
+  /* ---------- 시상안 (모대리점별 1쪽/2쪽 · 없으면 공통 폴백) ---------- */
+  function shortPeriod(label) {
+    return String(label || '').replace(/^20(\d\d)년/, '$1년').replace(/\s+/g, ' ').trim();
+  }
+  function awardByKey(key) {
+    var aw = state.awards;
+    if (!aw || !aw.sets) return null;
+    for (var i = 0; i < aw.sets.length; i++) if (aw.sets[i].key === key) return aw.sets[i];
+    return null;
+  }
+  function awardForAgency(agencyId) {
+    var aw = state.awards;
+    if (!aw) return null;
+    if (agencyId && aw.byAgencyId && aw.byAgencyId[agencyId]) return aw.byAgencyId[agencyId];
+    return aw.common || null;
+  }
+  function awardQuickHtml() {
+    var aw = state.awards;
+    if (!aw || !aw.sets || !aw.sets.length) return '';
+    var h = '<section class="section award-quick">';
+    h += '<div class="section-head"><h2 class="section-title">🏆 ' + esc(shortPeriod(aw.periodLabel)) + ' 시상안 모아보기</h2><span class="section-sub">' + aw.sets.length + '세트</span></div>';
+    h += '<div class="award-chips">' + aw.sets.map(function (s) {
+      return '<button type="button" class="award-chip' + (s.isCommon ? ' is-common' : '') + '" data-action="open-award" data-award="' + esc(s.key) + '">🏆 ' + esc(s.isCommon ? '공통(기본)' : s.displayName) + '</button>';
+    }).join('') + '</div>';
+    h += '</section>';
+    return h;
+  }
+  var awardView = { key: null, pageIdx: 0 };
+  var awLoadSeq = 0;
+  function openAward(key) {
+    if (state.mode !== 'real') { toast('로그인 후 시상안을 볼 수 있어요'); return; }
+    var set = awardByKey(key);
+    if (!set || !set.pages.length) { toast('시상안을 찾지 못했어요'); return; }
+    awardView = { key: key, pageIdx: 0 };
+    renderAwardModal();
+    showModalEl();
+  }
+  function renderAwardModal() {
+    var set = awardByKey(awardView.key);
+    if (!set) return;
+    var modal = document.getElementById('resource-modal');
+    var page = set.pages[awardView.pageIdx] || set.pages[0];
+    var titleName = set.isCommon ? '공통(기본)' : set.displayName;
+    var title = titleName + ' · ' + shortPeriod(set.periodLabel) + ' 장기보험 시상';
+    var tabs = set.pages.map(function (p, i) {
+      var lbl = p.pageNo === 1 ? '장기보험 시상표' : '별도시책 · 기준';
+      return '<button type="button" class="aw-tab' + (i === awardView.pageIdx ? ' on' : '') + '" data-action="award-page" data-idx="' + i + '">' + p.pageNo + '쪽 <small>' + esc(lbl) + '</small></button>';
+    }).join('');
+    modal.innerHTML =
+      '<div class="modal-top"><span class="cat-badge cat-시상표">🏆 시상안</span>' +
+        '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
+      '<h3 class="modal-title aw-title">' + esc(title) + '</h3>' +
+      '<div class="aw-tabs" role="tablist">' + tabs + '</div>' +
+      '<div class="aw-img-wrap" id="aw-img-wrap"><div class="aw-loading">시상안 이미지 불러오는 중…</div></div>' +
+      (set.note ? '<p class="aw-note">※ ' + esc(set.note) + '</p>' : '') +
+      '<div class="aw-foot"><button type="button" class="aw-save" data-action="award-save">현재 쪽 저장</button></div>' +
+      '<p class="modal-note">' + esc(page.title) + ' · ' + esc(shortPeriod(set.periodLabel)) + ' · 비공개 시상안(로그인 직원 전용)</p>';
+    loadAwardImage(set, page);
+  }
+  function loadAwardImage(set, page) {
+    var seq = ++awLoadSeq;
+    var titleName = set.isCommon ? '공통(기본)' : set.displayName;
+    var alt = titleName + ' ' + page.pageNo + '쪽 ' + page.title;
+    signedAwardUrl(page.path, '').then(function (url) {
+      if (seq !== awLoadSeq) return;
+      var w = document.getElementById('aw-img-wrap');
+      if (!w) return;
+      w.innerHTML = '';
+      w.classList.remove('is-loaded');
+      var img = document.createElement('img');
+      img.className = 'aw-img';
+      img.alt = alt;
+      if (page.width) img.width = page.width;
+      if (page.height) img.height = page.height;
+      img.onload = function () { if (seq === awLoadSeq) w.classList.add('is-loaded'); };
+      img.onerror = function () { if (seq === awLoadSeq) w.innerHTML = '<div class="aw-error">이미지를 불러오지 못했어요.<br>잠시 후 다시 열어 주세요.</div>'; };
+      img.src = url;
+      w.appendChild(img);
+    }).catch(function (err) {
+      if (seq !== awLoadSeq) return;
+      var w = document.getElementById('aw-img-wrap');
+      if (w) w.innerHTML = '<div class="aw-error">시상안 링크를 발급하지 못했어요.<br>' + esc((err && err.message) || '') + '</div>';
+    });
+  }
+  function saveAwardPage() {
+    var set = awardByKey(awardView.key);
+    if (!set) return;
+    var page = set.pages[awardView.pageIdx] || set.pages[0];
+    var titleName = set.isCommon ? '공통(기본)' : set.displayName;
+    var dlName = shortPeriod(set.periodLabel).replace(/\s+/g, '') + '_시상안_' + titleName + '_' + page.pageNo + '쪽.jpg';
+    toast('시상안 저장 준비 중…');
+    signedAwardUrl(page.path, dlName).then(function (url) {
+      triggerDownload(url, dlName);
+      toast('시상안 저장을 시작했어요');
+    }).catch(function (err) {
+      toast('시상안 저장 실패: ' + ((err && err.message) || err));
+    });
+  }
+
+  /* ---------- 요청일지 공통 ---------- */
+  function reqStatusLabel(id) {
+    for (var i = 0; i < REQ_STATUS.length; i++) if (REQ_STATUS[i].id === id) return REQ_STATUS[i].label;
+    return '접수';
+  }
+  function optLabel(arr, id) {
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i].label;
+    return '';
+  }
+  function reqMatchesFilter(v, f) {
+    if (f === 'support') return !!(v.supportTypes && v.supportTypes.length);
+    if (f === 'absence') return !!(v.absenceType && v.absenceType !== 'none');
+    if (f === 'new') return !!v.hasNewActivity;
+    if (f === 'edu') return !!v.needsEducation;
+    return true;
+  }
+  function reqCounts(list) {
+    var c = { all: 0, support: 0, absence: 0, 'new': 0, edu: 0 };
+    (list || []).forEach(function (v) {
+      c.all++;
+      REQ_FILTERS.forEach(function (f) { if (reqMatchesFilter(v, f.id)) c[f.id]++; });
+    });
+    return c;
+  }
+  function canHandleReq() {
+    if (state.mode !== 'real' || !state.profile) return false;
+    var r = state.profile.role;
+    return r === 'branch_manager' || r === 'vice_branch_manager' || !!state.isAdmin;
+  }
+  function canDeleteReq(v) {
+    if (state.mode !== 'real' || !state.profile) return true;
+    return v.authorId === state.profile.id || state.profile.role === 'branch_manager' || !!state.isAdmin;
+  }
+  function reqBadgeButtonsHtml(c, action) {
+    return REQ_FILTERS.map(function (f) {
+      var on = action === 'set-req-filter' && state.reqFilter === f.id;
+      return '<button type="button" class="req-fbtn rf-' + f.id + (on ? ' on' : '') + '" data-action="' + action + '" data-value="' + f.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="req-fbtn-ic">' + f.ic + '</span><span class="req-fbtn-lbl">' + f.label + '</span><b>' + c[f.id] + '</b></button>';
+    }).join('');
+  }
+  function fmtRange(a, b) {
+    function s(x) { var p = String(x || '').split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : ''; }
+    var sa = s(a), sb = s(b);
+    if (sa && sb) return sa + '~' + sb;
+    if (sa) return sa + '~';
+    if (sb) return '~' + sb;
+    return '';
+  }
+  function reqLogHtml(v) {
     var t = VISIT_TYPES[v.type] || VISIT_TYPES.visit;
     var d = new Date(v.ts);
-    var timeLbl = (withDate ? (d.getMonth() + 1) + '/' + d.getDate() + ' ' : '') + hhmm(v.ts);
-    var detail = [v.authorName ? '[' + v.authorName + ']' : null, v.place, v.memo].filter(Boolean).join(' · ');
-    var canDel = state.mode !== 'real' || !state.profile || v.authorId === state.profile.id || state.profile.role === 'branch_manager';
-    return '<div class="tl-item tl-' + esc(v.type) + '">' +
-      '<span class="tl-dot"></span>' +
-      '<div class="tl-body">' +
-        '<div class="tl-top"><b>' + esc(timeLbl) + '</b><span class="badge ' + t.badge + '">' + t.label + '</span>' +
-          (v.nextVisit ? '<span class="badge badge-next">다음 방문</span>' : '') +
-          (canDel ? '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="기록 삭제">×</button>' : '') + '</div>' +
-        '<p>' + (detail ? esc(detail) : '메모 없음') + '</p>' +
-      '</div>' +
-    '</div>';
-  }
+    var timeLbl = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(v.ts);
+    var st = v.requestStatus || 'received';
+    var handle = canHandleReq();
+    var chips = [];
+    if (v.eduAttendees != null || v.eduMood) {
+      var moodTxt = v.eduMood ? ' · 반응 ' + optLabel(EDU_MOODS, v.eduMood) : '';
+      var cntTxt = v.eduAttendees != null ? '참석 ' + v.eduAttendees + '명' : '교육';
+      chips.push('<span class="rc rc-edu">🎓 ' + esc(cntTxt + moodTxt) + '</span>');
+    }
+    if (v.absenceType && v.absenceType !== 'none') {
+      var rng = fmtRange(v.absenceStart, v.absenceEnd);
+      chips.push('<span class="rc rc-abs">✈️ ' + esc(optLabel(ABSENCE_TYPES, v.absenceType) + (rng ? ' ' + rng : '')) + '</span>');
+    }
+    if (v.supportTypes && v.supportTypes.length) {
+      chips.push('<span class="rc rc-sup">📦 ' + esc(v.supportTypes.map(function (x) { return optLabel(SUPPORT_TYPES, x) || x; }).join(' · ')) + '</span>');
+    }
+    if (v.hasNewActivity) {
+      chips.push('<span class="rc rc-new">📈 신규 체결' + (v.agentNames ? ' · ' + esc(v.agentNames) : '') + '</span>');
+    }
+    if (v.needsEducation) chips.push('<span class="rc rc-edureq">🙋 교육 잡아주세요</span>');
 
-  function shareRowHtml(c) {
-    var day = c.offset === 0 ? '오늘' : c.offset === 1 ? '내일' : DOW[c.dow] + '요일';
-    var tagCls = c.tag === '교육' ? 'tag-edu' : 'tag-visit';
-    return '<div class="share-row">' +
-      '<div class="share-date"><b>' + c.month + '/' + c.day + '</b><span>' + day + '</span></div>' +
-      '<div class="share-main"><b>' + esc(c.title) + '</b><span>' + esc(c.time) + ' · ' + esc(c.place) + '</span></div>' +
-      '<span class="tag ' + tagCls + '">' + esc(c.tag) + '</span>' +
-    '</div>';
-  }
-
-  function viewVisit() {
-    var now = new Date();
-    var today = dateKey(now);
-    var todayList = state.visits.filter(function (v) { return v.date === today; })
-      .sort(function (a, b) { return a.ts.localeCompare(b.ts); });
-    var wb = weekBounds();
-    var weekList = state.visits.filter(function (v) { return v.date >= wb.start && v.date <= wb.end; })
-      .sort(function (a, b) { return b.ts.localeCompare(a.ts); });
-    var counts = { visit: 0, move: 0, leave: 0, followup: 0 };
-    weekList.forEach(function (v) { if (counts[v.type] != null) counts[v.type]++; });
-
-    var h = pageHead('방문일지', fmtDateKr(now) + ' · ' + ROLE_META[state.role].label + ' 공통');
-    h += '<div class="card visit-card">' +
-      '<div class="visit-card-title">' + ICONS.clipboard + '오늘 원탭 보고 <small>버튼 한 번으로 지금 시각이 기록됩니다</small></div>' +
-      '<div class="visit-fields">' +
-        '<div><label class="field-label" for="visit-place">' + (state.mode === 'real' ? '지사 (선택)' : '대리점 (선택)') + '</label>' +
-          '<select id="visit-place" class="field-select"><option value="">' + (state.mode === 'real' ? '지사 선택 안 함' : '대리점 선택 안 함') + '</option>' +
-          (state.mode === 'real'
-            ? state.branches.map(function (b) { return '<option value="' + esc(b.name) + '">' + esc(b.name) + ' (' + esc(b.hqName || b.regionName || '') + ')</option>'; }).join('')
-            : state.agencies.map(function (a) { return '<option value="' + esc(a.name) + '">' + esc(a.name) + ' (' + esc(a.region || a.regionName || '') + ')</option>'; }).join('')) +
-          '</select></div>' +
-        '<div><label class="field-label" for="visit-memo">메모 (선택)</label>' +
-          '<input id="visit-memo" class="field-input" type="text" maxlength="60" placeholder="예: 신담보 안내 방문" autocomplete="off"></div>' +
-      '</div>' +
-      '<div class="visit-btns">' +
-        '<button type="button" class="visit-btn visit" data-action="log-visit" data-type="visit">' + ICONS.login + '방문·출근</button>' +
-        '<button type="button" class="visit-btn move" data-action="log-visit" data-type="move">' + ICONS.move + '이동</button>' +
-        '<button type="button" class="visit-btn leave" data-action="log-visit" data-type="leave">' + ICONS.logout + '퇴근</button>' +
-      '</div>' +
-    '</div>';
-
-    h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">오늘 기록</h2><span class="section-sub">' + todayList.length + '건 · ' + (state.mode === 'real' ? 'Supabase 저장' : '기기 임시 저장') + '</span></div>' +
-      '<div class="card visit-card">' +
-        (todayList.length
-          ? '<div class="timeline">' + todayList.map(function (v) { return tlItemHtml(v, false); }).join('') + '</div>'
-          : '<div class="empty" style="border:0;background:var(--soft);">아직 오늘 보고한 기록이 없습니다.<br>위 버튼으로 원탭 보고해 보세요.</div>') +
-      '</div>' +
-    '</section>';
-
-    h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">이번 주 기록</h2><span class="section-sub">' + esc(dateShort(wb.start)) + ' ~ ' + esc(dateShort(wb.end)) + '</span></div>' +
-      '<div class="week-counts">' +
-        '<div class="week-count"><b>' + counts.visit + '</b><span>방문·출근</span></div>' +
-        '<div class="week-count"><b>' + counts.move + '</b><span>이동</span></div>' +
-        '<div class="week-count"><b>' + counts.leave + '</b><span>퇴근</span></div>' +
-        '<div class="week-count"><b>' + counts.followup + '</b><span>후속 조치</span></div>' +
-      '</div>' +
-      (weekList.length
-        ? '<div class="card visit-card" style="margin-top:8px;"><div class="timeline">' + weekList.map(function (v) { return tlItemHtml(v, true); }).join('') + '</div></div>'
-        : '') +
-    '</section>';
-
-    var shared = state.calendar.filter(function (c) { return c.tag === '교육' || c.tag === '방문'; });
-    var sched = shared.filter(function (c) { return state.schedFilter === 'all' ? true : c.tag === state.schedFilter; });
-    h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">주간 공유 일정</h2><span class="section-sub">' + sched.length + '건</span></div>' +
-      '<div class="pills">' + [['all', '전체'], ['교육', '교육'], ['방문', '방문']].map(function (f) {
-        return '<button type="button" class="pill' + (state.schedFilter === f[0] ? ' active' : '') + '" data-action="set-sched-filter" data-value="' + f[0] + '">' + f[1] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="card visit-card">' +
-        (sched.length ? '<div class="share-list">' + sched.map(shareRowHtml).join('') + '</div>' : '<div class="empty" style="border:0;">해당 일정이 없습니다.</div>') +
-      '</div>' +
-    '</section>';
+    var h = '<div class="req-item st-' + esc(st) + '" data-req-id="' + esc(v.id) + '">';
+    h += '<div class="req-item-top"><span class="req-when">' + esc(timeLbl) + '</span>' +
+      '<span class="badge ' + t.badge + '">' + esc(t.label) + '</span>' +
+      (v.authorName ? '<span class="req-author">' + esc(v.authorName) + '</span>' : '') +
+      (canDeleteReq(v) ? '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="요청 삭제">×</button>' : '') +
+      '</div>';
+    h += '<b class="req-place">' + esc(v.place || '지사 미지정') + '</b>';
+    if (chips.length) h += '<div class="req-chips">' + chips.join('') + '</div>';
+    if (v.memo) h += '<p class="req-memo">' + esc(v.memo) + '</p>';
+    if (v.supportNote) h += '<p class="req-memo">지원 메모 · ' + esc(v.supportNote) + '</p>';
+    if (handle) {
+      h += '<div class="req-status-row" role="group" aria-label="처리 상태">' + REQ_STATUS.map(function (s) {
+        return '<button type="button" class="req-status-btn rst-' + s.id + (st === s.id ? ' on' : '') + '" data-action="set-req-status" data-id="' + esc(v.id) + '" data-status="' + s.id + '" aria-pressed="' + (st === s.id ? 'true' : 'false') + '">' + s.label + '</button>';
+      }).join('') + '<span class="req-status-note">' + (v.handledAt ? esc(fmtKst(v.handledAt).slice(5)) + ' 처리' : '탭해서 상태 변경') + '</span></div>';
+    } else {
+      h += '<div class="req-status-row readonly"><span class="req-status-pill rst-' + esc(st) + '">' + esc(reqStatusLabel(st)) + '</span></div>';
+    }
+    h += '</div>';
     return h;
+  }
+  function newReqForm() {
+    return {
+      q: '', branchId: '', date: dateKey(new Date()), type: 'edu',
+      eduAttendees: '', eduMood: '',
+      absenceType: 'none', absenceStart: '', absenceEnd: '',
+      supportTypes: [], supportNote: '',
+      hasNewActivity: false, agentNames: '', needsEducation: false,
+      memo: ''
+    };
   }
 
   /* =====================================================================
@@ -804,9 +1282,13 @@
      ===================================================================== */
   function viewResources() {
     var isReal = state.mode === 'real';
-    var cats = isReal ? ['all', '인수기준', '분류표', '매뉴얼', '가이드', '공지'] : ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
-    var h = pageHead('자료실', isReal ? '인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
+    var cats = isReal ? ['all', '약관', '인수기준', '분류표', '매뉴얼', '가이드', '공지'] : ['all', '약관', '교안', '리플렛', '소식지', '시상표'];
+    var h = pageHead('자료실', isReal ? '주요상품 라인업 · 약관 · 인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
     h += calcCtaHtml();
+    if (isReal) {
+      h += productsCardHtml();
+      h += awardQuickHtml();
+    }
     h += '<div class="search-box">' + ICONS.search +
       '<input id="res-search" type="search" placeholder="' + (isReal ? '제목 · 요약 · 태그 검색 (예: 인수기준, 분류표, 가이드)' : '제목 · 내용 · 태그 검색 (예: 신담보, 약관)') + '" value="' + esc(state.resQuery) + '" autocomplete="off"></div>';
     h += '<div class="pills">' + cats.map(function (c) {
@@ -1547,6 +2029,7 @@
       state.branches = model.branches || [];
       state.calendar = model.schedules;
       state.resources = model.resources;
+      state.awards = model.awards || null;
       state.visits = model.visits;
       state.diseases = model.diseases;
       state.role = DB_ROLE_KEY[profile.role] || 'branch';
@@ -1556,6 +2039,7 @@
       state.tab = 'home';
       state.resQuery = ''; state.resCat = 'all';
       state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
+      state.reqFilter = 'all'; state.reqForm = null;
       state.codeQuery = ''; state.codeResult = null;
       resetCalcState();
       lastActiveWrite = Date.now();
@@ -1580,7 +2064,10 @@
     state.branchQuery = '';
     state.calendar = [];
     state.resources = [];
+    state.awards = null;
     state.visits = [];
+    state.reqFilter = 'all';
+    state.reqForm = null;
     state.viewAll = false;
     state.tab = 'home';
     state.loading = false;
@@ -1843,37 +2330,16 @@
     else if (cat === 'diseases') { state.codeQuery = q; gotoTab('disease'); setTimeout(function () { if (state.tab === 'disease') setCodeQuery(q); }, 0); }
   }
 
-  /* ---------- 이번 주 방문 현황 4칸 (visit_logs + 권한 내 branches) ---------- */
-  function weekVisitStats() {
-    var wb = weekBounds();
-    var weekLogs = state.visits.filter(function (v) { return v.date >= wb.start && v.date <= wb.end && v.status !== 'draft'; });
-    function distinct(list) {
-      var m = {};
-      list.forEach(function (v) { if (v.place) m[v.place] = 1; });
-      return Object.keys(m).length;
-    }
-    var visitLogs = weekLogs.filter(function (v) { return v.type === 'visit' || v.type === 'followup'; });
-    var visited = distinct(visitLogs);
-    var followups = weekLogs.filter(function (v) { return v.type === 'followup'; });
-    var nextCands = weekLogs.filter(function (v) { return v.nextVisit; });
-    return {
-      weekStart: wb.start, weekEnd: wb.end, total: state.branches.length,
-      visited: visited, notVisited: Math.max(state.branches.length - visited, 0),
-      followup: distinct(followups), nextCand: distinct(nextCands),
-      visitLogCount: visitLogs.length, followupCount: followups.length, nextCount: nextCands.length
-    };
-  }
-  function weekVisitSectionHtml() {
-    var s = weekVisitStats();
-    return '<section class="section vw-sec">' +
-      '<div class="section-head"><h2 class="section-title">이번 주 방문 현황</h2><span class="section-sub">' + esc(dateShort(s.weekStart)) + ' ~ ' + esc(dateShort(s.weekEnd)) + ' · 권한 내 지사 ' + s.total + '곳</span></div>' +
-      '<div class="vw-grid">' +
-        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">✓</i>방문 완료</span><b>' + s.visited + '<small>곳</small></b></div>' +
-        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">◷</i>미방문·미확인</span><b>' + s.notVisited + '<small>곳</small></b></div>' +
-        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">↪</i>후속 조치</span><b>' + s.followup + '<small>곳</small></b></div>' +
-        '<div class="vw-box"><span class="vw-lbl"><i class="vw-ic">✚</i>다음 방문 후보</span><b>' + s.nextCand + '<small>곳</small></b></div>' +
-      '</div>' +
-      '<button type="button" class="vw-report-btn" data-action="open-visit-sheet">방문·이동·퇴근 보고</button>' +
+  /* ---------- 홈 요청일지 알림 요약 바 (지점장·부지점장·관리자) ---------- */
+  function reqSummaryBarHtml() {
+    var p = state.profile || {};
+    var show = state.isAdmin || p.role === 'branch_manager' || p.role === 'vice_branch_manager';
+    if (!show) return '';
+    var c = reqCounts(state.visits || []);
+    var pending = (state.visits || []).filter(function (v) { return (v.requestStatus || 'received') !== 'done'; }).length;
+    return '<section class="section req-sum-sec">' +
+      '<div class="section-head"><h2 class="section-title">요청일지 알림</h2><span class="section-sub">접수 ' + c.all + '건 · 처리 전 ' + pending + '건 · 탭해서 요청일지로</span></div>' +
+      '<div class="req-filters req-sum-bar">' + reqBadgeButtonsHtml(c, 'req-goto') + '</div>' +
     '</section>';
   }
 
@@ -2305,59 +2771,6 @@
     sheet.scrollTop = 0;
   }
 
-  /* ---------- 방문·이동·퇴근 간편 보고 시트 ---------- */
-  function visitBranchOptionsHtml() {
-    var q = String(state.visitForm.q || '').trim();
-    var list = state.branches.filter(function (b) { return branchMatchesQuery(b, q); });
-    return '<option value="">지사 선택 안 함</option>' + list.map(function (b) {
-      return '<option value="' + esc(b.id) + '"' + (state.visitForm.branchId === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(b.hqName || '') + '</option>';
-    }).join('');
-  }
-  function renderVisitSheet() {
-    var sheet = document.getElementById('agency-sheet');
-    var f = state.visitForm;
-    var types = [['visit', '방문'], ['move', '이동'], ['leave', '퇴근'], ['followup', '후속']];
-    sheet.innerHTML =
-      '<div class="sheet-handle"></div>' +
-      '<div class="sheet-head"><div><span class="sheet-kicker">간편 보고</span><h3 class="sheet-title">방문·이동·퇴근 보고</h3></div>' +
-        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
-      '<div class="vs-field"><label class="field-label" for="vs-search">지사명 검색</label>' +
-        '<input id="vs-search" class="field-input" type="search" placeholder="지사명 · 본점명 · 지사코드" value="' + esc(f.q) + '" autocomplete="off"></div>' +
-      '<div class="vs-field"><label class="field-label" for="vs-branch">지사 선택</label>' +
-        '<select id="vs-branch" class="field-select">' + visitBranchOptionsHtml() + '</select></div>' +
-      '<div class="vs-field"><span class="field-label">유형</span><div class="pills vs-types">' +
-        types.map(function (t) { return '<button type="button" class="pill' + (f.type === t[0] ? ' active' : '') + '" data-action="vs-type" data-value="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
-      '</div></div>' +
-      '<div class="vs-field"><label class="field-label" for="vs-memo">한 줄 메모 (선택)</label>' +
-        '<input id="vs-memo" class="field-input" type="text" maxlength="60" placeholder="예: 신담보 안내 방문" value="' + esc(f.memo) + '" autocomplete="off"></div>' +
-      '<label class="vs-next" for="vs-next"><input type="checkbox" id="vs-next"' + (f.nextVisit ? ' checked' : '') + '><span>다음 방문 후보로 표시</span></label>' +
-      '<button type="button" class="vs-submit" data-action="vs-submit">보고 저장</button>' +
-      '<p class="sheet-note">저장 · Supabase visit_logs (내 계정 · 권한 내 지사)</p>';
-    sheet.scrollTop = 0;
-  }
-  function openVisitSheet() {
-    if (state.mode !== 'real' || !state.profile) { toast('로그인 후 사용할 수 있어요'); return; }
-    state.visitForm = { q: '', branchId: '', type: 'visit', memo: '', nextVisit: false };
-    renderVisitSheet();
-    openSheet(document.getElementById('agency-sheet'));
-  }
-  function submitVisitSheet() {
-    var f = state.visitForm;
-    var b = null;
-    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === f.branchId) { b = state.branches[i]; break; } }
-    if (!b) { toast('지사를 먼저 선택해 주세요'); return; }
-    if (state.mode !== 'real') return;
-    REAL.insertVisit({
-      type: f.type, place: b.name, memo: (f.memo || '').trim(),
-      regionId: state.profile.region_id || null, branchId: b.id, nextVisit: !!f.nextVisit
-    }).then(function () { return reloadRealVisits(); }).then(function () {
-      closeSheets();
-      rerenderKeepScroll();
-      var lbl = (VISIT_TYPES[f.type] || VISIT_TYPES.visit).label;
-      toast(lbl + ' 보고 완료 · ' + b.name + (f.nextVisit ? ' · 다음 방문 후보' : ''));
-    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
-  }
-
   function viewRealHome() {
     var p = state.profile || {};
     var roleLabel = DB_ROLE_LABEL[p.role] || '';
@@ -2395,7 +2808,7 @@
 
     var cal = sortedSchedules();
     var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
-    h += weekVisitSectionHtml();
+    h += reqSummaryBarHtml();
     h += '<section class="section">' +
       '<div class="section-head"><h2 class="section-title">전체 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건</span></div>' +
       realScheduleCardHtml(cal) +
@@ -2414,7 +2827,7 @@
 
     h += '<div class="shortcut-grid">' +
       '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="resources">' + ICONS.folder + '자료실 전체 보기</button>' +
-      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="visit">' + ICONS.clipboard + '방문일지 · 일정</button>' +
+      '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="visit">' + ICONS.clipboard + '요청일지 · 일정</button>' +
     '</div>';
     return h;
   }
@@ -2427,12 +2840,16 @@
     var mapBtn = mapUrl
       ? '<a class="bc-act bc-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.pin + '지도</a>'
       : '<button type="button" class="bc-act bc-map is-off" data-action="no-map" data-name="' + esc(b.name) + '">' + ICONS.pin + '지도</button>';
+    var aw = awardForAgency(b.agencyId);
+    var awardChip = aw
+      ? '<span class="award-chip' + (aw.isCommon ? ' is-common' : '') + '" role="button" tabindex="0" data-action="open-award" data-award="' + esc(aw.key) + '" aria-label="' + esc((aw.isCommon ? '공통 ' : aw.displayName + ' ') + '시상안 보기') + '">🏆 ' + (aw.isCommon ? '공통' : '시상안') + '</span>'
+      : '';
     return '<div class="agency-card branch-card' + (b.active ? '' : ' is-off') + '">' +
       '<button type="button" class="bc-main" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '">' +
         '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
         '<span class="agency-main">' +
           '<span class="agency-top"><b class="agency-name">' + esc(b.name) + '</b>' +
-            '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' +
+            '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span>' + awardChip + '</span>' +
           '<span class="branch-sub-line"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
             '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 양수 ' + b.activePeople + '명' + (b.active10 ? ' · 10만↑ ' + b.active10 + '명' : '') + '</span></span>' +
           '<span class="agency-delta ' + cls + '">' + esc(deltaLabel(b.delta)) + (b.deltaRate != null ? ' (' + esc(fmtRate(b.deltaRate)) + ')' : '') + '</span>' +
@@ -2578,6 +2995,7 @@
     state.calendar = model.schedules;
     state.visits = model.visits;
     state.profileMap = model.profileMap;
+    if (model.awards) state.awards = model.awards;
     renderHeader();
     rerenderKeepScroll();
     toast(scope === 'all' ? '구역 필터 · 전체 보기' : '구역 필터 · ' + adminScopeLabel(scope));
@@ -2848,8 +3266,9 @@
         (r.body && r.body.length ? '<div class="modal-body"><b>목차</b><ul>' + r.body.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>' : '') +
         ((r.tags && r.tags.length) ? '<div class="modal-tags">' + r.tags.map(function (t) { return '<span class="modal-tag">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
         (r.fileUrl ? '<a class="drive-btn" href="' + esc(r.fileUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.external + '<span>구글 드라이브에서 열기</span></a>' : '') +
+        (r.category === '약관' && r.storagePath ? '<div class="term-actions modal-term-actions"><button type="button" class="drive-btn term-open-btn" data-action="open-term" data-path="' + esc(r.storagePath) + '">📄 바로 열기</button><button type="button" class="term-save-btn" data-action="save-term" data-path="' + esc(r.storagePath) + '">저장</button></div>' : '') +
         '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
-        '<p class="modal-note">구글 드라이브(권한 계정)에서 열기' + (r.date ? ' · ' + esc(r.date) : '') + '</p>';
+        '<p class="modal-note">' + (r.category === '약관' && r.storagePath ? '비공개 저장소 nh-terms · 로그인한 직원에게만 열리는 60초 링크' : '구글 드라이브(권한 계정)에서 열기' + (r.date ? ' · ' + esc(r.date) : '')) + '</p>';
       document.getElementById('modal-backdrop').classList.add('open');
       document.body.classList.add('sheet-open');
       return;
@@ -2979,48 +3398,6 @@
     });
   }
 
-  function logVisit(type) {
-    if (!VISIT_TYPES[type]) return;
-    var placeEl = document.getElementById('visit-place');
-    var memoEl = document.getElementById('visit-memo');
-    var place = placeEl ? placeEl.value : '';
-    var memo = memoEl ? memoEl.value.trim() : '';
-    var now = new Date();
-    if (state.mode === 'real') {
-      if (!state.profile) return;
-      var matchB = null;
-      for (var bi = 0; bi < state.branches.length; bi++) { if (state.branches[bi].name === place) { matchB = state.branches[bi]; break; } }
-      REAL.insertVisit({
-        type: type,
-        place: place,
-        memo: memo,
-        regionId: state.profile.region_id || null,
-        branchId: matchB ? matchB.id : null,
-        nextVisit: false
-      }).then(function () {
-        return reloadRealVisits();
-      }).then(function () {
-        rerenderKeepScroll();
-        toast(VISIT_TYPES[type].label + ' 보고 완료 · ' + hhmm(now.toISOString()) + (place ? ' · ' + place : ''));
-      }).catch(function (err) {
-        toast('저장 실패: ' + (err.message || err));
-      });
-      return;
-    }
-    var entry = {
-      id: 'v' + now.getTime() + Math.floor(Math.random() * 1000),
-      type: type,
-      ts: now.toISOString(),
-      date: dateKey(now),
-      place: place,
-      memo: memo
-    };
-    state.visits.unshift(entry);
-    saveVisits();
-    rerenderKeepScroll();
-    toast(VISIT_TYPES[type].label + ' 보고 완료 · ' + hhmm(entry.ts) + (place ? ' · ' + place : ''));
-  }
-
   function deleteVisit(id) {
     if (state.mode === 'real') {
       REAL.deleteVisit(id).then(function () {
@@ -3069,8 +3446,44 @@
       case 'set-code-query': setCodeQuery(el.getAttribute('data-q')); break;
       case 'open-resource': openResourceModal(el.getAttribute('data-id')); break;
       case 'close-modal': closeModal(); break;
-      case 'log-visit': logVisit(el.getAttribute('data-type')); break;
       case 'delete-visit': deleteVisit(el.getAttribute('data-id')); break;
+      /* ----- 약관(nh-terms) · 시상안(nh-awards) ----- */
+      case 'open-term': openTermModal(el.getAttribute('data-path')); break;
+      case 'save-term': saveTerm(el.getAttribute('data-path')); break;
+      case 'open-award': openAward(el.getAttribute('data-award')); break;
+      case 'award-page': awardView.pageIdx = Number(el.getAttribute('data-idx')) || 0; renderAwardModal(); break;
+      case 'award-save': saveAwardPage(); break;
+      /* ----- 요청일지 ----- */
+      case 'open-request-sheet': openRequestSheet(); break;
+      case 'rf-submit': submitRequestSheet(); break;
+      case 'rf-set':
+        if (state.reqForm) { state.reqForm[el.getAttribute('data-field')] = el.getAttribute('data-value'); renderRequestSheet(); }
+        break;
+      case 'rf-absence':
+        if (state.reqForm) { state.reqForm.absenceType = el.getAttribute('data-value'); renderRequestSheet(); }
+        break;
+      case 'rf-support':
+        if (state.reqForm) {
+          var sid = el.getAttribute('data-value');
+          var arr = state.reqForm.supportTypes || [];
+          var at = arr.indexOf(sid);
+          if (at > -1) arr.splice(at, 1); else arr.push(sid);
+          state.reqForm.supportTypes = arr;
+          renderRequestSheet();
+        }
+        break;
+      case 'set-req-filter':
+        var rf = el.getAttribute('data-value');
+        state.reqFilter = (state.reqFilter === rf && rf !== 'all') ? 'all' : rf;
+        rerenderKeepScroll();
+        break;
+      case 'req-goto':
+        state.reqFilter = el.getAttribute('data-value') || 'all';
+        state.tab = 'visit';
+        renderNav(); renderMain(true);
+        break;
+      case 'set-req-status': setReqStatus(el.getAttribute('data-id'), el.getAttribute('data-status')); break;
+      case 'copy-req-guide': copyReqGuide(); break;
       case 'calc-set-gender': calcSet('gender', el.getAttribute('data-value')); break;
       case 'calc-set-maturity': calcSet('maturity', Number(el.getAttribute('data-value'))); break;
       case 'calc-set-payment': calcSet('payment', Number(el.getAttribute('data-value'))); break;
@@ -3080,9 +3493,7 @@
       case 'integ-cat': state.integCat = el.getAttribute('data-value'); renderIntegResults(); break;
       case 'integ-goto': integGoto(el.getAttribute('data-cat')); break;
       case 'jump-schedule': state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); break;
-      case 'open-visit-sheet': openVisitSheet(); break;
-      case 'vs-type': state.visitForm.type = el.getAttribute('data-value'); renderVisitSheet(); break;
-      case 'vs-submit': submitVisitSheet(); break;
+      case 'open-visit-sheet': openRequestSheet(); break;
       case 'sched-view':
         var sv = el.getAttribute('data-value');
         if (sv === 'day' && state.schedWeekSel) state.schedAnchor = state.schedWeekSel;
@@ -3123,12 +3534,20 @@
       state.integQuery = t.value;
       state.integCat = 'all';
       renderIntegResults();
-    } else if (t.id === 'vs-search') {
-      state.visitForm.q = t.value;
-      var sel = document.getElementById('vs-branch');
-      if (sel) sel.innerHTML = visitBranchOptionsHtml();
-    } else if (t.id === 'vs-memo') {
-      state.visitForm.memo = t.value;
+    } else if (t.id === 'rf-search') {
+      if (state.reqForm) {
+        state.reqForm.q = t.value;
+        var sel = document.getElementById('rf-branch');
+        if (sel) sel.innerHTML = reqBranchOptionsHtml();
+      }
+    } else if (t.id === 'rf-attendees') {
+      if (state.reqForm) state.reqForm.eduAttendees = t.value;
+    } else if (t.id === 'rf-agent') {
+      if (state.reqForm) state.reqForm.agentNames = t.value;
+    } else if (t.id === 'rf-support-note') {
+      if (state.reqForm) state.reqForm.supportNote = t.value;
+    } else if (t.id === 'rf-memo') {
+      if (state.reqForm) state.reqForm.memo = t.value;
     } else if (t.id === 'branch-search') {
       state.branchQuery = t.value;
       renderBranchList();
@@ -3148,10 +3567,23 @@
     var t = e.target;
     if (t && t.id === 'calc-age' && state.calc) {
       calcSet('age', Number(t.value));
-    } else if (t && t.id === 'vs-branch') {
-      state.visitForm.branchId = t.value;
-    } else if (t && t.id === 'vs-next') {
-      state.visitForm.nextVisit = !!t.checked;
+    } else if (t && t.id === 'rf-branch') {
+      if (state.reqForm) state.reqForm.branchId = t.value;
+    } else if (t && t.id === 'rf-date') {
+      if (state.reqForm) state.reqForm.date = t.value;
+    } else if (t && (t.id === 'rf-abs-start' || t.id === 'rf-abs-end')) {
+      if (state.reqForm) {
+        if (t.id === 'rf-abs-start') state.reqForm.absenceStart = t.value;
+        else state.reqForm.absenceEnd = t.value;
+      }
+    } else if (t && t.id === 'rf-new') {
+      if (state.reqForm) {
+        state.reqForm.hasNewActivity = !!t.checked;
+        if (!t.checked) state.reqForm.agentNames = '';
+        renderRequestSheet();
+      }
+    } else if (t && t.id === 'rf-edu-req') {
+      if (state.reqForm) state.reqForm.needsEducation = !!t.checked;
     }
   });
 
@@ -3178,6 +3610,12 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    /* role=button 칩(지사 카드 안 시상안 버튼 등) — Enter/Space 로 동작 */
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.getAttribute('data-action')) {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
     if (e.key !== 'Escape') return;
     if (document.getElementById('modal-backdrop').classList.contains('open')) closeModal();
     else closeSheets();

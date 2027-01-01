@@ -568,9 +568,70 @@ window.GA_SUPABASE = {
         branchId: v.branch_id || null,
         regionId: v.region_id || null,
         nextVisit: !!v.next_visit,
-        isCommon: v.is_common !== false
+        isCommon: v.is_common !== false,
+        /* ----- 요청일지 확장 컬럼 (2027-01-01) ----- */
+        eduAttendees: v.edu_attendees == null ? null : Number(v.edu_attendees),
+        eduMood: v.edu_mood || '',
+        absenceType: v.absence_type || 'none',
+        absenceStart: v.absence_start || '',
+        absenceEnd: v.absence_end || '',
+        supportTypes: v.support_types || [],
+        supportNote: v.support_note || '',
+        hasNewActivity: !!v.has_new_activity,
+        agentNames: v.agent_names || '',
+        needsEducation: !!v.needs_education,
+        requestStatus: v.request_status || 'received',
+        handledBy: v.handled_by || null,
+        handledAt: v.handled_at || null
       };
     });
+  }
+
+  /* ---------- 모대리점 시상안 (agency_awards → 세트별 1쪽/2쪽 묶음) ---------- */
+  function mapAwards(rows) {
+    var list = (rows || []).slice();
+    var periods = [];
+    list.forEach(function (r) { if (r.period_key && periods.indexOf(r.period_key) < 0) periods.push(r.period_key); });
+    periods.sort().reverse();
+    var periodKey = periods[0] || null;
+    var rowsIn = list.filter(function (r) { return r.period_key === periodKey; });
+    rowsIn.sort(function (a, b) { return (Number(a.page_no) || 0) - (Number(b.page_no) || 0); });
+    var sets = [], byKey = {}, byAgency = {};
+    rowsIn.forEach(function (r) {
+      var s = byKey[r.award_key];
+      if (!s) {
+        s = byKey[r.award_key] = {
+          key: r.award_key,
+          displayName: r.is_common ? (r.display_name || '공통(기본)') : (r.display_name || r.award_key),
+          isCommon: !!r.is_common,
+          agencyId: r.agency_id || null,
+          note: r.note || '',
+          periodKey: r.period_key,
+          periodLabel: r.period_label || r.period_key,
+          pages: []
+        };
+        sets.push(s);
+      }
+      if (!s.note && r.note) s.note = r.note;
+      s.pages.push({
+        pageNo: Number(r.page_no) || (s.pages.length + 1),
+        title: r.page_title || (Number(r.page_no) === 1 ? '장기보험 시상표' : '별도시책 · 제외/환수기준'),
+        bucket: r.storage_bucket || 'nh-awards',
+        path: r.storage_path,
+        width: r.width_px || null,
+        height: r.height_px || null,
+        sizeBytes: r.file_size_bytes == null ? null : Number(r.file_size_bytes)
+      });
+    });
+    sets.forEach(function (s) { if (s.agencyId) byAgency[s.agencyId] = s; });
+    var common = sets.filter(function (s) { return s.isCommon; })[0] || null;
+    return {
+      periodKey: periodKey,
+      periodLabel: rowsIn.length ? (rowsIn[0].period_label || periodKey) : '',
+      sets: sets,
+      byAgencyId: byAgency,
+      common: common
+    };
   }
 
   function mapResources(rows) {
@@ -584,6 +645,8 @@ window.GA_SUPABASE = {
         tags: r.tags || [],
         pages: r.pages == null ? null : r.pages,
         fileUrl: r.file_url || '',
+        storagePath: r.storage_path || null,
+        fileSizeBytes: r.file_size_bytes == null ? null : Number(r.file_size_bytes),
         date: r.published_date || null
       };
     }).sort(function (a, b) {
@@ -725,6 +788,7 @@ window.GA_SUPABASE = {
       schedules: mapSchedules(raw.schedules, regionNameById),
       visits: mapVisits(raw.visits, profile, profileById),
       resources: mapResources(raw.resources),
+      awards: mapAwards(raw.awards),
       diseases: mapDiseases(raw.diseases),
       regions: raw.regions || [],
       profileMap: profileById,
@@ -814,11 +878,12 @@ window.GA_SUPABASE = {
       c.from('branches').select('id, branch_code, branch_name, agency_id, region_id, amount_202609, amount_202610, amount_202611, delta_202611, delta_rate_202611, delta_rate_202611_note, pf_202611, active_202611, active10_202611, new_entrants_202611, churned_202611'),
       c.from('schedules').select('*').order('starts_at', { ascending: true }),
       c.from('visit_logs').select('*').order('logged_at', { ascending: false }).limit(100),
-      c.from('resources').select('id, category, title, summary, body, tags, pages, file_url, published_date').order('published_date', { ascending: false, nullsFirst: false }),
+      c.from('resources').select('id, category, title, summary, body, tags, pages, file_url, storage_path, file_size_bytes, published_date').order('published_date', { ascending: false, nullsFirst: false }),
       c.from('disease_codes').select('code, ko, en, category').order('code', { ascending: true }).limit(1000),
       c.from('profiles').select('id, role, region_id, manager_name, display_name, is_admin'),
       c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true }),
-      c.from('branch_mappings').select('branch_code, address')
+      c.from('branch_mappings').select('branch_code, address'),
+      c.from('agency_awards').select('id, period_key, period_label, award_key, display_name, agency_id, is_common, page_no, page_title, storage_bucket, storage_path, mime_type, file_size_bytes, width_px, height_px, note').order('period_key', { ascending: false }).order('page_no', { ascending: true })
     ]).then(function (res) {
       return {
         summary: unwrap(res[0], 'branch_monthly_summary'),
@@ -830,7 +895,8 @@ window.GA_SUPABASE = {
         diseases: unwrap(res[6], 'disease_codes'),
         profiles: unwrap(res[7], 'profiles'),
         regions: unwrap(res[8], 'regions'),
-        mappings: unwrap(res[9], 'branch_mappings')
+        mappings: unwrap(res[9], 'branch_mappings'),
+        awards: unwrap(res[10], 'agency_awards') || []
       };
     });
   }
@@ -839,15 +905,55 @@ window.GA_SUPABASE = {
       .then(function (r) { return unwrap(r, 'visit_logs') || []; });
   }
   function insertVisit(payload) {
-    return sb().from('visit_logs').insert({
+    var row = {
       log_type: payload.type,
       place: payload.place || null,
       memo: payload.memo || null,
       region_id: payload.regionId || null,
       branch_id: payload.branchId || null,
       next_visit: !!payload.nextVisit
-    }).select('id').single().then(function (r) { return unwrap(r, 'visit_logs.insert'); });
+    };
+    /* 요청일지 확장 필드 (2027-01-01) — 넘어온 것만 저장 */
+    if (payload.date && payload.date !== dateKey(new Date())) {
+      var nowT = hhmm(new Date());
+      var d = new Date(payload.date + 'T' + nowT + ':00');
+      if (!isNaN(d.getTime())) row.logged_at = d.toISOString();
+    }
+    if (payload.eduAttendees != null && payload.eduAttendees !== '') row.edu_attendees = Number(payload.eduAttendees);
+    if (payload.eduMood !== undefined) row.edu_mood = payload.eduMood || null;
+    if (payload.absenceType !== undefined) row.absence_type = payload.absenceType || 'none';
+    if (payload.absenceStart !== undefined) row.absence_start = payload.absenceStart || null;
+    if (payload.absenceEnd !== undefined) row.absence_end = payload.absenceEnd || null;
+    if (payload.supportTypes !== undefined) row.support_types = payload.supportTypes || [];
+    if (payload.supportNote !== undefined) row.support_note = payload.supportNote || null;
+    if (payload.hasNewActivity !== undefined) row.has_new_activity = !!payload.hasNewActivity;
+    if (payload.agentNames !== undefined) row.agent_names = payload.agentNames || null;
+    if (payload.needsEducation !== undefined) row.needs_education = !!payload.needsEducation;
+    return sb().from('visit_logs').insert(row).select('id').single().then(function (r) { return unwrap(r, 'visit_logs.insert'); });
   }
+  /* 요청일지 처리 상태 변경 (접수→확인→완료). handled_by/handled_at 은 DB 트리거가 자동 기록 */
+  function updateVisitStatus(id, status) {
+    return sb().from('visit_logs').update({ request_status: status }).eq('id', id)
+      .select('id, request_status, handled_by, handled_at').maybeSingle()
+      .then(function (r) {
+        var d = unwrap(r, 'visit_logs.update');
+        if (!d) throw new Error('상태를 바꿀 권한이 없어요');
+        return d;
+      });
+  }
+
+  /* ---------- 비공개 Storage 파일 서명 URL (약관 nh-terms · 시상안 nh-awards) ---------- */
+  function signStorage(bucket, path, seconds, download) {
+    if (!path) return Promise.reject(new Error('파일 경로가 없습니다.'));
+    var opts = download ? { download: download } : undefined;
+    return sb().storage.from(bucket).createSignedUrl(path, seconds || 60, opts).then(function (r) {
+      if (r.error) throw r.error;
+      if (!r.data || !r.data.signedUrl) throw new Error('서명 URL을 받지 못했습니다.');
+      return r.data.signedUrl;
+    });
+  }
+  function signTerm(path, download) { return signStorage('nh-terms', path, 60, download); }
+  function signAward(path, download) { return signStorage('nh-awards', path, 120, download); }
   function deleteVisit(id) {
     return sb().from('visit_logs').delete().eq('id', id).then(function (r) { return unwrap(r, 'visit_logs.delete'); });
   }
@@ -954,7 +1060,7 @@ window.GA_SUPABASE = {
     });
     return buildModel({
       summary: raw.summary, agencies: agencies, branches: branches, schedules: raw.schedules,
-      visits: visits, resources: raw.resources, diseases: raw.diseases, profiles: raw.profiles, regions: raw.regions,
+      visits: visits, resources: raw.resources, awards: raw.awards, diseases: raw.diseases, profiles: raw.profiles, regions: raw.regions,
       mappings: raw.mappings
     }, profile);
   }
@@ -976,6 +1082,9 @@ window.GA_SUPABASE = {
     mapVisits: mapVisits,
     insertVisit: insertVisit,
     deleteVisit: deleteVisit,
+    updateVisitStatus: updateVisitStatus,
+    signTerm: signTerm,
+    signAward: signAward,
     fetchPremiumCalc: fetchPremiumCalc,
     fetchMappingSummary: fetchMappingSummary,
     fetchBranchMappings: fetchBranchMappings
