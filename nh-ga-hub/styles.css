@@ -1638,3 +1638,5 @@ ul, ol { padding: 0; list-style: none; }
 /* 오늘 방문 대리점 상세: 2칸 균등 요약(본점 | 오늘 방문) */
 .drill-stats.two { grid-template-columns: repeat(2, 1fr); }
 .branch-card .agency-sub .nw { white-space: nowrap; }
+/* 시트·모달이 열려 있을 때도 상단 < 뒤로가기 버튼을 누를 수 있게 헤더를 위로 */
+body.sheet-open .app-header { z-index: 80; }
