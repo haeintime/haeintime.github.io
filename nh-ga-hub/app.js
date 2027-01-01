@@ -769,7 +769,7 @@
     return '<section class="section na-sec">' +
       '<div class="section-head"><h2 class="section-title">시상 근접자</h2><span class="na-eg">예시 데이터</span></div>' +
       '<div class="na-card">' +
-        '<p class="na-note">실제 사용인 이름이 아닌 <b>동물 이름 예시</b> 10명 · 목표까지 부족한 금액 순</p>' +
+        '<p class="na-note">실제 사용인 이름이 아닌 <b>동물 이름 예시</b> 10명 · 목표 구간 · 현재 실적 · 부족 금액</p>' +
         top.map(function (it, i) { return nearAwardRowHtml(it, i); }).join('') +
         '<button type="button" class="na-more" data-action="open-near-awards">전체 10명 보기' + CHEV + '</button>' +
       '</div>' +
@@ -787,7 +787,7 @@
       '<div class="modal-top"><span class="na-eg na-eg-lg">예시 데이터</span>' +
         '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
       '<h3 class="modal-title">시상 근접자 <span class="na-title-sub">예시 10명</span></h3>' +
-      '<p class="modal-summary">실제 사용인 정보가 아닌 동물 이름 예시예요. 목표 구간에 거의 닿은 순서로 보여드려요.</p>' +
+      '<p class="modal-summary">실제 사용인 정보가 아닌 동물 이름 예시예요. 목표 구간 · 현재 실적 · 부족 금액을 함께 보여드려요.</p>' +
       '<div class="pills na-filters" role="tablist" aria-label="부족 금액 필터">' +
         NEAR_AWARD_FILTERS.map(function (f) {
           var on = state.naFilter === f.id;
@@ -1248,7 +1248,7 @@
       '<div class="term-meta"><span class="term-tag">' + esc(TERMS_TAG) + '</span>' + (info && info.sizeBytes ? ' · ' + esc(fmtFileSize(info.sizeBytes)) : '') + '</div>' +
       '<div id="term-actions" class="term-actions"><div class="term-loading">서명 링크 발급 중…</div></div>' +
       '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
-      '<p class="modal-note">비공개 저장소 nh-terms · 로그인한 직원에게만 열리는 60초 링크</p>';
+      '<p class="modal-note">로그인한 직원만 열 수 있어요 · 60초 동안 유효한 링크</p>';
     showModalEl();
     Promise.all([signedTermUrl(path, ''), signedTermUrl(path, dlName)]).then(function (urls) {
       var el = document.getElementById('term-actions');
