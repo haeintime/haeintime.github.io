@@ -1953,6 +1953,9 @@ a.sct-per:active { background: #EFF6FF; }
 .nb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .nb-chip { border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep); border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
 .nb-chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+/* v33 (#28970): 대리점 지역 필터 칩 — 전체 · 충남 · 충북 · 대전 4칸 1줄 고정 (360px 에서도 넘침·줄바꿈 없음) */
+.nb-rchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.nb-rchip { min-width: 0; padding: 6px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nb-hint { font-size: 12px; color: #64748B; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 12px; padding: 12px 10px; text-align: center; line-height: 1.5; word-break: keep-all; }
 .nb-res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding-top: 2px; }
 .nb-res-title { flex: none; font-size: 12.5px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }

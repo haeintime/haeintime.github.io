@@ -348,7 +348,7 @@
     extraAddresses: [],   // v32 추가 사무실 주소 (branch_extra_addresses)
     extraForm: null,      // v32 [📍 주소] 시트 [+ 다른 사무실 주소 추가] 폼 { branchId, label, address, busy }
     addrSheetBranchId: null, // 지금 열려 있는 [📍 주소] 시트의 지사 id (저장·삭제 후 다시 그리기용)
-    nearby: { open: false, origin: null, branchFilter: '', limit: 10, geoBusy: false, geoMsg: '' }, // v32 주변 가까운 대리점 추천
+    nearby: { open: false, origin: null, branchFilter: '', limit: 5, geoBusy: false, geoMsg: '', region: 'all' }, // v32 주변 가까운 대리점 추천 · v33 대리점 지역 필터(region) · 기본 5곳(#29042)
     branchQuery: '',
     sessionNotice: '',
     email: '',
@@ -750,9 +750,11 @@
   }
 
   /* =====================================================================
-     📍 주변 가까운 대리점 추천 (v32 · #28297 · #28564)
+     📍 주변 가까운 대리점 추천 (v32 · #28297 · #28564 / v33 대리점 지역 필터 · #28970 · 기본 5곳 #29042)
      — 출발 지점(현재 위치 / 출발 지사 / 지역 칩) → branch_mappings 951곳 +
        branch_extra_addresses 추가 사무실 전부를 직선거리(Haversine)로 가까운 순 정렬.
+     — v33: 대리점 지역(전체 · 충남 · 충북 · 대전) 칩으로 결과만 거른다(출발 지점은 그대로).
+     — v33 #29042: 처음에는 가까운 순 5곳만, 더보기 를 누를 때마다 5곳씩 더 펼친다(지역 칩을 바꾸면 다시 5곳).
      — 현재 위치는 이 화면 계산에만 쓰고 서버에 저장하지 않는다.
      ===================================================================== */
   var NEARBY_CHIPS = [
@@ -764,6 +766,35 @@
     { label: '병점역', lat: 37.20680, lng: 127.03350 },
     { label: '수원역', lat: 37.26578, lng: 127.00003 }
   ];
+  /* v33 (#28970): 대리점 지역 필터 — 해인님 말 순서 그대로 전체 · 충남 · 충북 · 대전.
+     세종 · 기타(타 시도)는 전체에만 나오고, 각 지역은 사무실 주소의 시·도 기준으로 분류한다. */
+  var NEARBY_PAGE = 5;   /* v33 #29042: 처음 보여 줄 개수 · 더보기 한 번에 5곳씩 */
+  var NEARBY_REGION_CHIPS = [
+    { key: 'all', label: '전체' },
+    { key: 'chungnam', label: '충남' },
+    { key: 'chungbuk', label: '충북' },
+    { key: 'daejeon', label: '대전' }
+  ];
+  var NEARBY_REGION_LABELS = { chungnam: '충남', chungbuk: '충북', daejeon: '대전', sejong: '세종', etc: '기타' };
+  var NEARBY_REGION_BY_LABEL = { '충남': 'chungnam', '충북': 'chungbuk', '대전': 'daejeon', '세종': 'sejong', '기타': 'etc' };
+  function nearbyRegionKey() {
+    var k = state.nearby && state.nearby.region;
+    return (k === 'chungnam' || k === 'chungbuk' || k === 'daejeon') ? k : 'all';
+  }
+  /* 사무실 주소의 시·도로 지역 판정(맨 앞 우편번호 '(31470)' 는 떼고 본다).
+     주소가 시·도를 말하지 않으면(예: '백석동') 지사 권역 region_label 로 대체하고, 그것도 없으면 기타. */
+  function nearbyRegionFromAddress(addr) {
+    var t = String(addr == null ? '' : addr).replace(/^\(?\d{5}\)?\s*/, '').trim();
+    if (t.indexOf('대전') === 0) return 'daejeon';
+    if (t.indexOf('충청남도') === 0 || t.indexOf('충남') === 0) return 'chungnam';
+    if (t.indexOf('충청북도') === 0 || t.indexOf('충북') === 0) return 'chungbuk';
+    if (t.indexOf('세종') === 0) return 'sejong';
+    if (/^(서울|경기|인천|강원|전남|전북|경남|경북|울산|부산|대구|광주|제주)/.test(t)) return 'etc';
+    return '';
+  }
+  function nearbyRegionOf(address, fallbackLabel) {
+    return nearbyRegionFromAddress(address) || NEARBY_REGION_BY_LABEL[String(fallbackLabel || '').trim()] || 'etc';
+  }
   function nearbyHaversineKm(lat1, lng1, lat2, lng2) {
     var R = 6371.0088, toRad = Math.PI / 180;
     var p1 = lat1 * toRad, p2 = lat2 * toRad;
@@ -808,9 +839,10 @@
     maps.forEach(function (m) { if (m.branch_code) byCode[m.branch_code] = m; });
     maps.forEach(function (m) {
       if (m.lat == null || m.lng == null) return;
+      var rk = nearbyRegionOf(m.address, m.region_label);
       list.push({
         kind: 'branch', code: m.branch_code, name: m.sub_branch_name || m.branch_code,
-        manager: m.manager_name || '', regionLabel: m.region_label || '', address: m.address || '',
+        manager: m.manager_name || '', regionKey: rk, regionLabel: NEARBY_REGION_LABELS[rk] || '', address: m.address || '',
         lat: Number(m.lat), lng: Number(m.lng), geo: m.geocode_status || '', extraLabel: ''
       });
     });
@@ -818,16 +850,18 @@
       if (e.lat == null || e.lng == null) return;
       var m = byCode[e.branch_code];
       if (m && branchAddressClean(m.address) === branchAddressClean(e.address)) return;   /* 대표 주소와 같은 주소는 중복 제외 */
+      /* v33: 추가 사무실은 대표 지사의 권역이 아니라 그 사무실 주소의 시·도로 분류(주소에 시·도가 없으면 지사 권역으로 대체) */
+      var rk = nearbyRegionOf(e.address, m ? m.region_label : '');
       if (m) {
         list.push({
           kind: 'extra', code: e.branch_code, name: m.sub_branch_name || m.branch_code,
-          manager: m.manager_name || '', regionLabel: m.region_label || '', address: e.address || '',
+          manager: m.manager_name || '', regionKey: rk, regionLabel: NEARBY_REGION_LABELS[rk] || '', address: e.address || '',
           lat: Number(e.lat), lng: Number(e.lng), geo: e.geocode_status || '', extraLabel: e.label || ''
         });
       } else {
         list.push({
           kind: 'extra', code: e.branch_code, name: e.label || '추가 사무실',
-          manager: '', regionLabel: '', address: e.address || '',
+          manager: '', regionKey: rk, regionLabel: NEARBY_REGION_LABELS[rk] || '', address: e.address || '',
           lat: Number(e.lat), lng: Number(e.lng), geo: e.geocode_status || '', extraLabel: e.label || '', repName: e.rep_name || ''
         });
       }
@@ -837,8 +871,10 @@
   function nearbyRanked() {
     var o = state.nearby && state.nearby.origin;
     if (!o) return [];
+    var rf = nearbyRegionKey();
     var out = [];
     nearbyCandidates().forEach(function (c) {
+      if (rf !== 'all' && c.regionKey !== rf) return;   /* v33 대리점 지역 필터 — 결과만 거르고 출발 지점은 그대로 */
       var km = nearbyHaversineKm(o.lat, o.lng, c.lat, c.lng);
       var x = {};
       for (var k in c) x[k] = c[k];
@@ -854,11 +890,19 @@
     if (!o) {
       return '<div class="nb-hint">출발 지점을 고르면 직선거리 가까운 순으로 대리점을 보여 드려요.<br>📍 현재 위치 · 출발 지사 검색 · 지역 칩 중 하나를 골라 주세요.</div>';
     }
+    var rf = nearbyRegionKey();
+    var rfLabel = NEARBY_REGION_LABELS[rf] || '';
     var ranked = nearbyRanked();
-    if (!ranked.length) return '<div class="nb-hint">좌표가 있는 대리점이 없어요.</div>';
-    var limit = Math.max(10, Number(nb.limit) || 10);
+    if (!ranked.length) {
+      return '<div class="nb-hint">' + (rf !== 'all'
+        ? esc(rfLabel) + ' 지역에 좌표가 있는 대리점이 없어요.<br>다른 지역을 골라 주세요.'
+        : '좌표가 있는 대리점이 없어요.') + '</div>';
+    }
+    var limit = Math.max(NEARBY_PAGE, Number(nb.limit) || NEARBY_PAGE);   /* v33 #29042: 기본 5곳 + 더보기 5곳씩 */
     var shown = ranked.slice(0, limit);
-    var h = '<div class="nb-res-head"><span class="nb-res-title">가까운 순 <b>' + ranked.length + '곳</b></span><span class="nb-res-sub">' + esc(o.label || '출발') + ' 기준</span></div>';
+    /* 출발 지사 라벨이 이미 같은 지역('… · 충남')을 담으면 지역 표시를 겹쳐 쓰지 않는다 */
+    var subRegion = (rf !== 'all' && String(o.label || '').indexOf('· ' + rfLabel) === -1) ? ' · ' + esc(rfLabel) : '';
+    var h = '<div class="nb-res-head"><span class="nb-res-title">가까운 순 <b>' + ranked.length + '곳</b></span><span class="nb-res-sub">' + esc(o.label || '출발') + ' 기준' + subRegion + '</span></div>';
     h += '<div class="nb-list">' + shown.map(function (c, i) {
       var approx = (c.geo === 'road' || c.geo === 'dong');
       var mapUrl = branchMapUrl(c.address);
@@ -890,6 +934,7 @@
     var nb = state.nearby || {};
     if (!nb.open) return '';
     var o = nb.origin;
+    var rf = nearbyRegionKey();
     var h = '<div class="nb-card">' +
       '<div class="nb-origin-row">' +
         '<button type="button" class="nb-origin-btn nb-gps' + (o && o.kind === 'gps' ? ' on' : '') + '" data-action="nearby-gps"' + (nb.geoBusy ? ' disabled' : '') + '>📍 ' + (nb.geoBusy ? '위치 찾는 중…' : '현재 위치') + '</button>' +
@@ -905,6 +950,11 @@
       '<div class="nb-chips">' + NEARBY_CHIPS.map(function (c) {
         var on = o && o.kind === 'chip' && o.label === c.label;
         return '<button type="button" class="nb-chip' + (on ? ' on' : '') + '" data-action="nearby-chip" data-label="' + esc(c.label) + '" data-lat="' + c.lat + '" data-lng="' + c.lng + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="nb-label nb-label-chips">대리점 지역</div>' +
+      '<div class="nb-chips nb-rchips" role="group" aria-label="대리점 지역 필터">' + NEARBY_REGION_CHIPS.map(function (c) {
+        var rOn = rf === c.key;
+        return '<button type="button" class="nb-chip nb-rchip' + (rOn ? ' on' : '') + '" data-action="nearby-region" data-region="' + c.key + '" aria-pressed="' + (rOn ? 'true' : 'false') + '">' + esc(c.label) + '</button>';
       }).join('') + '</div>' +
       nearbyResultsHtml() +
       '<p class="nb-foot">직선거리 기준 · 차량 이동은 지도 확인 · © OpenStreetMap contributors</p>' +
@@ -924,7 +974,7 @@
     navigator.geolocation.getCurrentPosition(function (pos) {
       state.nearby.geoBusy = false;
       state.nearby.origin = { kind: 'gps', label: '현재 위치', lat: Number(pos.coords.latitude), lng: Number(pos.coords.longitude) };
-      state.nearby.limit = 10;
+      state.nearby.limit = NEARBY_PAGE;
       rerenderKeepScroll();
     }, function (err) {
       state.nearby.geoBusy = false;
@@ -941,7 +991,7 @@
     ((state.raw && state.raw.mappings) || []).forEach(function (x) { if (x.branch_code === code && x.lat != null) m = x; });
     if (!m) { toast('그 지사의 좌표를 찾지 못했어요'); return; }
     state.nearby.origin = { kind: 'branch', code: code, label: String(m.sub_branch_name || code) + (m.region_label ? ' · ' + m.region_label : ''), lat: Number(m.lat), lng: Number(m.lng) };
-    state.nearby.limit = 10; state.nearby.geoMsg = '';
+    state.nearby.limit = NEARBY_PAGE; state.nearby.geoMsg = '';
     rerenderKeepScroll();
   }
   function nearbyAddVisit(code, name) {
@@ -4034,7 +4084,7 @@
       state.extraAddresses = raw.extraAddresses || [];
       state.extraForm = null;
       state.addrSheetBranchId = null;
-      state.nearby = { open: false, origin: null, branchFilter: '', limit: 10, geoBusy: false, geoMsg: '' };
+      state.nearby = { open: false, origin: null, branchFilter: '', limit: 5, geoBusy: false, geoMsg: '', region: 'all' };
       state.calendar = model.schedules;
       state.resources = model.resources;
       state.awards = model.awards || null;
@@ -4079,7 +4129,7 @@
     state.extraAddresses = [];
     state.extraForm = null;
     state.addrSheetBranchId = null;
-    state.nearby = { open: false, origin: null, branchFilter: '', limit: 10, geoBusy: false, geoMsg: '' };
+    state.nearby = { open: false, origin: null, branchFilter: '', limit: 5, geoBusy: false, geoMsg: '', region: 'all' };
     state.raw = null;
     state.isAdmin = false;
     state.adminScope = 'all';
@@ -6351,10 +6401,15 @@
       case 'nearby-gps': nearbyUseGps(); break;
       case 'nearby-chip':
         state.nearby.origin = { kind: 'chip', label: el.getAttribute('data-label') || '출발 지역', lat: Number(el.getAttribute('data-lat')), lng: Number(el.getAttribute('data-lng')) };
-        state.nearby.limit = 10; state.nearby.geoMsg = '';
+        state.nearby.limit = NEARBY_PAGE; state.nearby.geoMsg = '';
         rerenderKeepScroll();
         break;
-      case 'nearby-more': state.nearby.limit = (Number(state.nearby.limit) || 10) + 10; rerenderKeepScroll(); break;
+      case 'nearby-region':
+        state.nearby.region = el.getAttribute('data-region') || 'all';
+        state.nearby.limit = NEARBY_PAGE;
+        rerenderKeepScroll();
+        break;
+      case 'nearby-more': state.nearby.limit = (Number(state.nearby.limit) || NEARBY_PAGE) + NEARBY_PAGE; rerenderKeepScroll(); break;
       case 'nearby-add-visit': nearbyAddVisit(el.getAttribute('data-code') || '', el.getAttribute('data-name') || ''); break;
       case 'copy-branch-addr':
         cloneTextClipboard(el.getAttribute('data-copy') || '', function (ok) { toast(ok ? '주소를 복사했어요' : '복사하지 못했어요'); });
