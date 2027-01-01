@@ -2037,3 +2037,140 @@ a.sct-per:active { background: #EFF6FF; }
 .addr-btn.addr-visit, .addr-mini.addr-visit { border-color: var(--blue); background: var(--blue); color: #fff; }
 .addr-btn.addr-visit.done, .addr-mini.addr-visit.done { border-color: #B7E2C9; background: var(--up-bg); color: #0B7A43; }
 .addr-btn.addr-visit:active, .addr-mini.addr-visit:active { filter: brightness(.96); }
+
+/* =====================================================================
+   v36 — PC 와이드 반응형 (≥ 900px)
+   — 모바일(< 900px)은 v35 그대로: 이 블록의 어떤 규칙도 900px 미만에는 적용되지 않는다.
+   — CSS만 바꾼다(JS 0줄) · 1120px 앱 캔버스 · 2열 카드 그리드 · 640px 센터 시트 · 960px PDF 뷰어
+   ===================================================================== */
+@media (min-width: 900px) {
+  body { background: #EEF3F9; }
+
+  /* ---------- 1. 앱 쉘 · 헤더 · 하단 탭 (1120px) ---------- */
+  .app { max-width: 1120px; min-height: 100vh; }
+
+  .header-top { padding: 13px 30px 6px; gap: 12px; }
+  .brand-logo { height: 20px; }
+  .brand-div { height: 17px; }
+  .brand-title { font-size: 14px; letter-spacing: -.03em; }
+  .header-actions { gap: 7px; }
+  .hdr-search-btn { width: 30px; height: 30px; }
+  .hdr-search-btn svg { width: 15px; height: 15px; }
+  .logout-btn { padding: 7px 12px; font-size: 12px; gap: 5px; }
+  .logout-btn svg { width: 13px; height: 13px; }
+
+  .badge-row { padding: 0 30px 7px; gap: 6px; }
+  .role-badge { padding: 4px 12px; font-size: 12px; }
+  .region-pill, .admin-badge, .activity-btn { padding: 3px 11px; font-size: 11.5px; }
+  .admin-scope-bar { padding: 0 30px 8px; gap: 6px; }
+  .admin-scope-tag { font-size: 11px; }
+  .admin-scope-btn { padding: 4px 13px; font-size: 11.5px; }
+
+  .app-main { padding: 18px 30px calc(var(--nav-h) + 46px + env(safe-area-inset-bottom)); }
+
+  .bottom-nav { max-width: 1120px; padding-left: 20px; padding-right: 20px; }
+  .nav-btn { font-size: 11.5px; }
+  .nav-ic { width: 54px; }
+  .toast { bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom)); }
+
+  /* ---------- 2. 2열 카드 그리드 ---------- */
+  .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .req-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .nb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kcd-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .kcd-list > .code-card + .code-card { margin-top: 0; }
+  .res-grid { gap: 12px; }
+
+  /* 주별·일별 일정 목록 — 2열 (시트 안 목록은 1열 유지) */
+  .tt-list:not(.sheet-tt-list) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+  .tt-list:not(.sheet-tt-list) > .tt-row { border-top: 1px solid #F1F4F8; }
+  .tt-list:not(.sheet-tt-list) > .tt-row:nth-child(-n+2) { border-top: 0; }
+
+  /* ---------- 3. 로그인 · 프로필 대기 — 440px 센터 ---------- */
+  .login-wrap { max-width: 440px; margin: 0 auto; padding-top: 56px; padding-bottom: 24px; }
+  .app:has(.login-wrap) { background: linear-gradient(180deg, #F2F8FF 0%, #FFFFFF 40%, #FFFFFF 100%); }
+
+  /* ---------- 4. 홈 — 히어로 가로 배치 · 여유 있는 간격 ---------- */
+  .home-hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 26px; }
+  .home-hero .scope-title { font-size: 21px; }
+  .home-hero-stats { flex: 0 1 480px; margin-top: 0; padding-top: 0; border-top: 0; }
+  .home-hero-stats > div { padding: 0 8px; text-align: center; }
+  .home-hero-stats > div:first-child { padding-left: 8px; text-align: center; }
+  .home-hero-stats b { font-size: 19px; }
+  .home-hero-stats span { font-size: 11px; }
+
+  .home-v23 .section { margin-top: 18px; }
+  .home-v23 .section-head { margin-bottom: 8px; }
+  .home-v23 .req-sum-sec { margin-top: 16px; }
+  .home-v23 .vc-sec { margin-top: 16px; }
+  .home-v23 .na-sec { margin-top: 16px; }
+  .home-v23 .sched-card { padding: 14px 18px 10px; }
+  .home-v23 .vc-card { padding: 10px 14px 12px; gap: 8px; }
+  .home-v23 .vc-add { padding: 8px 16px; }
+  .home-v23 .vc-chips + .vc-add { margin-top: 0; }
+  .home-v23 .na-card { padding: 10px 16px 6px; gap: 8px; }
+  .home-v23 .na-row { gap: 10px; }
+  .home-v23 .na-av { width: 30px; height: 30px; font-size: 17px; }
+  .home-v23 .na-bar { height: 6px; margin-top: 4px; }
+  .home-v23 .na-more { padding: 10px 0 6px; }
+
+  /* 오늘 방문 대리점 카드 — 버튼 3개 가로 배치 */
+  .vc-card { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .vc-chips { flex: 1 1 100%; }
+  .vc-empty { flex: 1 1 100%; }
+  .vc-add { width: auto; flex: 0 1 auto; padding: 9px 18px; }
+  .vc-card .nb-card { flex: 1 1 100%; }
+  .nb-select { max-width: 560px; }
+  .nb-rchips { max-width: 460px; }
+
+  /* ---------- 5. 검색창 — PC에서 너무 길지 않게 ---------- */
+  .search-box { max-width: 560px; }
+  .kcd-search-row { max-width: 720px; }
+
+  /* ---------- 6. 요청일지 — 필터 칩 자연 폭 · 작성 버튼 자연 폭 ---------- */
+  .req-filters { flex-wrap: wrap; gap: 6px; overflow: visible; }
+  .req-filters .req-fbtn { flex: 0 0 auto; padding: 7px 14px; gap: 5px; }
+  .req-filters .req-fbtn-ic { display: inline; }
+  .home-v23 .req-sum-sec .req-fbtn { padding: 6px 13px; }
+  .req-top-row { display: flex; }
+  .req-new-btn { width: auto; padding: 12px 28px; }
+
+  /* ---------- 7. 일정 — 월별 캘린더 여유 높이 ---------- */
+  .mo-cell { height: 38px; font-size: 13.5px; }
+  .mo-num { min-width: 26px; height: 26px; }
+  .mo-bar { height: 20px; }
+  .mo-bar > span { font-size: 10.5px; }
+
+  /* ---------- 8. 시트 · 모달 — 640px 센터 플로팅 ---------- */
+  .sheet {
+    max-width: 640px; bottom: 28px; border-radius: 20px;
+    max-height: calc(100vh - 180px);   /* 시트 위쪽이 sticky 헤더(≈121px)에 가리지 않게 */
+    padding: 0 24px 20px;
+    box-shadow: 0 24px 64px rgba(0, 30, 70, .28);
+  }
+  .sheet:not(.open) { transform: translate(-50%, calc(100% + 70px)); }
+  .sheet.open { transform: translate(-50%, 0); }
+  .modal-backdrop { align-items: center; padding: 24px; }
+  .modal { max-width: 640px; border-radius: 20px; box-shadow: 0 24px 64px rgba(0, 30, 70, .3); }
+
+  /* ---------- 9. PDF.js 약관 뷰어 — 960px ---------- */
+  .pv { padding: 20px 0; }
+  .pv-panel { max-width: 960px; height: 100%; border-radius: 20px; overflow: hidden; }
+
+  /* ---------- 10. KCD-9 출처 고정 바 — 앱 콘텐츠 폭에 맞춤 ---------- */
+  .kcd-attrib { width: calc(100% - 60px); max-width: 1060px; font-size: 11px; }
+  .kcd-attrib-space { height: 50px; }
+
+  /* ---------- 11. 월별 요약 표 — 글자 여유 ---------- */
+  .sum-row { padding: 10px 0; font-size: 12px; }
+  .sum-head { font-size: 11px; }
+  .sum-note { font-size: 10.5px; }
+}
+
+/* ---------- 1200px 이상 — 넓은 모니터 미세 조정 ---------- */
+@media (min-width: 1200px) {
+  .res-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .list { gap: 14px; }
+  .req-list { gap: 14px; }
+  .mo-cell { height: 42px; }
+}
