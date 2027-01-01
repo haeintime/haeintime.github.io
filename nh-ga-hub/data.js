@@ -971,6 +971,69 @@ window.GA_SUPABASE = {
     });
   }
 
+  /* ---------- 🧬 KCD-9 질병코드 검색 (public.kcd_codes · 78,197건 · 제9차 개정) ----------
+     · 로그인(4역할)만 RLS 로 조회 가능. 비로그인 anon 은 HTTP 401.
+     · search_text(= lower(sick_cd||한글명||영문명||점찍은코드)) 를 ilike 로만 훑고 limit(30).
+       order by id / count=exact 는 쓰지 않는다(느림). 정렬은 sick_cd 오름차순.
+     · 공식 상병명에 없는 일반 표현('유방암' 등)은 프런트 동의어 맵으로 공식 명칭을 OR 검색한다. */
+  var KCD_COLS = 'id, sick_cd, kr_nm, en_nm, wcd, msick, cdd, sex, max_age, min_age, wocd';
+  var KCD_LIMIT = 30;
+  var KCD_SYNONYMS = {
+    '유방암': '유방의 악성 신생물',
+    '위암': '위의 악성 신생물',
+    '폐암': '기관지 및 폐의 악성 신생물',
+    '대장암': '결장의 악성 신생물',
+    '갑상선암': '갑상선의 악성 신생물',
+    '전립선암': '전립선의 악성 신생물',
+    '간암': '간 및 간내 담관의 악성 신생물',
+    '자궁경부암': '자궁경부의 악성 신생물',
+    '난소암': '난소의 악성 신생물',
+    '췌장암': '췌장의 악성 신생물',
+    '담낭암': '담낭의 악성 신생물',
+    '식도암': '식도의 악성 신생물',
+    '방광암': '방광의 악성 신생물',
+    '신장암': '신장의 악성 신생물',
+    '고혈압': '고혈압',
+    '당뇨': '당뇨병',
+    '뇌경색': '뇌경색'
+  };
+  function kcdCleanTerm(q) {
+    // PostgREST or=() 구문·ilike 와일드카드에 영향을 주는 문자는 공백으로 치환
+    return String(q == null ? '' : q).replace(/[,()*%"\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function kcdTerms(q) {
+    var safe = kcdCleanTerm(q);
+    if (!safe) return [];
+    var out = [safe];
+    var syn = KCD_SYNONYMS[safe] || KCD_SYNONYMS[safe.replace(/\s+/g, '')];
+    if (syn && out.indexOf(syn) < 0) out.push(syn);
+    return out;
+  }
+  function mapKcd(r) {
+    return {
+      id: r.id, code: r.sick_cd, kr: r.kr_nm, en: r.en_nm || '',
+      wcd: r.wcd || '', msick: r.msick || '', cdd: r.cdd || '', sex: r.sex || '',
+      maxAge: r.max_age || '', minAge: r.min_age || '', wocd: r.wocd || ''
+    };
+  }
+  function searchKcd(q, opts) {
+    opts = opts || {};
+    var terms = kcdTerms(q);
+    var wocd = opts.wocd || 'all';
+    if (!terms.length) return Promise.resolve({ items: [], terms: [], synonym: null, query: String(q == null ? '' : q), wocd: wocd });
+    var orExpr = terms.map(function (t) { return 'search_text.ilike.*' + t + '*'; }).join(',');
+    var query = sb().from('kcd_codes').select(KCD_COLS).or(orExpr);
+    if (wocd === 'korean') query = query.eq('wocd', '한방');
+    else if (wocd === 'western') query = query.neq('wocd', '한방');
+    return query.order('sick_cd', { ascending: true }).limit(KCD_LIMIT).then(function (r) {
+      var rows = unwrap(r, 'kcd_codes') || [];
+      return {
+        items: rows.map(mapKcd), terms: terms, synonym: terms.length > 1 ? terms[1] : null,
+        query: String(q == null ? '' : q).trim(), wocd: wocd
+      };
+    });
+  }
+
   // 지사·담당 매니저 맵핑 요약 — 로그인(4역할)만 RLS 로 조회 가능. 비로그인은 401.
   //   manager_directory(12) + branch_mappings(995) 머리글만 읽어 권역·매니저별 건수를 센다.
   //   (지사명·주소·매니저 실명 같은 실제 값은 DB 응답으로만 받는다 — 정적 파일에 0건)
@@ -1086,6 +1149,8 @@ window.GA_SUPABASE = {
     signTerm: signTerm,
     signAward: signAward,
     fetchPremiumCalc: fetchPremiumCalc,
+    searchKcd: searchKcd,
+    KCD_SYNONYMS: KCD_SYNONYMS,
     fetchMappingSummary: fetchMappingSummary,
     fetchBranchMappings: fetchBranchMappings
   };

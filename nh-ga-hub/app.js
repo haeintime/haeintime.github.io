@@ -209,6 +209,21 @@
   ];
 
   var CODE_CHIPS = ['I67', 'I21', 'C16', 'S02.3', '고혈압', '당뇨병'];
+  /* ---------- 🧬 KCD-9 질병코드 검색 (78,197건 · 상병마스터 KCD-9) ---------- */
+  var KCD_TOTAL_TEXT = '78,197건';
+  var KCD_ATTRIB = '출처: 건강보험심사평가원, 상병마스터(KCD-9), 공공데이터포털';
+  var KCD_WOCD_FILTERS = [
+    { id: 'all', label: '전체' },
+    { id: 'western', label: '의과(양방)' },
+    { id: 'korean', label: '한방' }
+  ];
+  var KCD_QUICK_CHIPS = [
+    { q: 'I63', label: 'I63 뇌경색' },
+    { q: 'C50', label: 'C50 유방암' },
+    { q: 'E11', label: 'E11 당뇨' },
+    { q: 'M51', label: 'M51 디스크' },
+    { q: 'C73', label: 'C73 갑상선암' }
+  ];
   var EDU_STATUS_CLS = { '요청': 'badge-yellow', '확정': 'badge-blue', '완료': 'badge-gray' };
 
   /* ---------- 상태 ---------- */
@@ -255,7 +270,10 @@
     resQuery: '',
     resCat: 'all',
     codeQuery: '',
+    codeWocd: 'all',
     codeResult: null,
+    codeLoading: false,
+    codeError: '',
     loading: true,
     calc: null
   };
@@ -1286,6 +1304,7 @@
     var h = pageHead('자료실', isReal ? '주요상품 라인업 · 약관 · 인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
     h += calcCtaHtml();
     if (isReal) {
+      h += kcdCtaHtml();
       h += productsCardHtml();
       h += awardQuickHtml();
     }
@@ -1320,23 +1339,84 @@
   }
 
   /* =====================================================================
-     질병코드 탭 (전원 공통)
+     질병코드 탭 (전원 공통) — 🧬 KCD-9 상병마스터 78,197건 검색 (Supabase kcd_codes)
      ===================================================================== */
+  function kcdDotted(code) {
+    // 점 없는 원본(C509) → 읽기 편한 표시(C50.9). 3자리 이하(I63)는 그대로.
+    var c = String(code || '');
+    return c.length > 3 ? c.slice(0, 3) + '.' + c.slice(3) : c;
+  }
+  function kcdTagWocd(wocd) { return wocd === '한방' ? '한방' : '양방'; }
+  function kcdTagsHtml(c) {
+    var t = [];
+    t.push(c.wcd === 'N'
+      ? '<span class="kcd-tag kcd-tag-incomplete">불완전</span>'
+      : '<span class="kcd-tag kcd-tag-complete">완전코드</span>');
+    if (c.msick === 'N') t.push('<span class="kcd-tag kcd-tag-nomsick">주상병불가</span>');
+    if (c.sex === 'Y') t.push('<span class="kcd-tag kcd-tag-sex">남성</span>');
+    else if (c.sex === 'X') t.push('<span class="kcd-tag kcd-tag-sex">여성</span>');
+    t.push('<span class="kcd-tag ' + (c.wocd === '한방' ? 'kcd-tag-korean' : 'kcd-tag-western') + '">' + kcdTagWocd(c.wocd) + '</span>');
+    if (c.cdd) t.push('<span class="kcd-tag kcd-tag-cdd">법정감염병 ' + esc(c.cdd) + '</span>');
+    return t.join('');
+  }
+  function kcdCardHtml(c) {
+    var disp = kcdDotted(c.code);
+    var rawDiff = disp !== c.code;
+    return '<div class="code-card kcd-card">' +
+      '<div class="kcd-code-row">' +
+        '<span class="kcd-code-badge">' + esc(disp) + '</span>' +
+        (rawDiff ? '<span class="kcd-code-raw">' + esc(c.code) + '</span>' : '') +
+        '<button type="button" class="kcd-copy-btn" data-action="copy-kcd" data-code="' + esc(c.code) + '" aria-label="' + esc(c.code) + ' 코드 복사" title="원본 코드 복사">복사</button>' +
+      '</div>' +
+      '<b class="code-ko kcd-ko">' + esc(String(c.kr || '').trim()) + '</b>' +
+      (c.en ? '<span class="code-en">' + esc(c.en) + '</span>' : '') +
+      '<div class="kcd-tags">' + kcdTagsHtml(c) + '</div>' +
+    '</div>';
+  }
+
   function viewDisease() {
-    var isReal = state.mode === 'real';
-    var h = pageHead('질병코드', isReal ? 'KCD 코드 · 한글 · 영문 검색 (Supabase disease_codes)' : 'KCD-9 스타일 코드 · 한글 · 영문 검색');
-    if (isReal) {
-      h += '<div class="code-note">' + ((state.diseases && state.diseases.length)
-        ? '<span class="badge badge-blue">등록 ' + state.diseases.length + '건</span>'
-        : '<span class="sample-badge small"><i></i>등록된 질병코드 0건 — 교육매니저가 등록하면 여기에 표시됩니다</span>') + '</div>';
-    } else {
-      h += '<div class="code-note"><span class="sample-badge small"><i></i>샘플 30건 · 정식 KCD-9 전체 44,846건 연동 예정</span></div>';
+    if (state.mode !== 'real') {
+      var hs = pageHead('질병코드', 'KCD-9 스타일 코드 · 한글 · 영문 검색');
+      hs += '<div class="code-note"><span class="sample-badge small"><i></i>샘플 30건 · 정식 KCD-9 78,197건은 로그인 후 검색됩니다</span></div>';
+      hs += '<div class="search-box">' + ICONS.search +
+        '<input id="code-search" type="search" placeholder="코드 · 한글 · 영문 검색 (예: I21, 고혈압)" value="' + esc(state.codeQuery) + '" autocomplete="off"></div>';
+      hs += '<div class="pills" id="code-chips"></div>';
+      hs += '<div class="count-line" id="code-count"></div><div class="code-list" id="code-list"></div>';
+      return hs;
     }
-    h += '<div class="search-box">' + ICONS.search +
-      '<input id="code-search" type="search" placeholder="코드 · 한글 · 영문 검색 (예: I21, 고혈압)" value="' + esc(state.codeQuery) + '" autocomplete="off"></div>';
-    h += '<div class="pills" id="code-chips"></div>';
-    h += '<div class="count-line" id="code-count"></div><div class="code-list" id="code-list"></div>';
+    var h = pageHead('🧬 KCD-9 질병코드 검색', '건강보험심사평가원 상병마스터(KCD-9) · 전체 ' + KCD_TOTAL_TEXT + ' · 0.1초 검색');
+    h += '<div class="kcd-search-row">' +
+      '<div class="search-box kcd-search-box">' + ICONS.search +
+        '<input id="code-search" type="search" placeholder="코드 · 질환명 검색 (예: I63, 뇌경색, 유방암, C50.9)" value="' + esc(state.codeQuery) + '" autocomplete="off" enterkeyhint="search" aria-label="KCD-9 질병코드 검색">' +
+        '<button type="button" class="kcd-clear" id="kcd-clear" data-action="kcd-clear" aria-label="검색어 지우기"' + (state.codeQuery ? '' : ' hidden') + '>✕</button>' +
+      '</div>' +
+      '<button type="button" class="kcd-search-btn" data-action="kcd-search">검색</button>' +
+    '</div>';
+    h += '<div class="pills kcd-wocd-pills" id="kcd-wocd" role="tablist" aria-label="양한방 필터">' + kcdWocdChipsHtml() + '</div>';
+    h += '<div class="kcd-quick-row">' +
+      '<span class="kcd-quick-label">자주 찾는</span>' +
+      '<div class="kcd-quick-chips">' + KCD_QUICK_CHIPS.map(function (c) {
+        var active = state.codeQuery.trim().toUpperCase() === c.q;
+        return '<button type="button" class="kcd-chip' + (active ? ' active' : '') + '" data-action="set-code-query" data-q="' + esc(c.q) + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>' +
+    '</div>';
+    h += '<div class="count-line" id="code-count"></div>' +
+      '<div class="kcd-syn-note" id="kcd-syn-note" hidden></div>' +
+      '<div class="code-list kcd-list" id="code-list"></div>' +
+      '<div class="kcd-attrib-space" aria-hidden="true"></div>' +
+      '<div class="kcd-attrib" id="kcd-attrib">' + KCD_ATTRIB + '</div>';
     return h;
+  }
+
+  function kcdWocdChipsHtml() {
+    return KCD_WOCD_FILTERS.map(function (f) {
+      var on = state.codeWocd === f.id;
+      return '<button type="button" class="pill' + (on ? ' active' : '') + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" data-action="set-kcd-wocd" data-value="' + f.id + '">' + f.label + '</button>';
+    }).join('');
+  }
+  function renderKcdWocdChips() {
+    var el = document.getElementById('kcd-wocd');
+    if (el) el.innerHTML = kcdWocdChipsHtml();
   }
 
   function renderCodeChips() {
@@ -1349,22 +1429,63 @@
     }).join('');
   }
 
+  function renderKcdList() {
+    var listEl = document.getElementById('code-list');
+    var countEl = document.getElementById('code-count');
+    var synEl = document.getElementById('kcd-syn-note');
+    renderKcdWocdChips();
+    if (!listEl) return;
+    var q = state.codeQuery.trim();
+    var r = state.codeResult;
+    if (countEl) {
+      if (!q) {
+        countEl.textContent = '전체 ' + KCD_TOTAL_TEXT + ' · 코드나 질환명을 입력하면 바로 검색됩니다 (최대 30건 표시)';
+      } else if (!r) {
+        countEl.textContent = state.codeLoading ? '검색 중…' : '';
+      } else {
+        var n = r.items.length;
+        var nTxt = n >= 30 ? '상위 30건' : n + '건';
+        countEl.textContent = '“' + r.query + '” 검색 결과 ' + nTxt + ' · 전체 ' + KCD_TOTAL_TEXT + ' 기준' + (state.codeLoading ? ' · 검색 중…' : '');
+      }
+    }
+    if (synEl) {
+      if (r && r.synonym) {
+        synEl.hidden = false;
+        synEl.innerHTML = '‘' + esc(r.query) + '’은(는) 공식 상병명이 아니어서 <b>‘' + esc(r.synonym) + '’</b>(으)로도 함께 검색했어요';
+      } else {
+        synEl.hidden = true;
+        synEl.innerHTML = '';
+      }
+    }
+    if (state.codeError) {
+      listEl.innerHTML = '<div class="empty">' + esc(state.codeError) + '<br>잠시 후 다시 검색해 주세요.</div>';
+      return;
+    }
+    if (!q) {
+      listEl.innerHTML = '<div class="empty kcd-empty">KCD-9 질병코드 <b>' + KCD_TOTAL_TEXT + '</b>을(를) 검색할 수 있어요.<br>코드(예: I63, C50.9) · 질환명(예: 뇌경색, 유방암)으로 찾아보세요.</div>';
+      return;
+    }
+    if (!r) {
+      listEl.innerHTML = '<div class="empty">검색 중…</div>';
+      return;
+    }
+    listEl.innerHTML = r.items.length
+      ? r.items.map(kcdCardHtml).join('')
+      : '<div class="empty">검색 결과가 없습니다.<br>다른 코드 · 질환명으로 찾아보세요.<br><span class="kcd-empty-ex">예: I63, 뇌경색, 유방암, C50.9</span></div>';
+  }
+
   function renderCodeList() {
+    if (state.mode === 'real') { renderKcdList(); return; }
     var listEl = document.getElementById('code-list');
     var countEl = document.getElementById('code-count');
     renderCodeChips();
     if (!listEl || !state.codeResult) return;
     var r = state.codeResult;
     var q = state.codeQuery.trim();
-    var isReal = state.mode === 'real';
     if (countEl) {
-      if (isReal) {
-        countEl.textContent = q ? '“' + q + '” 검색 결과 ' + r.count + '건 · 등록 ' + r.total + '건 기준' : '등록 ' + r.total + '건 전체 표시';
-      } else {
-        countEl.textContent = q
-          ? '“' + q + '” 검색 결과 ' + r.count + '건 · 샘플 ' + r.total + '건 기준'
-          : '샘플 ' + r.total + '건 전체 표시';
-      }
+      countEl.textContent = q
+        ? '“' + q + '” 검색 결과 ' + r.count + '건 · 샘플 ' + r.total + '건 기준'
+        : '샘플 ' + r.total + '건 전체 표시';
     }
     listEl.innerHTML = r.count
       ? r.items.map(function (c) {
@@ -1374,41 +1495,125 @@
             '<span class="code-en">' + esc(c.en) + '</span>' +
           '</div>';
         }).join('')
-      : '<div class="empty">' + (isReal
-          ? (state.diseases && state.diseases.length ? '검색 결과가 없습니다.<br>다른 코드 · 질환명으로 찾아보세요.' : '아직 등록된 질병코드가 없습니다.<br>교육매니저가 질병코드를 등록하면 여기에 표시됩니다.')
-          : '검색 결과가 없습니다.<br>샘플 30건 범위에서만 검색됩니다. (정식 44,846건 연동 예정)') + '</div>';
+      : '<div class="empty">검색 결과가 없습니다.<br>샘플 30건 범위에서만 검색됩니다. (정식 78,197건은 로그인 후)</div>';
   }
 
   var codeSeq = 0;
   var codeTimer = null;
   function runCodeSearch() {
-    var seq = ++codeSeq;
-    var q = state.codeQuery;
-    if (state.mode === 'real') {
-      var nq = norm(q);
-      var list = (state.diseases || []).filter(function (c) {
-        if (!nq) return true;
-        return norm(c.code).indexOf(nq) > -1 || norm(c.ko).indexOf(nq) > -1 || norm(c.en).indexOf(nq) > -1 || norm(c.cat).indexOf(nq) > -1;
+    clearTimeout(codeTimer);
+    var q = state.codeQuery.trim();
+    if (state.mode !== 'real') {
+      var sseq = ++codeSeq;
+      DATA.searchDiseaseCodes(state.codeQuery).then(function (res) {
+        if (sseq !== codeSeq) return;
+        state.codeResult = res;
+        if (state.tab === 'disease') renderCodeList();
       });
-      state.codeResult = { total: (state.diseases || []).length, count: list.length, items: list };
-      if (state.tab === 'disease' && state.mode === 'real') renderCodeList();
       return;
     }
-    DATA.searchDiseaseCodes(q).then(function (res) {
+    var seq = ++codeSeq;
+    if (!q) {
+      state.codeLoading = false;
+      state.codeError = '';
+      state.codeResult = null;
+      if (state.tab === 'disease') renderCodeList();
+      return;
+    }
+    state.codeLoading = true;
+    state.codeError = '';
+    if (state.tab === 'disease') renderCodeList();
+    REAL.searchKcd(q, { wocd: state.codeWocd }).then(function (res) {
       if (seq !== codeSeq) return;
+      state.codeLoading = false;
       state.codeResult = res;
+      if (state.tab === 'disease') renderCodeList();
+    }).catch(function (err) {
+      if (seq !== codeSeq) return;
+      state.codeLoading = false;
+      state.codeResult = null;
+      state.codeError = '검색 실패: ' + ((err && err.message) || err);
       if (state.tab === 'disease') renderCodeList();
     });
   }
+  function setKcdClearVisible() {
+    var input = document.getElementById('code-search');
+    var clr = document.getElementById('kcd-clear');
+    if (clr) clr.hidden = !(input ? input.value : state.codeQuery);
+  }
   function scheduleCodeSearch() {
     clearTimeout(codeTimer);
-    codeTimer = setTimeout(runCodeSearch, 120);
+    setKcdClearVisible();
+    codeTimer = setTimeout(runCodeSearch, 220);   // 디바운스 220ms 자동 검색
   }
   function setCodeQuery(q) {
     state.codeQuery = q;
     var input = document.getElementById('code-search');
     if (input) input.value = q;
+    setKcdClearVisible();
+    if (state.mode === 'real' && state.tab === 'disease') renderKcdQuickActive();
     runCodeSearch();
+  }
+  function renderKcdQuickActive() {
+    var chips = document.querySelectorAll('.kcd-quick-chips .kcd-chip');
+    if (!chips.length) return;
+    var cur = state.codeQuery.trim().toUpperCase();
+    Array.prototype.forEach.call(chips, function (b) {
+      b.classList.toggle('active', b.getAttribute('data-q') === cur);
+    });
+  }
+  function kcdClear() {
+    clearTimeout(codeTimer);
+    state.codeQuery = '';
+    state.codeResult = null;
+    state.codeError = '';
+    state.codeLoading = false;
+    var input = document.getElementById('code-search');
+    if (input) { input.value = ''; try { input.focus(); } catch (e) {} }
+    setKcdClearVisible();
+    if (state.mode === 'real' && state.tab === 'disease') renderKcdQuickActive();
+    codeSeq++;
+    renderCodeList();
+  }
+  function copyKcd(code) {
+    var txt = String(code || '');
+    if (!txt) return;
+    function done(ok) { toast(ok ? '복사했어요 · ' + txt : '복사하지 못했어요'); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        done(ok);
+      } catch (e) { done(false); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { done(true); }).catch(fallback);
+    } else fallback();
+  }
+  function kcdCtaHtml() {
+    return '<button type="button" class="calc-cta kcd-cta" data-action="goto-tab" data-tab="disease" aria-label="🧬 KCD-9 질병코드 검색 · 78,197건 · 0.1초 검색">' +
+      '<span class="calc-cta-ico kcd-cta-ico" aria-hidden="true">🧬</span>' +
+      '<span class="calc-cta-txt"><b>KCD-9 질병코드 검색</b><small>78,197건 · 0.1초 검색</small></span>' +
+      '<span class="calc-cta-go">열기 ›</span>' +
+    '</button>';
+  }
+  function gotoDiseaseSearch(q) {
+    state.codeQuery = String(q == null ? '' : q).trim();
+    state.codeWocd = 'all';
+    state.codeResult = null;
+    state.codeError = '';
+    state.codeLoading = false;
+    if (state.tab !== 'disease') {
+      state.tab = 'disease';
+      renderNav();
+      renderMain(true);
+    } else {
+      renderMain();
+    }
   }
 
   /* =====================================================================
@@ -2278,13 +2483,15 @@
     if (!el) return;
     var r = integCounts(state.integQuery);
     if (!r) { el.innerHTML = ''; return; }
-    var total = r.branches.length + r.schedules.length + r.resources.length + r.diseases.length;
+    var kcdQ = String(state.integQuery || '').trim();
+    var kcdEntry = kcdQ ? 1 : 0;   // KCD-9 질병코드 검색 진입 1건
+    var total = r.branches.length + r.schedules.length + r.resources.length + r.diseases.length + kcdEntry;
     var cats = [
       { id: 'all', label: '전체', n: total },
       { id: 'branches', label: '지사', n: r.branches.length },
       { id: 'schedules', label: '일정', n: r.schedules.length },
       { id: 'resources', label: '자료실', n: r.resources.length },
-      { id: 'diseases', label: '질병코드', n: r.diseases.length }
+      { id: 'diseases', label: '질병코드', n: r.diseases.length + kcdEntry }
     ];
     var h = '<div class="pills integ-pills">' + cats.map(function (c) {
       return '<button type="button" class="pill' + (state.integCat === c.id ? ' active' : '') + '" data-action="integ-cat" data-value="' + c.id + '">' + c.label + ' ' + c.n + '</button>';
@@ -2320,6 +2527,10 @@
       }).join('');
       h += block('질병코드', r.diseases.length, 'diseases', dl);
     }
+    if (kcdQ && (cat === 'all' || cat === 'diseases')) {
+      h += '<div class="integ-block kcd-integ-block"><div class="integ-head"><b>질병코드 · KCD-9</b><span>' + KCD_TOTAL_TEXT + '</span></div>' +
+        '<button type="button" class="integ-row kcd-integ-row" data-action="integ-kcd" data-q="' + esc(kcdQ) + '"><span class="ir-ic">🧬</span><span class="ir-main"><b>‘' + esc(kcdQ) + '’ KCD-9 질병코드 검색</b><span>건강보험심사평가원 상병마스터 · 최대 30건 바로 보기</span></span>' + CHEV + '</button></div>';
+    }
     el.innerHTML = h;
   }
   function integGoto(cat) {
@@ -2327,7 +2538,7 @@
     if (cat === 'branches') { state.branchQuery = q; state.agencyTabFilter = 'all'; gotoTab('agencies'); }
     else if (cat === 'schedules') { gotoTab('schedule'); }
     else if (cat === 'resources') { state.resQuery = q; state.resCat = 'all'; gotoTab('resources'); }
-    else if (cat === 'diseases') { state.codeQuery = q; gotoTab('disease'); setTimeout(function () { if (state.tab === 'disease') setCodeQuery(q); }, 0); }
+    else if (cat === 'diseases') { gotoDiseaseSearch(q); }
   }
 
   /* ---------- 홈 요청일지 알림 요약 바 (지점장·부지점장·관리자) ---------- */
@@ -2787,6 +2998,7 @@
     }
     h += integSearchHtml();
     h += calcCtaHtml();
+    h += kcdCtaHtml();
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
     if (latest) {
       var rateTxt = latest.deltaRate != null ? (latest.deltaRate > 0 ? '▲ ' : latest.deltaRate < 0 ? '▼ ' : '') + Math.abs(latest.deltaRate * 100).toFixed(2) + '%' : deltaLabel(latest.delta);
@@ -3444,6 +3656,15 @@
       case 'set-res-cat': state.resCat = el.getAttribute('data-value'); rerenderKeepScroll(); break;
       case 'set-sched-filter': state.schedFilter = el.getAttribute('data-value'); rerenderKeepScroll(); break;
       case 'set-code-query': setCodeQuery(el.getAttribute('data-q')); break;
+      case 'kcd-search': runCodeSearch(); break;
+      case 'kcd-clear': kcdClear(); break;
+      case 'set-kcd-wocd':
+        state.codeWocd = el.getAttribute('data-value') || 'all';
+        if (state.tab === 'disease') renderKcdWocdChips();
+        if (state.codeQuery.trim()) runCodeSearch();
+        break;
+      case 'copy-kcd': copyKcd(el.getAttribute('data-code')); break;
+      case 'integ-kcd': gotoDiseaseSearch(el.getAttribute('data-q') || state.integQuery); break;
       case 'open-resource': openResourceModal(el.getAttribute('data-id')); break;
       case 'close-modal': closeModal(); break;
       case 'delete-visit': deleteVisit(el.getAttribute('data-id')); break;
@@ -3614,6 +3835,12 @@
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.getAttribute('data-action')) {
       e.preventDefault();
       e.target.click();
+      return;
+    }
+    if (e.key === 'Enter' && e.target && e.target.id === 'code-search') {
+      e.preventDefault();
+      clearTimeout(codeTimer);
+      runCodeSearch();
       return;
     }
     if (e.key !== 'Escape') return;

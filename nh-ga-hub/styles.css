@@ -1251,3 +1251,54 @@ ul, ol { padding: 0; list-style: none; }
 .branch-card .agency-top { flex-wrap: wrap; row-gap: 3px; }
 .req-fbtn { padding: 6px 8px; gap: 3px; }
 .req-fbtn-ic { display: none; }
+
+/* =====================================================================
+   v21 — 🧬 KCD-9 질병코드 검색 (상병마스터 78,197건 · kcd_codes)
+   ===================================================================== */
+.kcd-cta { border-color: #A9DCC0; background: linear-gradient(135deg, #F2FBF6 0%, #E1F5EA 100%); color: #084D31; }
+.kcd-cta:active { background: #D3EEDD; }
+.kcd-cta .kcd-cta-ico { background: linear-gradient(135deg, #0B8A4B 0%, #067045 100%); }
+
+.kcd-search-row { display: flex; align-items: stretch; gap: 6px; margin-bottom: 8px; }
+.kcd-search-row .kcd-search-box { flex: 1; min-width: 0; margin-bottom: 0; }
+.kcd-search-box input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.kcd-clear { flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: #D6E1EC; color: #3D4E61; font-size: 11px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
+.kcd-clear[hidden] { display: none; }
+.kcd-search-btn { flex: none; padding: 0 13px; border-radius: 13px; border: 0; background: var(--blue); color: #fff; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; }
+.kcd-search-btn:active { background: var(--blue-deep); }
+
+.kcd-wocd-pills { padding-bottom: 6px; }
+.kcd-quick-row { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; min-width: 0; }
+.kcd-quick-label { flex: none; font-size: 10.5px; font-weight: 800; color: var(--muted); letter-spacing: -.01em; }
+.kcd-quick-chips { flex: 1; min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding: 1px 0; }
+.kcd-quick-chips::-webkit-scrollbar { display: none; }
+.kcd-chip { flex: none; border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep); border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 800; line-height: 1.25; white-space: nowrap; letter-spacing: -.01em; }
+.kcd-chip.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+.kcd-card { padding: 11px 12px 10px; }
+.kcd-code-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+.kcd-code-badge { display: inline-flex; align-items: center; font-size: 15px; font-weight: 800; color: #fff; background: var(--blue); border-radius: 8px; padding: 2px 8px; letter-spacing: .01em; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.kcd-code-raw { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kcd-copy-btn { margin-left: auto; border: 1px solid var(--line); background: #fff; color: var(--blue-deep); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; line-height: 1.3; }
+.kcd-copy-btn:active { background: var(--sky); border-color: #BBD8F3; }
+.kcd-ko { font-size: 13.5px; word-break: keep-all; overflow-wrap: anywhere; }
+.kcd-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.kcd-tag { display: inline-flex; align-items: center; font-size: 10px; font-weight: 800; line-height: 1.55; padding: 1px 7px; border-radius: 999px; white-space: nowrap; letter-spacing: -.01em; }
+.kcd-tag-complete { background: var(--sky); color: var(--blue-deep); }
+.kcd-tag-incomplete { background: var(--amber-bg); color: var(--amber); }
+.kcd-tag-nomsick { background: var(--down-bg); color: #C0392B; }
+.kcd-tag-sex { background: #F3E8FF; color: #6B3FA0; }
+.kcd-tag-western { background: #E8F7EE; color: #0B7A43; }
+.kcd-tag-korean { background: #FDEBD3; color: #8A4B00; }
+.kcd-tag-cdd { background: var(--soft); color: var(--muted); }
+
+.kcd-syn-note { margin: -2px 2px 8px; padding: 6px 9px; border-radius: 10px; background: var(--sky-soft); border: 1px solid #CDE2F7; font-size: 11px; color: var(--blue-deep); line-height: 1.5; }
+.kcd-syn-note[hidden] { display: none; }
+.kcd-syn-note b { font-weight: 800; }
+.kcd-empty b { color: var(--blue-deep); font-weight: 800; }
+.kcd-empty-ex { display: inline-block; margin-top: 4px; font-size: 11px; color: #8496A8; }
+
+.kcd-attrib { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + 4px + env(safe-area-inset-bottom)); z-index: 30; width: calc(100% - 32px); max-width: 448px; margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(245, 248, 252, .97); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 40, 90, .08); font-size: 10.5px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.4; word-break: keep-all; }
+.kcd-attrib-space { height: 46px; }
+
+.kcd-integ-row .ir-ic { font-size: 14px; }
