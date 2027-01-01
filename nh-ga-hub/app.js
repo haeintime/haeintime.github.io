@@ -1332,7 +1332,7 @@
     var err = state.authError ? '<div class="login-error" id="login-error" role="alert">' + esc(state.authError) + '</div>' : '<div class="login-error" id="login-error" role="alert"></div>';
     var notice = state.sessionNotice ? '<div class="login-notice" id="login-notice" role="status">' + esc(state.sessionNotice) + '</div>' : '';
     var savedEmp = loadSavedEmpId();
-    var empVal = savedEmp || state.email || '';
+    var empVal = state.email || savedEmp || '';
     var hero = '<div class="login-hero">' +
         '<img class="login-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
         '<span class="login-org">NH농협손해보험 · 충청GA지점</span>' +
