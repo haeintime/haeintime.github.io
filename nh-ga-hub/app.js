@@ -95,6 +95,8 @@
     refresh: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.6L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.6L20 16"/><path d="M20 20v-4h-4"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    arrowL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 4.6 7.4 12l7.8 7.4z" fill="currentColor" stroke="none"/></svg>',
+    arrowR: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 4.6 16.6 12l-7.8 7.4z" fill="currentColor" stroke="none"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
     chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.3 12 12 15.6 14"/></svg>'
@@ -176,6 +178,7 @@
     schedType: 'all',
     schedAssignee: 'all',
     schedAnchor: null,
+    schedWeekSel: null,
     integQuery: '',
     integCat: 'all',
     visitForm: { q: '', branchId: '', type: 'visit', memo: '', nextVisit: false },
@@ -1747,12 +1750,18 @@
   /* =====================================================================
      2단계 — 통합 검색 · 이번 주 방문 현황 · 일정(월/주/일) · 지사 [지도][상세][실적]
      ===================================================================== */
-  var ASSIGNEE_COLORS = ['#005EB8', '#0E8A6B', '#C2185B', '#6D4C9F', '#B26A00', '#2E7D32', '#00838F', '#8E5A2B', '#37474F'];
+  /* 담당자 색: 달력에 있는 담당자 이름을 가나다순으로 정렬해 16색 팔레트를 겹치지 않게 배정 (아바타·바·점·필터 칩 공용) */
+  var SCHED_PALETTE = ['#D93A3E', '#D9480F', '#B45309', '#0B8A4B', '#2E7D32', '#0F766E', '#0B7285', '#0284C7', '#005EB8', '#4338CA', '#7C3AED', '#6D4C9F', '#BE123C', '#A61E4D', '#7A5A3A', '#5B6B7A'];
+  var _schedNames = null, _schedNamesLen = -1;
   function assigneeColor(name) {
     var s = String(name || '');
-    var h = 0;
-    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973;
-    return ASSIGNEE_COLORS[h % ASSIGNEE_COLORS.length];
+    var i = schedNames().indexOf(s);
+    if (i < 0) {
+      var h = 0;
+      for (var k = 0; k < s.length; k++) h = (h * 31 + s.charCodeAt(k)) % 9973;
+      i = h;
+    }
+    return SCHED_PALETTE[i % SCHED_PALETTE.length];
   }
   function assigneeChipHtml(name, cls) {
     if (!name) return '';
@@ -1877,6 +1886,10 @@
   }
 
   /* ---------- 일정 탭 (TimeTree 동기화 · 월별/주별/일별 · 교육/휴무 · 담당자 칩) ---------- */
+  var SCHED_KIND_COLOR = { '교육': '#005EB8', '휴무': '#0B8A4B', '생일': '#BE123C', '공휴일': '#C2410C' };
+  var SCHED_MAX_LANES = 4;                 // 월별 그리드에서 한 주에 쌓는 가로 바 최대 줄 수
+  var SCHED_DOT_MAX = 4;                   // 주별 스트립 날짜 아래 색상 점 최대 개수
+  var SCHED_AV_MAX = 3;                    // 목록 오른쪽 담당자 아바타 최대 개수
   function schedTypeOf(c) { return c.calendarType === 'holiday' ? 'holiday' : 'education'; }
   function schedKindLabel(c) {
     if (schedTypeOf(c) !== 'holiday') return '교육';
@@ -1884,6 +1897,67 @@
     if (/생일|birthday/i.test(t)) return '생일';
     if (/월차|반차|반휴|휴가|휴무|연차/.test(t)) return '휴무';
     return '공휴일';
+  }
+  function schedEndDate(c) { return (c.endDate && c.endDate > c.date) ? c.endDate : c.date; }
+  function schedAssignees(c) {
+    var out = [];
+    String(c.assignees || '').split('/').forEach(function (s) { s = s.trim(); if (s && out.indexOf(s) < 0) out.push(s); });
+    if (!out.length && c.assignee) out.push(c.assignee);
+    return out;
+  }
+  function schedNames() {
+    var cal = state.calendar || [];
+    if (_schedNames && _schedNamesLen === cal.length) return _schedNames;
+    var seen = {}, list = [];
+    cal.forEach(function (c) {
+      if (c.assignee && !seen[c.assignee]) { seen[c.assignee] = 1; list.push(c.assignee); }
+      schedAssignees(c).forEach(function (n) { if (!seen[n]) { seen[n] = 1; list.push(n); } });
+    });
+    list.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+    _schedNames = list; _schedNamesLen = cal.length;
+    return list;
+  }
+  function schedColor(c) {
+    var nm = c.assignee || (schedAssignees(c)[0] || '');
+    if (nm) return assigneeColor(nm);
+    return SCHED_KIND_COLOR[schedKindLabel(c)] || SCHED_KIND_COLOR['교육'];
+  }
+  /* 담당자가 없는 '교육'(전체 공통 일정)은 파스텔 바, 담당자·휴무·생일·공휴일은 솔리드 바 */
+  function schedPastel(c) { return !c.assignee && !c.assignees && schedKindLabel(c) === '교육'; }
+  /* 아바타 이니셜용 짧은 이름: '충청 조혜영PM'→'조혜영PM', '청주안미화매니저'→'안미화매니저' */
+  function schedPersonShort(name) {
+    var n = String(name || '').trim();
+    var parts = n.split(/\s+/);
+    if (parts.length > 1) n = parts[parts.length - 1];
+    var all = schedNames(), best = '';
+    for (var i = 0; i < all.length; i++) {
+      var o = all[i];
+      if (o !== n && o.length >= 2 && n.length > o.length && n.slice(-o.length) === o && o.length > best.length) best = o;
+    }
+    return best || n;
+  }
+  function schedInitial(name) { return schedPersonShort(name).charAt(0) || '?'; }
+  function schedAvHtml(names, max) {
+    max = max || SCHED_AV_MAX;
+    if (!names || !names.length) return '';
+    var h = '<span class="tt-av" aria-hidden="true">';
+    names.slice(0, max).forEach(function (n) {
+      h += '<span class="av" style="background:' + assigneeColor(n) + '" title="' + esc(n) + '">' + esc(schedInitial(n)) + '</span>';
+    });
+    if (names.length > max) h += '<span class="av more">+' + (names.length - max) + '</span>';
+    return h + '</span>';
+  }
+  function schedSort(a, b) {
+    if (!!a.allDay !== !!b.allDay) return a.allDay ? -1 : 1;
+    return String(a.startsAt).localeCompare(String(b.startsAt));
+  }
+  function schedShortDate(k) {
+    var p = String(k).split('-');
+    return Number(p[1]) + '/' + Number(p[2]);
+  }
+  function schedDayDiff(aKey, bKey) {
+    var a = new Date(aKey + 'T00:00:00'), b = new Date(bKey + 'T00:00:00');
+    return Math.round((b - a) / 86400000);
   }
   function scheduleAssignees() {
     var m = {};
@@ -1902,55 +1976,273 @@
     a.setHours(0, 0, 0, 0);
     return a;
   }
-  function schedBuckets() {
-    var a = schedAnchorDate();
-    var unit = state.schedView;
-    var start, end, label;
-    if (unit === 'month') {
-      start = new Date(a.getFullYear(), a.getMonth(), 1);
-      end = new Date(a.getFullYear(), a.getMonth() + 1, 0);
-      label = a.getFullYear() + '년 ' + (a.getMonth() + 1) + '월';
-    } else if (unit === 'week') {
-      var mon = new Date(a); mon.setDate(a.getDate() - ((a.getDay() + 6) % 7));
-      start = mon; end = new Date(mon); end.setDate(mon.getDate() + 6);
-      label = (start.getMonth() + 1) + '/' + start.getDate() + ' ~ ' + (end.getMonth() + 1) + '/' + end.getDate();
-    } else {
-      start = a; end = a;
-      label = (a.getMonth() + 1) + '월 ' + a.getDate() + '일 (' + DOW[a.getDay()] + ')';
+  /* 달력 주(일~토 고정): 그 달의 1일이 든 주부터 말일이 든 주까지 */
+  function schedMonthWeeks(y, m) {
+    var first = new Date(y, m, 1);
+    var last = new Date(y, m + 1, 0);
+    var cur = new Date(first); cur.setDate(1 - first.getDay());
+    var end = new Date(last); end.setDate(last.getDate() + (6 - last.getDay()));
+    var out = [];
+    while (cur <= end) {
+      var w = { start: new Date(cur), end: new Date(cur) };
+      w.end.setDate(w.end.getDate() + 6);
+      w.startKey = dateKey(w.start); w.endKey = dateKey(w.end);
+      w.days = [];
+      for (var i = 0; i < 7; i++) { var d = new Date(w.start); d.setDate(d.getDate() + i); w.days.push(d); }
+      out.push(w);
+      cur.setDate(cur.getDate() + 7);
     }
-    var sKey = dateKey(start), eKey = dateKey(end);
-    var items = filteredSchedules().filter(function (c) { return c.date >= sKey && c.date <= eKey; });
-    return { start: start, end: end, label: label, items: items };
+    return out;
+  }
+  function schedWeekInfo(anchor) {
+    var y = anchor.getFullYear(), m = anchor.getMonth();
+    var weeks = schedMonthWeeks(y, m);
+    var aKey = dateKey(anchor);
+    var idx = 0;
+    for (var i = 0; i < weeks.length; i++) {
+      if (aKey >= weeks[i].startKey && aKey <= weeks[i].endKey) { idx = i; break; }
+    }
+    return { y: y, m: m, weeks: weeks, idx: idx, week: weeks[idx] };
   }
   function schedMove(unit, dir) {
     var a = schedAnchorDate();
-    if (unit === 'month') a.setMonth(a.getMonth() + dir);
+    if (unit === 'month') a = new Date(a.getFullYear(), a.getMonth() + dir, 1);
     else if (unit === 'week') a.setDate(a.getDate() + 7 * dir);
     else a.setDate(a.getDate() + dir);
     state.schedAnchor = dateKey(a);
+    if (unit !== 'month') state.schedWeekSel = state.schedAnchor;
     rerenderKeepScroll();
   }
-  function schedRowHtml(c) {
-    var isHol = schedTypeOf(c) === 'holiday';
-    var timeTxt = c.allDay ? '종일' : (hhmm(c.startsAt) + (c.endsAt ? '–' + hhmm(c.endsAt) : ''));
-    return '<div class="sc-row' + (isHol ? ' sc-hol' : '') + '">' +
-      '<div class="sc-time"><b>' + esc(timeTxt) + '</b></div>' +
-      '<div class="sc-main"><b class="sc-title">' + esc(c.title) + '</b>' +
-        '<span class="sc-meta"><span class="badge ' + (isHol ? 'badge-hol' : 'badge-blue') + '">' + esc(schedKindLabel(c)) + '</span>' + assigneeChipHtml(c.assignee || '') + '</span>' +
-      '</div>' +
+  function schedWeekPick(ym, idx) {
+    var p = String(ym || '').split('-');
+    var y = Number(p[0]), m = Number(p[1]) - 1;
+    var weeks = schedMonthWeeks(y, m);
+    var w = weeks[idx];
+    if (!w) return;
+    var mk = y + '-' + pad2(m + 1);
+    var inMonth = w.days.filter(function (d) { return dateKey(d).slice(0, 7) === mk; });
+    var withEv = inMonth.filter(function (d) {
+      var k = dateKey(d);
+      return filteredSchedules().some(function (c) { return c.date <= k && schedEndDate(c) >= k; });
+    });
+    var pick = withEv.length ? dateKey(withEv[0]) : (inMonth.length ? dateKey(inMonth[0]) : w.startKey);
+    state.schedAnchor = pick;
+    state.schedWeekSel = pick;
+    rerenderKeepScroll();
+  }
+  function schedScrollToGroup(k) {
+    var g = document.getElementById('wk-g-' + k);
+    if (!g) return;
+    var hdr = document.getElementById('app-header');
+    var off = (hdr ? hdr.offsetHeight : 0) + 10;
+    var y = g.getBoundingClientRect().top + window.scrollY - off;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
+  function schedNavHtml(label, unit) {
+    return '<div class="tt-head">' +
+      '<button type="button" class="tt-nav" data-action="sched-move" data-unit="' + unit + '" data-dir="-1" aria-label="이전">' + ICONS.arrowL + '</button>' +
+      '<b class="tt-hlabel">' + esc(label) + '</b>' +
+      '<button type="button" class="tt-nav" data-action="sched-move" data-unit="' + unit + '" data-dir="1" aria-label="다음">' + ICONS.arrowR + '</button>' +
+      '<button type="button" class="tt-today" data-action="sched-today">오늘</button>' +
     '</div>';
   }
-  function schedGroupsHtml(items, kind) {
-    var byDate = {};
-    items.forEach(function (c) { if (!byDate[c.date]) byDate[c.date] = []; byDate[c.date].push(c); });
-    return Object.keys(byDate).sort().map(function (d) {
-      var list = byDate[d].slice().sort(function (x, y) { return String(x.startsAt).localeCompare(String(y.startsAt)); });
-      if (state.schedType === 'all' && kind) list = list.filter(function (c) { return schedTypeOf(c) === kind; });
-      if (!list.length) return '';
-      var dd = new Date(d + 'T00:00:00');
-      return '<div class="sc-day-head"><b>' + (dd.getMonth() + 1) + '/' + dd.getDate() + '</b><span>' + DOW[dd.getDay()] + '요일 · ' + list.length + '건</span></div>' +
-        '<div class="sc-day-body">' + list.map(schedRowHtml).join('') + '</div>';
-    }).join('');
+  /* 한 줄 카드: 왼쪽 시간 | 가운데 제목·보조줄 | 오른쪽 담당자 아바타 (TimeTree 리스트 위젯) */
+  function schedTimeHtml(c) {
+    if (c.allDay) return '<div class="tt-time"><b>종일</b></div>';
+    var s = hhmm(c.startsAt);
+    var e = c.endsAt ? hhmm(c.endsAt) : '';
+    return '<div class="tt-time"><b>' + esc(s) + '</b>' + (e && e !== s ? '<small>~' + esc(e) + '</small>' : '') + '</div>';
+  }
+  function schedSubHtml(c, dayKey) {
+    var kind = schedKindLabel(c);
+    var col = schedColor(c);
+    var names = schedAssignees(c);
+    var bits = [];
+    if (dayKey && c.date < dayKey) bits.push('전일부터');
+    if (names.length === 1) bits.push(esc(names[0]));
+    else if (names.length > 1) bits.push(esc(names[0]) + ' 외 ' + (names.length - 1) + '명');
+    if (c.place) bits.push(esc(c.place));
+    var range = schedEndDate(c) !== c.date
+      ? '<span class="tt-range">' + esc(schedShortDate(c.date)) + '–' + esc(schedShortDate(schedEndDate(c))) + '</span>' : '';
+    return '<span class="tt-sub"><span class="tt-kind" style="--sc:' + col + '"><i></i>' + esc(kind) + '</span>' + range +
+      (bits.length ? '<span class="tt-who">' + bits.join(' · ') + '</span>' : '') + '</span>';
+  }
+  function ttRowHtml(c, dayKey) {
+    var names = schedAssignees(c);
+    return '<div class="tt-row' + (schedTypeOf(c) === 'holiday' ? ' is-hol' : '') + '">' +
+      schedTimeHtml(c) +
+      '<div class="tt-main"><b class="tt-title">' + esc(c.title) + '</b>' + schedSubHtml(c, dayKey) + '</div>' +
+      schedAvHtml(names, SCHED_AV_MAX) +
+    '</div>';
+  }
+  /* ---------- 월별: 주 단위 행 + 가로 색상 바(여러 날 일정은 칸을 가로질러 연속) ---------- */
+  function schedMonthHtml(anchor) {
+    var y = anchor.getFullYear(), m = anchor.getMonth();
+    var ym = y + '-' + pad2(m + 1);
+    var weeks = schedMonthWeeks(y, m);
+    var items = filteredSchedules();
+    var todayKey = dateKey(new Date());
+    var h = '<div class="tt-card mo-card">' + schedNavHtml(y + '년 ' + (m + 1) + '월', 'month');
+    h += '<div class="mo-dow">' + DOW.map(function (d, i) {
+      return '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + d + '</span>';
+    }).join('') + '</div>';
+    weeks.forEach(function (w) {
+      var segs = [];
+      items.forEach(function (c) {
+        var cs = c.date, ce = schedEndDate(c);
+        if (ce < w.startKey || cs > w.endKey) return;
+        var s = cs < w.startKey ? w.startKey : cs;
+        var e = ce > w.endKey ? w.endKey : ce;
+        segs.push({ c: c, c0: schedDayDiff(w.startKey, s), c1: schedDayDiff(w.startKey, e), s: s });
+      });
+      segs.forEach(function (sg) { sg.span = sg.c1 - sg.c0; });
+      segs.sort(function (a, b) {
+        if (a.c0 !== b.c0) return a.c0 - b.c0;
+        if (a.span !== b.span) return b.span - a.span;
+        return String(a.c.startsAt).localeCompare(String(b.c.startsAt));
+      });
+      var laneEnds = [];
+      segs.forEach(function (sg) {
+        sg.lane = -1;
+        for (var i = 0; i < laneEnds.length; i++) {
+          if (laneEnds[i] < sg.c0) { sg.lane = i; laneEnds[i] = sg.c1; return; }
+        }
+        if (laneEnds.length < SCHED_MAX_LANES) { sg.lane = laneEnds.length; laneEnds.push(sg.c1); }
+      });
+      var hidden = {};
+      segs.forEach(function (sg) {
+        if (sg.lane >= 0) return;
+        for (var d = sg.c0; d <= sg.c1; d++) hidden[d] = (hidden[d] || 0) + 1;
+      });
+      h += '<div class="mo-week">';
+      w.days.forEach(function (d, i) {
+        var k = dateKey(d);
+        var cls = 'mo-cell' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + (k.slice(0, 7) !== ym ? ' out' : '') + (k === todayKey ? ' today' : '');
+        h += '<button type="button" class="' + cls + '" data-action="sched-day-sheet" data-date="' + k + '" aria-label="' + esc(fmtDateKr(d)) + ' 일정 보기">' +
+          '<span class="mo-num">' + d.getDate() + '</span>' +
+          (hidden[i] ? '<span class="mo-more">+' + hidden[i] + '</span>' : '') +
+        '</button>';
+      });
+      segs.forEach(function (sg) {
+        if (sg.lane < 0) return;
+        var c = sg.c;
+        var col = schedColor(c);
+        var timeLbl = c.allDay ? '종일' : c.time;
+        var cls = 'mo-bar' + (schedPastel(c) ? ' pastel' : '') +
+          (c.date < w.startKey ? ' cont-l' : '') + (schedEndDate(c) > w.endKey ? ' cont-r' : '');
+        h += '<button type="button" class="' + cls + '" style="grid-column:' + (sg.c0 + 1) + ' / span ' + (sg.c1 - sg.c0 + 1) + ';grid-row:' + (sg.lane + 2) + ';--sc:' + col + '" data-action="sched-day-sheet" data-date="' + esc(sg.s) + '" title="' + esc(timeLbl + ' · ' + c.title) + '">' +
+          '<span>' + esc(c.title) + '</span></button>';
+      });
+      h += '</div>';
+    });
+    h += '</div>';
+    return h;
+  }
+  /* ---------- 주별: 고정 달력 주차(일~토) 7일 스트립 + 그 주 전체 날짜순 리스트 ---------- */
+  function schedWeekHtml(anchor) {
+    var info = schedWeekInfo(anchor);
+    var w = info.week;
+    var ym = info.y + '-' + pad2(info.m + 1);
+    var items = filteredSchedules();
+    var todayKey = dateKey(new Date());
+    var selKey = state.schedWeekSel;
+    if (!selKey || selKey < w.startKey || selKey > w.endKey) selKey = dateKey(anchor);
+    var h = '<div class="tt-card wk-card">' + schedNavHtml(info.y + '년 ' + (info.m + 1) + '월 ' + (info.idx + 1) + '주차', 'week');
+    h += '<div class="wk-chips" role="tablist" aria-label="주차 선택">' + info.weeks.map(function (ww, i) {
+      return '<button type="button" class="wk-chip' + (i === info.idx ? ' active' : '') + '" data-action="sched-week-idx" data-month="' + ym + '" data-idx="' + i + '">' + (i + 1) + '주</button>';
+    }).join('') + '</div>';
+    h += '<div class="wk-strip">' + w.days.map(function (d, i) {
+      var k = dateKey(d);
+      var dayItems = items.filter(function (c) { return c.date <= k && schedEndDate(c) >= k; }).sort(schedSort);
+      var dots = dayItems.slice(0, SCHED_DOT_MAX).map(function (c) { return '<i style="background:' + schedColor(c) + '"></i>'; }).join('');
+      if (dayItems.length > SCHED_DOT_MAX) dots += '<i class="wk-plus">+</i>';
+      var cls = 'wk-day' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + (k === selKey ? ' sel' : '') + (k === todayKey ? ' today' : '') + (k.slice(0, 7) !== ym ? ' out' : '');
+      return '<button type="button" class="' + cls + '" data-action="sched-week-sel" data-date="' + k + '" aria-pressed="' + (k === selKey ? 'true' : 'false') + '">' +
+        '<span class="wk-dow">' + DOW[i] + '</span>' +
+        '<span class="wk-num">' + d.getDate() + '</span>' +
+        '<span class="wk-dots">' + dots + '</span>' +
+      '</button>';
+    }).join('') + '</div>';
+    var grouped = {};
+    items.forEach(function (c) {
+      if (schedEndDate(c) < w.startKey || c.date > w.endKey) return;
+      var from = c.date < w.startKey ? w.startKey : c.date;
+      (grouped[from] = grouped[from] || []).push(c);
+    });
+    var keys = Object.keys(grouped).sort();
+    if (!keys.length) {
+      h += '<div class="empty wk-empty">이 주에는 일정이 없습니다.</div></div>';
+      return h;
+    }
+    if (!grouped[selKey]) {
+      var sd = new Date(selKey + 'T00:00:00');
+      h += '<div class="wk-note">' + esc((sd.getMonth() + 1) + '/' + sd.getDate() + ' (' + DOW[sd.getDay()] + ')') + '에는 이 주에 일정이 없어요</div>';
+    }
+    h += '<div class="wk-list">' + keys.map(function (k) {
+      var dd = new Date(k + 'T00:00:00');
+      var list = grouped[k].slice().sort(schedSort);
+      var out = k.slice(0, 7) !== ym;
+      return '<section class="wk-group' + (k === selKey ? ' is-focus' : '') + '" id="wk-g-' + k + '">' +
+        '<div class="wk-gh"><b' + (out ? ' class="out"' : '') + '>' + (dd.getMonth() + 1) + '/' + dd.getDate() + ' (' + DOW[dd.getDay()] + ')</b>' +
+          (k === todayKey ? '<span class="wk-gh-today">오늘</span>' : '') +
+          '<span class="wk-gh-n">' + list.length + '건</span></div>' +
+        '<div class="tt-list">' + list.map(function (c) { return ttRowHtml(c, k); }).join('') + '</div>' +
+      '</section>';
+    }).join('') + '</div>';
+    h += '</div>';
+    return h;
+  }
+  /* ---------- 일별: 선택한 하루만 — 종일 상단 고정 + 시간순 타임라인 ---------- */
+  function schedDayItems(k) {
+    return filteredSchedules().filter(function (c) { return c.date <= k && schedEndDate(c) >= k; }).sort(schedSort);
+  }
+  function schedDayHtml(anchor) {
+    var k = dateKey(anchor);
+    var items = schedDayItems(k);
+    var allDay = items.filter(function (c) { return c.allDay; });
+    var timed = items.filter(function (c) { return !c.allDay; });
+    var label = anchor.getFullYear() + '년 ' + (anchor.getMonth() + 1) + '월 ' + anchor.getDate() + '일 (' + DOW[anchor.getDay()] + ')';
+    var h = '<div class="tt-card dy-card">' + schedNavHtml(label, 'day');
+    if (!items.length) {
+      h += '<div class="dy-empty">이 날은 일정이 없습니다.</div></div>';
+      return h;
+    }
+    if (allDay.length) {
+      h += '<div class="dy-allday"><div class="dy-ad-h">종일</div><div class="tt-list">' + allDay.map(function (c) { return ttRowHtml(c, k); }).join('') + '</div></div>';
+    }
+    if (timed.length) {
+      h += '<div class="dy-tl">' + timed.map(function (c) {
+        var col = schedColor(c);
+        var names = schedAssignees(c);
+        var e = c.endsAt ? hhmm(c.endsAt) : '';
+        return '<div class="dy-item">' +
+          '<div class="dy-time"><b>' + esc(hhmm(c.startsAt)) + '</b>' + (e ? '<small>~' + esc(e) + '</small>' : '') + '</div>' +
+          '<div class="dy-rail"><i style="background:' + col + '"></i></div>' +
+          '<div class="dy-body"><b class="tt-title">' + esc(c.title) + '</b>' + schedSubHtml(c, k) + schedAvHtml(names, 4) + '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  /* ---------- 날짜 칸 탭 → 그 날 전체 일정 바텀시트 ---------- */
+  function openSchedDaySheet(k) {
+    var items = schedDayItems(k);
+    var dd = new Date(k + 'T00:00:00');
+    var todayKey = dateKey(new Date());
+    var sheet = document.getElementById('agency-sheet');
+    var h = '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">일정 · ' + dd.getFullYear() + '년</span><h3 class="sheet-title">' + (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일 (' + DOW[dd.getDay()] + ')</h3></div>' +
+      '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
+      '<div class="sheet-badges"><span class="badge badge-blue">' + items.length + '건</span>' +
+        (k === todayKey ? '<span class="badge badge-on">오늘</span>' : '') + '</div>';
+    if (!items.length) h += '<div class="empty" style="margin-top:10px;">이 날은 일정이 없습니다.</div>';
+    else h += '<div class="tt-list sheet-tt-list">' + items.map(function (c) { return ttRowHtml(c, k); }).join('') + '</div>';
+    h += '<button type="button" class="dy-open-btn" data-action="sched-open-day" data-date="' + k + '">이 날 일별로 보기</button>' +
+      '<p class="sheet-note">TimeTree 동기화 일정 · 읽기 전용</p>';
+    sheet.innerHTML = h;
+    openSheet(sheet);
+    sheet.scrollTop = 0;
   }
   function viewSchedule() {
     var isReal = state.mode === 'real';
@@ -1963,35 +2255,20 @@
     h += '<div class="pills seg-pills">' + views.map(function (v) {
       return '<button type="button" class="pill' + (state.schedView === v[0] ? ' active' : '') + '" data-action="sched-view" data-value="' + v[0] + '">' + v[1] + '</button>';
     }).join('') + '</div>';
-    h += '<div class="pills">' + [['all', '전체'], ['education', '교육'], ['holiday', '휴무·생일']].map(function (f) {
+    h += '<div class="pills tt-type-pills">' + [['all', '전체'], ['education', '교육'], ['holiday', '휴무·생일']].map(function (f) {
       return '<button type="button" class="pill' + (state.schedType === f[0] ? ' active' : '') + '" data-action="sched-type" data-value="' + f[0] + '">' + f[1] + '</button>';
     }).join('') + '</div>';
     var as = scheduleAssignees();
-    h += '<div class="as-pills">' +
+    h += '<div class="as-pills tt-as-pills">' +
       '<button type="button" class="as-pill as-pill-all' + (state.schedAssignee === 'all' ? ' active' : '') + '" data-action="sched-assignee" data-value="all">전체 담당자</button>' +
       as.map(function (a) {
         var c = assigneeColor(a.name);
         return '<button type="button" class="as-pill' + (state.schedAssignee === a.name ? ' active' : '') + '" style="--as:' + c + '" data-action="sched-assignee" data-value="' + esc(a.name) + '"><i style="background:' + c + '"></i>' + esc(a.name) + ' <small>' + a.n + '</small></button>';
       }).join('') + '</div>';
-    var b = schedBuckets();
-    var unit = state.schedView;
-    var navUnit = unit === 'month' ? 'month' : unit === 'week' ? 'week' : 'day';
-    h += '<div class="sched-nav">' +
-      '<button type="button" class="sched-nav-btn" data-action="sched-move" data-unit="' + navUnit + '" data-dir="-1" aria-label="이전">‹</button>' +
-      '<b class="sched-nav-label">' + esc(b.label) + '</b>' +
-      '<button type="button" class="sched-nav-btn" data-action="sched-move" data-unit="' + navUnit + '" data-dir="1" aria-label="다음">›</button>' +
-      '<button type="button" class="sched-today-btn" data-action="sched-today">오늘</button>' +
-    '</div>';
-    var eduItems = b.items.filter(function (c) { return schedTypeOf(c) === 'education'; });
-    var holItems = b.items.filter(function (c) { return schedTypeOf(c) === 'holiday'; });
-    if (state.schedType !== 'holiday') {
-      h += '<div class="sched-part-head"><h3>교육 일정</h3><span>' + eduItems.length + '건</span></div>';
-      h += eduItems.length ? '<div class="sc-list">' + schedGroupsHtml(b.items, 'education') + '</div>' : '<div class="empty">이 기간에 교육 일정이 없습니다.</div>';
-    }
-    if (state.schedType !== 'education') {
-      h += '<div class="sched-part-head hol"><h3>휴무 · 생일</h3><span>' + holItems.length + '건</span></div>';
-      h += holItems.length ? '<div class="sc-list">' + schedGroupsHtml(b.items, 'holiday') + '</div>' : '<div class="empty">이 기간에 휴무·생일 일정이 없습니다.</div>';
-    }
+    var a = schedAnchorDate();
+    if (state.schedView === 'week') h += schedWeekHtml(a);
+    else if (state.schedView === 'day') h += schedDayHtml(a);
+    else h += schedMonthHtml(a);
     h += '<p class="sched-src-note">출처 · TimeTree 「충청GA 교육 및 전체일정」·「충청GA 휴무스케줄」 읽기 전용 동기화</p>';
     return h;
   }
@@ -2812,15 +3089,34 @@
       case 'calc-retry': state.calc.error = ''; state.calc.loaded = false; ensureCalcLoaded(); renderMain(); break;
       case 'integ-cat': state.integCat = el.getAttribute('data-value'); renderIntegResults(); break;
       case 'integ-goto': integGoto(el.getAttribute('data-cat')); break;
-      case 'jump-schedule': state.schedAnchor = el.getAttribute('data-date'); state.tab = 'schedule'; renderNav(); renderMain(true); break;
+      case 'jump-schedule': state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); break;
       case 'open-visit-sheet': openVisitSheet(); break;
       case 'vs-type': state.visitForm.type = el.getAttribute('data-value'); renderVisitSheet(); break;
       case 'vs-submit': submitVisitSheet(); break;
-      case 'sched-view': state.schedView = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'sched-view':
+        var sv = el.getAttribute('data-value');
+        if (sv === 'day' && state.schedWeekSel) state.schedAnchor = state.schedWeekSel;
+        state.schedView = sv;
+        rerenderKeepScroll();
+        break;
       case 'sched-type': state.schedType = el.getAttribute('data-value'); rerenderKeepScroll(); break;
       case 'sched-assignee': state.schedAssignee = el.getAttribute('data-value'); rerenderKeepScroll(); break;
       case 'sched-move': schedMove(el.getAttribute('data-unit'), Number(el.getAttribute('data-dir'))); break;
-      case 'sched-today': state.schedAnchor = null; rerenderKeepScroll(); break;
+      case 'sched-today': state.schedAnchor = null; state.schedWeekSel = null; rerenderKeepScroll(); break;
+      case 'sched-week-idx': schedWeekPick(el.getAttribute('data-month'), Number(el.getAttribute('data-idx'))); break;
+      case 'sched-week-sel':
+        state.schedWeekSel = el.getAttribute('data-date');
+        rerenderKeepScroll();
+        schedScrollToGroup(state.schedWeekSel);
+        break;
+      case 'sched-day-sheet': openSchedDaySheet(el.getAttribute('data-date')); break;
+      case 'sched-open-day':
+        state.schedView = 'day';
+        state.schedAnchor = el.getAttribute('data-date');
+        state.schedWeekSel = state.schedAnchor;
+        closeSheets();
+        renderMain(true);
+        break;
       case 'open-branch-perf': openBranchPerf(el.getAttribute('data-branch')); break;
       case 'no-map': toast((el.getAttribute('data-name') || '이 지사') + '는 등록된 도로명 주소가 없어요'); break;
       default: break;

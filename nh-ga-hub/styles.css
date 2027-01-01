@@ -950,3 +950,123 @@ ul, ol { padding: 0; list-style: none; }
 .activity-main span { margin-top: 1px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
 .activity-time { flex: none; font-size: 11.5px; font-weight: 800; color: var(--blue-deep); letter-spacing: -.01em; white-space: nowrap; }
 .activity-time.is-pending { color: #7A5600; background: #fff; border: 1px solid #F6D98A; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; }
+
+/* =====================================================================
+   2027-01-01 — 일정 탭 TimeTree 위젯 스타일 리디자인
+   (월별 가로 색상 바 · 주별 고정 주차 스트립 · 일별 타임라인)
+   ===================================================================== */
+.tt-as-pills { flex-wrap: nowrap; overflow-x: auto; padding: 1px 0 8px; margin: 4px 0 2px; scrollbar-width: none; -ms-overflow-style: none; }
+.tt-as-pills::-webkit-scrollbar { display: none; }
+.tt-as-pills .as-pill, .tt-as-pills .as-pill-all { flex: none; }
+.tt-type-pills { padding-bottom: 4px; }
+
+/* ---------- 달력 공통 카드 · 상단 ◀ 제목 ▶ 오늘 ---------- */
+.tt-card { background: #fff; border: 1px solid #E6ECF3; border-radius: 20px; box-shadow: 0 8px 22px rgba(16, 42, 78, .07); padding: 8px 6px 8px; }
+.tt-head { display: flex; align-items: center; gap: 4px; padding: 2px 4px 6px; }
+.tt-nav { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #1B2430; display: grid; place-items: center; flex: none; }
+.tt-nav svg { width: 17px; height: 17px; display: block; }
+.tt-nav:active { background: #F1F4F8; }
+.tt-hlabel { flex: 1; min-width: 0; text-align: center; font-size: 16px; font-weight: 800; letter-spacing: -.03em; color: #1B2430; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-today { flex: none; border: 1px solid #E2E8F0; background: #F7F9FC; color: #4C5D70; border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.tt-today:active { background: #E9EEF5; }
+
+/* ---------- 월별: 4×5 캘린더 + 가로 색상 바 ---------- */
+.mo-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 4px 0; border-bottom: 1px solid #EEF2F7; }
+.mo-dow span { text-align: center; font-size: 10.5px; font-weight: 800; color: #8693A3; letter-spacing: .02em; }
+.mo-dow span.sun { color: #D33A2C; }
+.mo-dow span.sat { color: #005EB8; }
+.mo-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-bottom: 4px; border-bottom: 1px solid #F1F4F8; }
+.mo-week:last-child { border-bottom: 0; padding-bottom: 0; }
+.mo-cell { grid-row: 1; border: 0; background: transparent; min-width: 0; height: 30px; padding: 3px 0 2px; display: flex; align-items: center; justify-content: center; gap: 1px; font-size: 12.5px; font-weight: 700; color: #2C3745; letter-spacing: -.02em; }
+.mo-cell.sun { color: #D33A2C; }
+.mo-cell.sat { color: #005EB8; }
+.mo-cell.out { color: #B4BFCC; }
+.mo-cell.out.sun { color: #E2A9A4; }
+.mo-cell.out.sat { color: #9CBEE0; }
+.mo-num { display: inline-grid; place-items: center; min-width: 23px; height: 23px; padding: 0 3px; border-radius: 50%; line-height: 1; }
+.mo-cell.today .mo-num { background: #111827; color: #fff; font-weight: 800; }
+.mo-more { font-size: 8.5px; font-weight: 800; color: #7A8899; letter-spacing: -.03em; }
+.mo-cell.today .mo-more { color: #111827; }
+.mo-bar { border: 0; height: 17px; margin: 1px 2px 0; padding: 0 4px; border-radius: 5px; background: var(--sc, #005EB8); color: #fff; display: flex; align-items: center; min-width: 0; overflow: hidden; text-align: left; }
+.mo-bar > span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+.mo-bar.pastel { background: #DCEBFF; color: #0B4A8F; }
+.mo-bar.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: 0; }
+.mo-bar.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: 0; }
+.mo-bar:active { filter: brightness(.94); }
+
+/* ---------- 주별: 고정 주차 칩 · 7일 스트립(색상 점) ---------- */
+.wk-chips { display: flex; gap: 6px; padding: 2px 4px 8px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.wk-chips::-webkit-scrollbar { display: none; }
+.wk-chip { flex: none; border: 1px solid #E2E8F0; background: #fff; color: #5B6B7C; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+.wk-chip.active { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 2px 8px rgba(0, 94, 184, .22); }
+.wk-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 2px 2px 8px; border-bottom: 1px solid #F1F4F8; }
+.wk-day { border: 0; background: transparent; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; border-radius: 13px; }
+.wk-dow { font-size: 10.5px; font-weight: 700; color: #98A5B4; line-height: 1.2; }
+.wk-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; font-weight: 800; letter-spacing: -.02em; color: #1B2430; line-height: 1; }
+.wk-day.sun .wk-dow { color: #D33A2C; }
+.wk-day.sun .wk-num { color: #D33A2C; }
+.wk-day.sat .wk-dow { color: #005EB8; }
+.wk-day.sat .wk-num { color: #005EB8; }
+.wk-day.out .wk-dow, .wk-day.out .wk-num { opacity: .42; }
+.wk-day.sel { background: #EEF1F5; }
+.wk-day.sel .wk-dow, .wk-day.sel .wk-num { opacity: 1; }
+.wk-day.sel .wk-dow, .wk-day.today .wk-dow { color: #1B2430; }
+.wk-day.sel .wk-num, .wk-day.today .wk-num { background: #111827; color: #fff; }
+.wk-dots { display: flex; align-items: center; justify-content: center; gap: 2.5px; height: 6px; }
+.wk-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+.wk-dots .wk-plus { width: auto; height: auto; border-radius: 0; background: none !important; font-style: normal; font-size: 8px; font-weight: 800; color: #8592A0; line-height: 6px; }
+
+/* ---------- 주별·일별 목록 카드 (시간 | 제목·보조줄 | 담당자 아바타) ---------- */
+.wk-list { padding-top: 2px; }
+.wk-group { margin: 0 -2px; padding: 0 2px 2px; border-radius: 14px; transition: background .2s; }
+.wk-group + .wk-group { margin-top: 2px; }
+.wk-group.is-focus { background: #F2F8FF; box-shadow: inset 0 0 0 1px #C9E0F8; }
+.wk-gh { display: flex; align-items: baseline; gap: 6px; padding: 10px 6px 2px; }
+.wk-gh b { font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: #122033; }
+.wk-gh b.out { color: #8D9AAA; }
+.wk-gh-today { background: #111827; color: #fff; border-radius: 999px; padding: 2px 7px; font-size: 9.5px; font-weight: 800; line-height: 1.2; }
+.wk-gh-n { font-size: 10.5px; font-weight: 700; color: #8693A3; }
+.wk-note { margin: 2px 6px 4px; font-size: 11.5px; font-weight: 600; color: #7A8899; }
+.wk-empty { margin: 8px 4px 2px; }
+.tt-list { display: flex; flex-direction: column; }
+.tt-row { display: flex; align-items: center; gap: 8px; padding: 9px 6px; }
+.tt-row + .tt-row { border-top: 1px solid #F1F4F8; }
+.tt-time { flex: none; width: 54px; padding: 1px 0; text-align: center; border-right: 1px solid #E4EAF1; }
+.tt-time b { display: block; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; color: #122033; line-height: 1.25; white-space: nowrap; }
+.tt-time small { display: block; margin-top: 1px; font-size: 9.5px; font-weight: 700; color: #8A97A6; line-height: 1.2; white-space: nowrap; }
+.tt-row.is-hol .tt-time b { color: #0B7A43; }
+.tt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tt-title { font-size: 13.5px; font-weight: 800; letter-spacing: -.025em; line-height: 1.35; color: #141C26; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tt-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 11px; font-weight: 600; color: #6B7A8C; line-height: 1.35; }
+.tt-kind { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--sc, #005EB8); white-space: nowrap; }
+.tt-kind i { width: 6px; height: 6px; border-radius: 50%; background: var(--sc, #005EB8); flex: none; }
+.tt-range { font-weight: 700; color: #6B7A8C; white-space: nowrap; }
+.tt-who { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-av { flex: none; display: flex; align-items: center; padding-left: 5px; }
+.tt-av .av { width: 24px; height: 24px; border-radius: 50%; margin-left: -7px; display: grid; place-items: center; color: #fff; font-size: 9.5px; font-weight: 800; line-height: 1; letter-spacing: 0; box-shadow: 0 0 0 2px #fff; }
+.tt-av .av:first-child { margin-left: 0; }
+.tt-av .av.more { background: #E8EDF4; color: #5B6B7C; font-size: 8.5px; }
+
+/* ---------- 일별: 종일 상단 고정 + 시간순 타임라인 ---------- */
+.dy-card { padding-bottom: 6px; }
+.dy-empty { padding: 26px 10px 22px; text-align: center; font-size: 12.5px; color: #7A8899; }
+.dy-allday { padding: 0 0 4px; border-bottom: 1px solid #F1F4F8; }
+.dy-ad-h { padding: 6px 6px 0; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #8693A3; }
+.dy-tl { padding: 2px 0 0; }
+.dy-item { display: flex; align-items: stretch; gap: 0; padding: 10px 0; }
+.dy-time { flex: none; width: 48px; padding-top: 2px; text-align: right; }
+.dy-time b { display: block; font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: #122033; line-height: 1.25; }
+.dy-time small { display: block; margin-top: 1px; font-size: 9.5px; font-weight: 700; color: #8A97A6; line-height: 1.2; }
+.dy-rail { flex: none; width: 24px; position: relative; }
+.dy-rail::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #D7E1EC; }
+.dy-item:first-child .dy-rail::before { top: 10px; }
+.dy-item:last-child .dy-rail::before { top: 0; bottom: auto; height: 10px; }
+.dy-item:first-child:last-child .dy-rail::before { display: none; }
+.dy-rail i { position: absolute; left: 50%; top: 5px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
+.dy-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-left: 2px; }
+.dy-body .tt-av { padding-left: 0; margin-top: 1px; }
+
+/* ---------- 날짜 바텀시트 ---------- */
+.sheet-tt-list { margin-top: 10px; }
+.dy-open-btn { width: 100%; margin-top: 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, var(--blue) 0%, var(--blue-deep) 100%); color: #fff; font-size: 13.5px; font-weight: 800; letter-spacing: -.02em; }
+.dy-open-btn:active { filter: brightness(.96); }

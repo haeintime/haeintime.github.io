@@ -518,6 +518,9 @@ window.GA_SUPABASE = {
       var d = new Date(s.starts_at);
       var dd = new Date(d); dd.setHours(0, 0, 0, 0);
       var offset = Math.round((dd - now) / 86400000);
+      var startK = dateKey(d);
+      var endK = s.ends_at ? dateKey(new Date(s.ends_at)) : startK;
+      if (endK < startK) endK = startK;
       return {
         id: s.id,
         title: s.title,
@@ -535,7 +538,8 @@ window.GA_SUPABASE = {
         allDay: !!s.all_day,
         startsAt: s.starts_at,
         endsAt: s.ends_at || null,
-        date: dateKey(d),
+        date: startK,
+        endDate: endK,
         time: s.all_day ? '종일' : hhmm(d),
         month: d.getMonth() + 1,
         day: d.getDate(),
