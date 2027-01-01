@@ -345,6 +345,10 @@
     editingPlace: '',
     raw: null,
     branches: [],
+    extraAddresses: [],   // v32 추가 사무실 주소 (branch_extra_addresses)
+    extraForm: null,      // v32 [📍 주소] 시트 [+ 다른 사무실 주소 추가] 폼 { branchId, label, address, busy }
+    addrSheetBranchId: null, // 지금 열려 있는 [📍 주소] 시트의 지사 id (저장·삭제 후 다시 그리기용)
+    nearby: { open: false, origin: null, branchFilter: '', limit: 10, geoBusy: false, geoMsg: '' }, // v32 주변 가까운 대리점 추천
     branchQuery: '',
     sessionNotice: '',
     email: '',
@@ -732,14 +736,232 @@
   function visitCheckCardHtml(showReq) {
     if (state.mode !== 'real') return '';
     var list = todayVisitChecks();
+    var nbOpen = !!(state.nearby && state.nearby.open);
     return '<section class="section vc-sec">' +
       '<div class="section-head"><h2 class="section-title">📍 ' + VISIT_CHECK_TITLE + ' ' + list.length + '곳</h2><span class="section-sub">' + (list.length ? '탭해서 상세 · 수정 · 삭제' : '한 번에 한 곳씩') + '</span></div>' +
       '<div class="vc-card">' +
         (list.length ? '<div class="vc-chips">' + list.map(visitCheckChipHtml).join('') + '</div>' : '<p class="vc-empty">오늘 다녀온 대리점을 톡 눌러 남겨보세요.</p>') +
         '<button type="button" class="vc-add" data-action="open-visitcheck-sheet">＋ 오늘 방문 대리점 추가</button>' +
         (showReq ? '<button type="button" class="vc-add vc-req-add" data-action="open-request-sheet">＋ 요청일지 작성</button>' : '') +
+        '<button type="button" class="vc-add vc-nearby-toggle' + (nbOpen ? ' on' : '') + '" data-action="toggle-nearby" aria-expanded="' + (nbOpen ? 'true' : 'false') + '">📍 주변 가까운 대리점 추천 ' + (nbOpen ? '∧' : '∨') + '</button>' +
+        nearbyCardHtml() +
       '</div>' +
     '</section>';
+  }
+
+  /* =====================================================================
+     📍 주변 가까운 대리점 추천 (v32 · #28297 · #28564)
+     — 출발 지점(현재 위치 / 출발 지사 / 지역 칩) → branch_mappings 951곳 +
+       branch_extra_addresses 추가 사무실 전부를 직선거리(Haversine)로 가까운 순 정렬.
+     — 현재 위치는 이 화면 계산에만 쓰고 서버에 저장하지 않는다.
+     ===================================================================== */
+  var NEARBY_CHIPS = [
+    { label: '천안시청', lat: 36.81604, lng: 127.11454 },
+    { label: '아산역', lat: 36.79408, lng: 127.10383 },
+    { label: '대전역', lat: 36.33138, lng: 127.43335 },
+    { label: '청주역', lat: 36.64638, lng: 127.39395 },
+    { label: '세종시청', lat: 36.47900, lng: 127.28850 },
+    { label: '병점역', lat: 37.20680, lng: 127.03350 },
+    { label: '수원역', lat: 37.26578, lng: 127.00003 }
+  ];
+  function nearbyHaversineKm(lat1, lng1, lat2, lng2) {
+    var R = 6371.0088, toRad = Math.PI / 180;
+    var p1 = lat1 * toRad, p2 = lat2 * toRad;
+    var dp = (lat2 - lat1) * toRad, dl = (lng2 - lng1) * toRad;
+    var h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function nearbyKmTxt(km) {
+    if (km < 0.1) return '0.1km 미만';
+    if (km >= 100) return Math.round(km) + 'km';
+    return km.toFixed(1) + 'km';
+  }
+  function nearbyBranchRows() {
+    var maps = (state.raw && state.raw.mappings) || [];
+    return maps.filter(function (m) { return m.branch_code && m.lat != null && m.lng != null; }).slice().sort(function (a, b) {
+      return String(a.sub_branch_name || '').localeCompare(String(b.sub_branch_name || ''), 'ko');
+    });
+  }
+  function nearbyBranchOptionsHtml() {
+    var nb = state.nearby || {};
+    var q = String(nb.branchFilter || '').trim().toLowerCase();
+    var selCode = (nb.origin && nb.origin.kind === 'branch') ? nb.origin.code : '';
+    var rows = nearbyBranchRows().filter(function (m) {
+      if (!q) return true;
+      return String(m.sub_branch_name || '').toLowerCase().indexOf(q) > -1
+        || String(m.hq_name || '').toLowerCase().indexOf(q) > -1
+        || String(m.manager_name || '').toLowerCase().indexOf(q) > -1
+        || String(m.branch_code || '').toLowerCase().indexOf(q) > -1
+        || String(m.region_label || '').toLowerCase().indexOf(q) > -1;
+    });
+    var h = '<option value="">출발 지사 선택 (' + rows.length + '곳)</option>';
+    h += rows.map(function (m) {
+      var t = String(m.sub_branch_name || m.branch_code) + (m.region_label ? ' · ' + m.region_label : '') + (m.manager_name ? ' · ' + m.manager_name : '');
+      return '<option value="' + esc(m.branch_code) + '"' + (m.branch_code === selCode ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('');
+    return h;
+  }
+  function nearbyCandidates() {
+    var list = [];
+    var maps = (state.raw && state.raw.mappings) || [];
+    var byCode = {};
+    maps.forEach(function (m) { if (m.branch_code) byCode[m.branch_code] = m; });
+    maps.forEach(function (m) {
+      if (m.lat == null || m.lng == null) return;
+      list.push({
+        kind: 'branch', code: m.branch_code, name: m.sub_branch_name || m.branch_code,
+        manager: m.manager_name || '', regionLabel: m.region_label || '', address: m.address || '',
+        lat: Number(m.lat), lng: Number(m.lng), geo: m.geocode_status || '', extraLabel: ''
+      });
+    });
+    (state.extraAddresses || []).forEach(function (e) {
+      if (e.lat == null || e.lng == null) return;
+      var m = byCode[e.branch_code];
+      if (m && branchAddressClean(m.address) === branchAddressClean(e.address)) return;   /* 대표 주소와 같은 주소는 중복 제외 */
+      if (m) {
+        list.push({
+          kind: 'extra', code: e.branch_code, name: m.sub_branch_name || m.branch_code,
+          manager: m.manager_name || '', regionLabel: m.region_label || '', address: e.address || '',
+          lat: Number(e.lat), lng: Number(e.lng), geo: e.geocode_status || '', extraLabel: e.label || ''
+        });
+      } else {
+        list.push({
+          kind: 'extra', code: e.branch_code, name: e.label || '추가 사무실',
+          manager: '', regionLabel: '', address: e.address || '',
+          lat: Number(e.lat), lng: Number(e.lng), geo: e.geocode_status || '', extraLabel: e.label || '', repName: e.rep_name || ''
+        });
+      }
+    });
+    return list;
+  }
+  function nearbyRanked() {
+    var o = state.nearby && state.nearby.origin;
+    if (!o) return [];
+    var out = [];
+    nearbyCandidates().forEach(function (c) {
+      var km = nearbyHaversineKm(o.lat, o.lng, c.lat, c.lng);
+      var x = {};
+      for (var k in c) x[k] = c[k];
+      x.km = km;
+      out.push(x);
+    });
+    out.sort(function (a, b) { return a.km - b.km; });
+    return out;
+  }
+  function nearbyResultsHtml() {
+    var nb = state.nearby || {};
+    var o = nb.origin;
+    if (!o) {
+      return '<div class="nb-hint">출발 지점을 고르면 직선거리 가까운 순으로 대리점을 보여 드려요.<br>📍 현재 위치 · 출발 지사 검색 · 지역 칩 중 하나를 골라 주세요.</div>';
+    }
+    var ranked = nearbyRanked();
+    if (!ranked.length) return '<div class="nb-hint">좌표가 있는 대리점이 없어요.</div>';
+    var limit = Math.max(10, Number(nb.limit) || 10);
+    var shown = ranked.slice(0, limit);
+    var h = '<div class="nb-res-head"><span class="nb-res-title">가까운 순 <b>' + ranked.length + '곳</b></span><span class="nb-res-sub">' + esc(o.label || '출발') + ' 기준</span></div>';
+    h += '<div class="nb-list">' + shown.map(function (c, i) {
+      var approx = (c.geo === 'road' || c.geo === 'dong');
+      var mapUrl = branchMapUrl(c.address);
+      var labelChip = (c.extraLabel && c.extraLabel !== c.name) ? '<span class="nb-extra-tag">' + esc(c.extraLabel) + '</span>' : '';
+      return '<div class="nb-row">' +
+        '<div class="nb-row-main">' +
+          '<div class="nb-row-top"><span class="nb-rank">' + (i + 1) + '</span><b class="nb-name">' + esc(c.name) + '</b>' + labelChip + '</div>' +
+          '<div class="nb-row-sub">' +
+            (c.manager ? '<span class="bc-tag bc-tag-mgr" style="--as:' + esc(assigneeColor(c.manager)) + '">' + esc(c.manager) + '</span>' : '') +
+            (c.regionLabel ? '<span class="nb-region">' + esc(c.regionLabel) + '</span>' : '') +
+            (approx ? '<span class="nb-approx">근사</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="nb-row-right">' +
+          '<b class="nb-km">' + esc(nearbyKmTxt(c.km)) + '</b>' +
+          '<div class="nb-row-acts">' +
+            '<button type="button" class="nb-act nb-act-add" data-action="nearby-add-visit" data-code="' + esc(c.code) + '" data-name="' + esc(c.name) + '" data-label="' + esc(c.extraLabel || '') + '">방문 추가</button>' +
+            (mapUrl ? '<a class="nb-act nb-act-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">지도</a>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('') + '</div>';
+    if (ranked.length > shown.length) {
+      h += '<button type="button" class="nb-more" data-action="nearby-more">더보기 (' + (ranked.length - shown.length) + '곳 더) ∨</button>';
+    }
+    return h;
+  }
+  function nearbyCardHtml() {
+    var nb = state.nearby || {};
+    if (!nb.open) return '';
+    var o = nb.origin;
+    var h = '<div class="nb-card">' +
+      '<div class="nb-origin-row">' +
+        '<button type="button" class="nb-origin-btn nb-gps' + (o && o.kind === 'gps' ? ' on' : '') + '" data-action="nearby-gps"' + (nb.geoBusy ? ' disabled' : '') + '>📍 ' + (nb.geoBusy ? '위치 찾는 중…' : '현재 위치') + '</button>' +
+        '<span class="nb-origin-cur">' + (o ? '출발 · ' + esc(o.label || '') : '출발 지점을 고르세요') + '</span>' +
+      '</div>' +
+      (nb.geoMsg ? '<p class="nb-msg">' + esc(nb.geoMsg) + '</p>' : '') +
+      '<p class="nb-gps-note">현재 위치는 이 화면 계산에만 쓰고 서버에 저장하지 않아요.</p>' +
+      '<label class="nb-label" for="nb-branch-filter">출발 지사</label>' +
+      '<div class="search-box nb-search">' + ICONS.search +
+        '<input id="nb-branch-filter" type="search" placeholder="지사명 · 본점명 · 담당자 · 코드 검색 (951곳)" value="' + esc(nb.branchFilter || '') + '" autocomplete="off" aria-label="출발 지사 검색"></div>' +
+      '<select id="nb-branch-sel" class="nb-select" aria-label="출발 지사 선택">' + nearbyBranchOptionsHtml() + '</select>' +
+      '<div class="nb-label nb-label-chips">출발 지역</div>' +
+      '<div class="nb-chips">' + NEARBY_CHIPS.map(function (c) {
+        var on = o && o.kind === 'chip' && o.label === c.label;
+        return '<button type="button" class="nb-chip' + (on ? ' on' : '') + '" data-action="nearby-chip" data-label="' + esc(c.label) + '" data-lat="' + c.lat + '" data-lng="' + c.lng + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>' +
+      nearbyResultsHtml() +
+      '<p class="nb-foot">직선거리 기준 · 차량 이동은 지도 확인 · © OpenStreetMap contributors</p>' +
+    '</div>';
+    return h;
+  }
+  function nearbyUseGps() {
+    if (!state.nearby) return;
+    if (!navigator.geolocation) {
+      state.nearby.geoMsg = '이 브라우저에서는 현재 위치를 쓸 수 없어요. 출발 지사를 골라 주세요.';
+      rerenderKeepScroll();
+      return;
+    }
+    if (state.nearby.geoBusy) return;
+    state.nearby.geoBusy = true; state.nearby.geoMsg = '';
+    rerenderKeepScroll();
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      state.nearby.geoBusy = false;
+      state.nearby.origin = { kind: 'gps', label: '현재 위치', lat: Number(pos.coords.latitude), lng: Number(pos.coords.longitude) };
+      state.nearby.limit = 10;
+      rerenderKeepScroll();
+    }, function (err) {
+      state.nearby.geoBusy = false;
+      var m = '위치를 가져오지 못했어요. 출발 지사를 골라 주세요.';
+      if (err && err.code === 1) m = '위치 권한이 꺼져 있어요. 브라우저 설정에서 위치를 허용하거나 출발 지사를 골라 주세요.';
+      else if (err && err.code === 2) m = '현재 위치를 확인할 수 없어요. 출발 지사를 골라 주세요.';
+      else if (err && err.code === 3) m = '위치 요청 시간이 초과됐어요. 다시 시도하거나 출발 지사를 골라 주세요.';
+      state.nearby.geoMsg = m;
+      rerenderKeepScroll();
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  }
+  function nearbyPickBranch(code) {
+    var m = null;
+    ((state.raw && state.raw.mappings) || []).forEach(function (x) { if (x.branch_code === code && x.lat != null) m = x; });
+    if (!m) { toast('그 지사의 좌표를 찾지 못했어요'); return; }
+    state.nearby.origin = { kind: 'branch', code: code, label: String(m.sub_branch_name || code) + (m.region_label ? ' · ' + m.region_label : ''), lat: Number(m.lat), lng: Number(m.lng) };
+    state.nearby.limit = 10; state.nearby.geoMsg = '';
+    rerenderKeepScroll();
+  }
+  function nearbyAddVisit(code, name) {
+    if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].code === code) { b = state.branches[i]; break; } }
+    var place = b ? b.name : String(name || '');
+    if (!place) return;
+    var dup = todayVisitChecks().filter(function (v) {
+      return (b && v.branchId === b.id) || String(v.place || '') === place;
+    })[0];
+    if (dup) { toast('이미 오늘 방문에 담긴 대리점이에요 · ' + place); return; }
+    REAL.insertVisit({
+      type: 'visit', place: place, memo: VISIT_CHECK_MEMO,
+      regionId: state.profile && state.profile.region_id ? state.profile.region_id : null,
+      branchId: b ? b.id : null, nextVisit: false
+    }).then(function () { return reloadRealVisits(); }).then(function () {
+      rerenderKeepScroll();
+      toast('오늘 방문 대리점 · ' + place);
+    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
   }
   function visitCheckPickHtml(q) {
     var s = String(q || '').trim();
@@ -3809,6 +4031,10 @@
       state.summary = model.summary;
       state.agencies = model.agencies;
       state.branches = model.branches || [];
+      state.extraAddresses = raw.extraAddresses || [];
+      state.extraForm = null;
+      state.addrSheetBranchId = null;
+      state.nearby = { open: false, origin: null, branchFilter: '', limit: 10, geoBusy: false, geoMsg: '' };
       state.calendar = model.schedules;
       state.resources = model.resources;
       state.awards = model.awards || null;
@@ -3850,6 +4076,10 @@
     state.diseases = [];
     state.agencies = [];
     state.branches = [];
+    state.extraAddresses = [];
+    state.extraForm = null;
+    state.addrSheetBranchId = null;
+    state.nearby = { open: false, origin: null, branchFilter: '', limit: 10, geoBusy: false, geoMsg: '' };
     state.raw = null;
     state.isAdmin = false;
     state.adminScope = 'all';
@@ -5095,13 +5325,45 @@
     '</div>';
   }
 
-  /* ---------- 📍 주소 시트 (v29 #28194) — 우편번호·괄호 뗀 도로명 주소 + 복사 + 🗺️ 지도 열기 ---------- */
+  /* ---------- v32 추가 사무실 주소 (branch_extra_addresses) 도우미 (#28564 · #28569) ---------- */
+  function extraAddressesOf(branchCode) {
+    return (state.extraAddresses || []).filter(function (e) { return String(e.branch_code) === String(branchCode); });
+  }
+  function canDeleteExtraAddress(e) {
+    if (!e || !state.profile) return false;
+    if (state.isAdmin) return true;
+    if (e.created_by && e.created_by === state.profile.id) return true;
+    var r = state.profile.role;
+    return r === 'branch_manager' || r === 'vice_branch_manager';
+  }
+  function addrExtraRowHtml(e, canDel) {
+    var clean = branchAddressClean(e.address);
+    var mapUrl = branchMapUrl(e.address);
+    return '<div class="addr-extra-row" data-extra-id="' + esc(e.id) + '">' +
+      '<div class="addr-extra-top">' +
+        '<span class="addr-extra-label">' + esc(e.label || '추가 사무실') + '</span>' +
+        (e.rep_name ? '<span class="addr-extra-rep">대표 ' + esc(e.rep_name) + '</span>' : '') +
+        '<span class="addr-extra-src">' + (e.source === 'sheet_2609' ? '시트' : '내 등록') + '</span>' +
+        (canDel ? '<button type="button" class="addr-extra-del" data-action="delete-extra-address" data-id="' + esc(e.id) + '" aria-label="' + esc((e.label || '주소') + ' 삭제') + '">× 삭제</button>' : '') +
+      '</div>' +
+      '<p class="addr-extra-addr">' + esc(clean) + '</p>' +
+      '<div class="addr-extra-acts">' +
+        '<button type="button" class="addr-mini addr-copy" data-action="copy-branch-addr" data-copy="' + esc(clean) + '">복사</button>' +
+        (mapUrl ? '<a class="addr-mini addr-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">🗺️ 지도</a>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------- 📍 주소 시트 (v29 #28194 → v32 #28564/#28569) — 대표 도로명 주소 + 추가 사무실 주소(N곳) + [+ 다른 사무실 주소 추가] ---------- */
   function openBranchAddress(branchId) {
     var b = null;
     for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
     if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
+    state.addrSheetBranchId = b.id;
     var clean = branchAddressClean(b.address);
     var mapUrl = branchMapUrl(b.address);
+    var extras = extraAddressesOf(b.code);
+    var formOpen = !!(state.extraForm && state.extraForm.branchId === b.id);
     var sheet = document.getElementById('agency-sheet');
     var h = '<div class="sheet-handle"></div>' +
       '<div class="sheet-head"><div><span class="sheet-kicker">📍 도로명 주소' + (b.hqName ? ' · 본점 ' + esc(b.hqName) : '') + '</span><h3 class="sheet-title">' + esc(b.name) + '</h3></div>' +
@@ -5116,9 +5378,82 @@
         '</div>' +
         '<p class="sheet-note">우편번호를 뺀 도로명 주소로 네이버 지도를 엽니다 · 복사는 도로명 주소만</p>';
     }
+    if (extras.length) {
+      h += '<div class="addr-extra-head">추가 사무실 주소 <b>' + extras.length + '곳</b></div>' +
+        '<div class="addr-extra-list">' + extras.map(function (e) { return addrExtraRowHtml(e, canDeleteExtraAddress(e)); }).join('') + '</div>';
+    }
+    h += '<button type="button" class="addr-add-btn' + (formOpen ? ' on' : '') + '" data-action="toggle-extra-form" data-branch="' + esc(b.id) + '" aria-expanded="' + (formOpen ? 'true' : 'false') + '">' + (formOpen ? '∧ 다른 사무실 주소 추가 닫기' : '＋ 다른 사무실 주소 추가') + '</button>';
+    if (formOpen) {
+      var f = state.extraForm;
+      h += '<div class="addr-form">' +
+        '<label class="addr-form-label" for="extra-label">라벨 <small>예: 수원 · 병점</small></label>' +
+        '<input id="extra-label" class="addr-input" type="text" maxlength="40" placeholder="어디 사무실인지 (예: 수원 · 병점)" value="' + esc(f.label || '') + '" autocomplete="off">' +
+        '<label class="addr-form-label" for="extra-address">도로명 주소</label>' +
+        '<input id="extra-address" class="addr-input" type="text" maxlength="160" placeholder="예: 경기도 수원시 곡반정로 65번길 15, 4F" value="' + esc(f.address || '') + '" autocomplete="off">' +
+        '<div class="addr-form-acts">' +
+          '<button type="button" class="addr-btn addr-copy" data-action="toggle-extra-form" data-branch="' + esc(b.id) + '">취소</button>' +
+          '<button type="button" class="addr-btn addr-map" data-action="save-extra-address" data-branch="' + esc(b.id) + '"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? '저장 중…' : '저장') + '</button>' +
+        '</div>' +
+        '<p class="sheet-note">저장하면 이 지사의 추가 사무실 주소로 바로 등록돼요 (로그인한 4개 직급 모두 가능) · 삭제는 등록한 본인 또는 관리자·지점장·부지점장만</p>' +
+      '</div>';
+    }
     sheet.innerHTML = h;
     openSheet(sheet);
     sheet.scrollTop = 0;
+  }
+
+  function toggleExtraForm(branchId) {
+    if (state.extraForm && state.extraForm.branchId === branchId) state.extraForm = null;
+    else state.extraForm = { branchId: branchId, label: '', address: '', busy: false };
+    openBranchAddress(branchId);
+  }
+
+  function saveExtraAddress(branchId) {
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
+    var f = state.extraForm && state.extraForm.branchId === branchId ? state.extraForm : null;
+    if (!b || !f || f.busy) return;
+    var label = String(f.label || '').trim();
+    var addr = String(f.address || '').trim();
+    if (!label) { toast('라벨을 입력해 주세요 (예: 수원 · 병점)'); var l1 = document.getElementById('extra-label'); if (l1) l1.focus(); return; }
+    if (!addr) { toast('도로명 주소를 입력해 주세요'); var l2 = document.getElementById('extra-address'); if (l2) l2.focus(); return; }
+    f.busy = true;
+    REAL.insertExtraAddress({ branchCode: b.code, label: label, address: addr }).then(function () {
+      return REAL.fetchExtraAddresses();
+    }).then(function (rows) {
+      state.extraAddresses = rows || [];
+      state.extraForm = null;
+      openBranchAddress(branchId);
+      var sh = document.getElementById('agency-sheet');
+      var ex = sh ? sh.querySelector('.addr-extra-head') : null;
+      if (sh && ex) sh.scrollTop = Math.max(0, ex.offsetTop - 64);
+      toast('추가 사무실 주소를 저장했어요');
+    }).catch(function (err) {
+      f.busy = false;
+      var msg = String((err && err.message) || err || '');
+      if (/duplicate|unique|23505|이미 있는/i.test(msg)) toast('이미 등록된 주소예요');
+      else if (/row-level security|42501|permission/i.test(msg)) toast('저장 권한이 없어요 · 로그인 상태를 확인해 주세요');
+      else toast('저장 실패: ' + msg);
+      openBranchAddress(branchId);
+    });
+  }
+
+  function deleteExtraAddress(id) {
+    var e = null;
+    (state.extraAddresses || []).forEach(function (x) { if (x.id === id) e = x; });
+    if (!e) { toast('주소를 찾지 못했어요'); return; }
+    if (!canDeleteExtraAddress(e)) { toast('이 주소는 본인이 등록했거나 관리자·지점장·부지점장만 삭제할 수 있어요'); return; }
+    if (!window.confirm("'" + (e.label || '추가 사무실') + "' 주소를 삭제할까요?")) return;
+    var bid = state.addrSheetBranchId;
+    REAL.deleteExtraAddress(id).then(function () {
+      return REAL.fetchExtraAddresses();
+    }).then(function (rows) {
+      state.extraAddresses = rows || [];
+      if (bid) openBranchAddress(bid); else rerenderKeepScroll();
+      toast('추가 사무실 주소를 삭제했어요');
+    }).catch(function (err) {
+      toast('삭제 실패: ' + ((err && err.message) || err));
+    });
   }
 
   function branchMatchesQuery(b, q) {
@@ -6006,6 +6341,21 @@
         break;
       case 'open-branch-perf': openBranchPerf(el.getAttribute('data-branch')); break;
       case 'open-branch-address': openBranchAddress(el.getAttribute('data-branch')); break;
+      case 'toggle-extra-form': toggleExtraForm(el.getAttribute('data-branch')); break;
+      case 'save-extra-address': saveExtraAddress(el.getAttribute('data-branch')); break;
+      case 'delete-extra-address': deleteExtraAddress(el.getAttribute('data-id')); break;
+      case 'toggle-nearby':
+        state.nearby.open = !state.nearby.open;
+        rerenderKeepScroll();
+        break;
+      case 'nearby-gps': nearbyUseGps(); break;
+      case 'nearby-chip':
+        state.nearby.origin = { kind: 'chip', label: el.getAttribute('data-label') || '출발 지역', lat: Number(el.getAttribute('data-lat')), lng: Number(el.getAttribute('data-lng')) };
+        state.nearby.limit = 10; state.nearby.geoMsg = '';
+        rerenderKeepScroll();
+        break;
+      case 'nearby-more': state.nearby.limit = (Number(state.nearby.limit) || 10) + 10; rerenderKeepScroll(); break;
+      case 'nearby-add-visit': nearbyAddVisit(el.getAttribute('data-code') || '', el.getAttribute('data-name') || ''); break;
       case 'copy-branch-addr':
         cloneTextClipboard(el.getAttribute('data-copy') || '', function (ok) { toast(ok ? '주소를 복사했어요' : '복사하지 못했어요'); });
         break;
@@ -6054,6 +6404,14 @@
       renderBranchList();
     } else if (t.id === 'vc-search') {
       renderVisitCheckList(t.value);
+    } else if (t.id === 'nb-branch-filter') {
+      state.nearby.branchFilter = t.value;
+      var nbSel = document.getElementById('nb-branch-sel');
+      if (nbSel) nbSel.innerHTML = nearbyBranchOptionsHtml();
+    } else if (t.id === 'extra-label') {
+      if (state.extraForm) state.extraForm.label = t.value;
+    } else if (t.id === 'extra-address') {
+      if (state.extraForm) state.extraForm.address = t.value;
     } else if (t.id === 'code-search') {
       state.codeQuery = t.value;
       scheduleCodeSearch();
@@ -6070,6 +6428,8 @@
     var t = e.target;
     if (t && t.id === 'calc-age' && state.calc) {
       calcSet('age', Number(t.value));
+    } else if (t && t.id === 'nb-branch-sel') {
+      if (t.value) nearbyPickBranch(t.value);
     } else if (t && t.id === 'rf-branch') {
       if (state.reqForm) state.reqForm.branchId = t.value;
     } else if (t && t.id === 'rf-start') {

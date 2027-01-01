@@ -1931,3 +1931,81 @@ a.sct-per:active { background: #EFF6FF; }
   .sct-pnum { font-size: 13px; }
   .sct-pname { font-size: 13.5px; }
 }
+
+/* =====================================================================
+   v32 (#28564 · #28569 · #28297) — 추가 사무실 주소([📍 주소] 시트) + 📍 주변 가까운 대리점 추천
+   ===================================================================== */
+.vc-nearby-toggle { border-style: solid; border-color: #BBD8F3; background: #fff; color: var(--blue-deep); }
+.vc-nearby-toggle.on { background: var(--sky); border-color: var(--blue); }
+.nb-card { margin-top: 9px; padding-top: 10px; border-top: 1px dashed #CFE0F0; display: flex; flex-direction: column; gap: 7px; }
+.nb-origin-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nb-origin-btn { flex: none; border: 1px solid var(--blue); background: var(--sky); color: var(--blue-deep); border-radius: 12px; padding: 9px 11px; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+.nb-origin-btn.on { background: var(--blue); color: #fff; }
+.nb-origin-btn:disabled { opacity: .65; }
+.nb-origin-cur { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 800; color: #47607A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-gps-note { margin: -3px 0 0; font-size: 10px; color: #8496A8; line-height: 1.35; }
+.nb-msg { margin: 0; font-size: 11.5px; font-weight: 700; color: #B45309; background: #FFF7E6; border: 1px solid #FDE3B0; border-radius: 10px; padding: 7px 9px; line-height: 1.45; word-break: keep-all; }
+.nb-label { font-size: 11px; font-weight: 800; color: #5A7088; letter-spacing: -.01em; }
+.nb-label-chips { margin-top: 2px; }
+.nb-search { margin-bottom: 0; padding: 0 10px; }
+.nb-search input { font-size: 12.5px; padding: 9px 0; }
+.nb-select { width: 100%; max-width: 100%; border: 1px solid #CBD9E8; border-radius: 12px; padding: 10px 9px; font-size: 12.5px; font-weight: 700; color: var(--ink); background: #fff; letter-spacing: -.01em; }
+.nb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.nb-chip { border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep); border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.nb-chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.nb-hint { font-size: 12px; color: #64748B; background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 12px; padding: 12px 10px; text-align: center; line-height: 1.5; word-break: keep-all; }
+.nb-res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding-top: 2px; }
+.nb-res-title { flex: none; font-size: 12.5px; font-weight: 800; color: var(--ink); letter-spacing: -.02em; }
+.nb-res-title b { color: var(--blue); }
+.nb-res-sub { min-width: 0; font-size: 10.5px; font-weight: 700; color: #8496A8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-list { display: flex; flex-direction: column; gap: 6px; }
+.nb-row { display: flex; align-items: center; gap: 8px; border: 1px solid #E2EBF4; border-radius: 12px; padding: 8px 9px; background: #fff; }
+.nb-row-main { flex: 1; min-width: 0; }
+.nb-row-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.nb-rank { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--sky); color: var(--blue-deep); font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.nb-name { min-width: 0; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-extra-tag { flex: 0 1 auto; min-width: 0; max-width: 96px; font-size: 9.5px; font-weight: 800; color: #6D3FD1; background: #F1EAFE; border: 1px solid #DDD0FA; border-radius: 6px; padding: 1px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-row-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.nb-region { font-size: 10px; font-weight: 800; color: #5A7088; }
+.nb-approx { font-size: 9.5px; font-weight: 800; color: #B45309; background: #FFF4DA; border: 1px solid #FDE3B0; border-radius: 6px; padding: 0 4px; line-height: 1.5; }
+.nb-row-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.nb-km { font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: var(--blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nb-row-acts { display: flex; gap: 4px; }
+.nb-act { display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; border-radius: 9px; padding: 6px 7px; border: 1px solid #BBD8F3; background: var(--sky); color: var(--blue-deep); text-decoration: none; white-space: nowrap; }
+.nb-act-add { background: var(--blue); border-color: var(--blue); color: #fff; }
+.nb-act:active { filter: brightness(.96); }
+.nb-more { width: 100%; border: 1px dashed #9CC4EA; background: var(--sky-soft); color: var(--blue-deep); border-radius: 12px; padding: 9px; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; }
+.nb-foot { margin: 1px 0 0; font-size: 10px; color: #8496A8; text-align: center; line-height: 1.45; word-break: keep-all; }
+
+/* [📍 주소] 시트 — 추가 사무실 주소 목록 + 추가 폼 */
+.addr-extra-head { display: flex; align-items: baseline; gap: 5px; margin: 16px 0 6px; font-size: 13px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.addr-extra-head b { font-size: 12.5px; color: var(--blue); }
+.addr-extra-list { display: flex; flex-direction: column; gap: 7px; }
+.addr-extra-row { border: 1px solid #D9E6F4; background: #F8FBFF; border-radius: 13px; padding: 9px 10px; }
+.addr-extra-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.addr-extra-label { font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; color: var(--blue-deep); background: var(--sky); border: 1px solid #BBD8F3; border-radius: 8px; padding: 2px 7px; line-height: 1.4; }
+.addr-extra-rep { font-size: 10.5px; font-weight: 700; color: #5A7088; }
+.addr-extra-src { font-size: 9.5px; font-weight: 800; color: #8093A7; background: #EEF3F8; border-radius: 6px; padding: 1px 5px; line-height: 1.5; }
+.addr-extra-del { margin-left: auto; flex: none; font-size: 11px; font-weight: 800; letter-spacing: -.02em; color: #C0392B; background: #FDECEC; border: 1px solid #F5C6C0; border-radius: 8px; padding: 4px 7px; line-height: 1.25; }
+.addr-extra-addr { margin: 6px 0 0; font-size: 13px; font-weight: 700; letter-spacing: -.02em; line-height: 1.45; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+.addr-extra-acts { display: flex; gap: 6px; margin-top: 7px; }
+.addr-mini { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 3px; text-decoration: none; border-radius: 10px; padding: 8px 8px; font-size: 12px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; border: 1px solid #BBD8F3; background: #fff; color: var(--blue-deep); }
+.addr-mini.addr-map { border-color: var(--blue); background: var(--sky); color: var(--blue-deep); }
+.addr-mini:active { filter: brightness(.96); }
+.addr-add-btn { width: 100%; margin-top: 10px; border: 1px dashed #9CC4EA; background: var(--sky-soft); color: var(--blue-deep); border-radius: 12px; padding: 11px 10px; font-size: 13px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+.addr-add-btn.on { border-style: solid; border-color: var(--blue); background: var(--sky); }
+.addr-add-btn:active { filter: brightness(.97); }
+.addr-form { margin-top: 8px; border: 1px solid #D9E6F4; border-radius: 13px; padding: 10px; background: #F8FBFF; display: flex; flex-direction: column; gap: 6px; }
+.addr-form-label { font-size: 11.5px; font-weight: 800; color: #47607A; letter-spacing: -.01em; }
+.addr-form-label small { font-size: 10px; font-weight: 700; color: #8496A8; }
+.addr-input { width: 100%; border: 1px solid #CBD9E8; border-radius: 11px; padding: 10px 10px; font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); background: #fff; }
+.addr-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0, 94, 184, .10); }
+.addr-form-acts { display: flex; gap: 7px; margin-top: 2px; }
+
+@media (max-width: 370px) {
+  .nb-name { font-size: 12px; }
+  .nb-km { font-size: 12.5px; }
+  .nb-act { padding: 5px 6px; font-size: 10.5px; }
+  .nb-extra-tag { max-width: 78px; }
+  .nb-origin-btn { padding: 8px 9px; font-size: 12px; }
+}

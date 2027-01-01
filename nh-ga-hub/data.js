@@ -883,15 +883,16 @@ window.GA_SUPABASE = {
     return Promise.all([
       c.from('branch_monthly_summary').select('*').order('month', { ascending: true }),
       c.from('agencies').select('id, agency_code, agency_name, region_id, assigned_manager_id'),
-      c.from('branches').select('id, branch_code, branch_name, agency_id, region_id, amount_202609, amount_202610, amount_202611, delta_202611, delta_rate_202611, delta_rate_202611_note, pf_202611, active_202611, active10_202611, new_entrants_202611, churned_202611'),
+      c.from('branches').select('id, branch_code, branch_name, agency_id, region_id, lat, lng, amount_202609, amount_202610, amount_202611, delta_202611, delta_rate_202611, delta_rate_202611_note, pf_202611, active_202611, active10_202611, new_entrants_202611, churned_202611'),
       c.from('schedules').select('*').order('starts_at', { ascending: true }),
       c.from('visit_logs').select('*').order('logged_at', { ascending: false }).limit(100),
       c.from('resources').select('id, category, title, summary, body, tags, pages, file_url, storage_path, file_size_bytes, published_date').order('published_date', { ascending: false, nullsFirst: false }),
       c.from('disease_codes').select('code, ko, en, category').order('code', { ascending: true }).limit(1000),
       c.from('profiles').select('id, role, region_id, manager_name, display_name, is_admin'),
       c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true }),
-      c.from('branch_mappings').select('branch_code, address, employee_code, aux_employee_code, manager_name, aux_manager_name'),
-      c.from('agency_awards').select('id, period_key, period_label, award_key, display_name, agency_id, is_common, page_no, page_title, storage_bucket, storage_path, mime_type, file_size_bytes, width_px, height_px, note').order('period_key', { ascending: false }).order('page_no', { ascending: true })
+      c.from('branch_mappings').select('branch_code, sub_branch_name, hq_name, address, region_id, region_label, employee_code, aux_employee_code, manager_name, aux_manager_name, lat, lng, geocode_status, geocode_source'),
+      c.from('agency_awards').select('id, period_key, period_label, award_key, display_name, agency_id, is_common, page_no, page_title, storage_bucket, storage_path, mime_type, file_size_bytes, width_px, height_px, note').order('period_key', { ascending: false }).order('page_no', { ascending: true }),
+      c.from('branch_extra_addresses').select('id, branch_code, label, address, rep_name, lat, lng, geocode_status, source, created_by, created_at').order('created_at', { ascending: true })
     ]).then(function (res) {
       return {
         summary: unwrap(res[0], 'branch_monthly_summary'),
@@ -904,9 +905,30 @@ window.GA_SUPABASE = {
         profiles: unwrap(res[7], 'profiles'),
         regions: unwrap(res[8], 'regions'),
         mappings: unwrap(res[9], 'branch_mappings'),
-        awards: unwrap(res[10], 'agency_awards') || []
+        awards: unwrap(res[10], 'agency_awards') || [],
+        extraAddresses: unwrap(res[11], 'branch_extra_addresses') || []
       };
     });
+  }
+  /* ---------- v32 추가 사무실 주소 (branch_extra_addresses) ---------- */
+  var EXTRA_COLS = 'id, branch_code, label, address, rep_name, lat, lng, geocode_status, source, created_by, created_at';
+  function fetchExtraAddresses() {
+    return sb().from('branch_extra_addresses').select(EXTRA_COLS).order('created_at', { ascending: true })
+      .then(function (r) { return unwrap(r, 'branch_extra_addresses') || []; });
+  }
+  function insertExtraAddress(payload) {
+    var row = {
+      branch_code: payload.branchCode,
+      label: payload.label,
+      address: payload.address,
+      source: 'user'   /* 시트 시드는 source='sheet_2609' — 앱 등록은 항상 user (RLS 가 강제) */
+    };
+    return sb().from('branch_extra_addresses').insert(row).select(EXTRA_COLS).single()
+      .then(function (r) { return unwrap(r, 'branch_extra_addresses.insert'); });
+  }
+  function deleteExtraAddress(id) {
+    return sb().from('branch_extra_addresses').delete().eq('id', id)
+      .then(function (r) { return unwrap(r, 'branch_extra_addresses.delete'); });
   }
   function fetchVisitLogs() {
     return sb().from('visit_logs').select('*').order('logged_at', { ascending: false }).limit(100)
@@ -1272,6 +1294,9 @@ window.GA_SUPABASE = {
     updateVisit: updateVisit,
     deleteVisit: deleteVisit,
     updateVisitStatus: updateVisitStatus,
+    fetchExtraAddresses: fetchExtraAddresses,
+    insertExtraAddress: insertExtraAddress,
+    deleteExtraAddress: deleteExtraAddress,
     signTerm: signTerm,
     signAward: signAward,
     fetchPremiumCalc: fetchPremiumCalc,
