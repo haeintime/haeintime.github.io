@@ -1124,30 +1124,13 @@
     '</section>';
   }
 
-  function tourItemHtml(e) {
-    return '<article class="tour-card' + (e.isExample ? ' tour-card--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
-      '<div class="tour-photo">' + (e.image_url
-        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '탐방') + (e.isExample ? ' 예시 이미지' : ' 사진')) + '" loading="lazy">'
-        : '<span class="tour-photo-empty" aria-hidden="true">' + icon('cake') + '</span>') + '</div>' +
-      '<div class="tour-body">' +
-        '<div class="tour-meta">' +
-          exBadgeHtml(e) +
-          (e.subtitle ? '<span class="tour-region">' + esc(e.subtitle) + '</span>' : '') +
-          (e.entry_date ? '<span class="tour-date">' + esc(e.entry_date) + '</span>' : '') +
-        '</div>' +
-        '<h3 class="tour-title">' + esc(e.title || '탐방 기록') + '</h3>' +
-        (e.body ? '<p class="tour-text">' + escLines(e.body) + '</p>' : '') +
-      '</div>' +
-    '</article>';
-  }
-
   function toursListHtml() {
     var list = tourEntries();
     var ex = exampleEntriesOf('tour').slice().sort(function (a, b) {
       return String(b.entry_date || '').localeCompare(String(a.entry_date || ''));
     });
     if (!list.length && !ex.length) return '<p class="slim-empty">아직 등록된 탐방 기록이 없습니다 · 가족 관리에서 ‘베이커리 탐방’으로 추가해 주세요</p>';
-    return '<div class="tour-list">' + list.map(tourItemHtml).join('') + ex.map(tourItemHtml).join('') + '</div>';
+    return vmCollectionHtml('tours', list.concat(ex).map(tourViewItem));
   }
 
   function toursPageHtml() {
@@ -1158,6 +1141,7 @@
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
       '</div></header>' +
       '<section class="lb lb-tourspage"><div class="wrap">' +
+        '<div id="toursViewBar">' + toursBarHtml() + '</div>' +
         '<div id="toursList">' + toursListHtml() + '</div>' +
       '</div></section>' +
     '</div>';
@@ -2214,6 +2198,281 @@
   }
 
   /* =========================================================
+     v3 — 기록 5개 탭(학교 · 서재 · 영화 · 일기 · 탐방) 3가지 보기 방식 전환
+     · 네이버 블로그처럼 건수 줄 우측 끝 아이콘 3개 (바둑판 · 목록 · 큰 카드)
+     · localStorage 'seoyul_view_mode' (기본 card · 페이지를 옮겨도 유지)
+     · grid 타일 · list 줄 · card 를 누르면 상세 모달(#viewModal)이 열린다
+     ========================================================= */
+  var VIEW_MODES = ['grid', 'list', 'card'];
+  var VIEW_MODE_KEY = 'seoyul_view_mode';
+  var VIEW_MODE_LABEL = { grid: '바둑판 보기', list: '목록 보기', card: '큰 카드 보기' };
+  var VIEW_ITEMS = {};
+  var vmLastFocus = null;
+
+  function readViewMode() {
+    try {
+      var v = window.localStorage.getItem(VIEW_MODE_KEY);
+      if (v && VIEW_MODES.indexOf(v) !== -1) return v;
+      window.localStorage.setItem(VIEW_MODE_KEY, 'card');
+    } catch (e) { /* 저장소를 못 쓰는 환경이면 기본값 */ }
+    return 'card';
+  }
+  function saveViewMode(m) {
+    try { window.localStorage.setItem(VIEW_MODE_KEY, m); } catch (e) { /* noop */ }
+  }
+  var viewMode = readViewMode();
+
+  var VM_ICONS = {
+    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8"/></svg>',
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6.2" height="4.4" rx="1.3"/><rect x="11.6" y="5.3" width="9.4" height="2.6" rx="1.3"/><rect x="3" y="9.8" width="6.2" height="4.4" rx="1.3"/><rect x="11.6" y="11.1" width="9.4" height="2.6" rx="1.3"/><rect x="3" y="15.6" width="6.2" height="4.4" rx="1.3"/><rect x="11.6" y="16.9" width="9.4" height="2.6" rx="1.3"/></svg>',
+    card: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7.1" rx="1.8"/><rect x="3" y="12.9" width="18" height="7.1" rx="1.8"/></svg>'
+  };
+
+  function vmKey(section, id) { return section + ':' + (id || ''); }
+
+  function vmBarHtml(section, label) {
+    var btns = VIEW_MODES.map(function (m) {
+      var on = m === viewMode;
+      return '<button type="button" class="vm-btn' + (on ? ' is-active' : '') + '" data-view-mode="' + m + '" aria-pressed="' + on + '" aria-label="' + VIEW_MODE_LABEL[m] + '" title="' + VIEW_MODE_LABEL[m] + '">' + VM_ICONS[m] + '</button>';
+    }).join('');
+    return '<div class="vm-bar" data-vm-bar="' + section + '">' +
+      '<p class="vm-bar-label">' + esc(label) + '</p>' +
+      '<div class="vm-switch" role="group" aria-label="보기 방식">' + btns + '</div>' +
+    '</div>';
+  }
+
+  function vmTone(item) {
+    var s = String(item.id || item.title || '');
+    var n = 0;
+    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 9973;
+    return n % 3;
+  }
+
+  function vmChipsHtml(item, cls) {
+    return (item.tags || []).map(function (t) {
+      return '<span class="' + (cls || 'vm-chip') + (t === item.sem ? ' vm-chip--sem' : '') + '">' + esc(t) + '</span>';
+    }).join('');
+  }
+
+  function vmDateText(item) { return item.dateLabel || item.date || ''; }
+
+  function vmTitleHtml(item) {
+    return esc(item.title) + (item.year ? ' <span class="mv-year">(' + esc(item.year) + ')</span>' : '');
+  }
+
+  function vmPlaceholderHtml(item, cls) {
+    var date = vmDateText(item);
+    return '<span class="vm-ph ' + cls + ' vm-tone-' + vmTone(item) + '">' +
+      '<span class="vm-ph-glyph" aria-hidden="true">' + icon(item.icon || 'sparkle') + '</span>' +
+      '<span class="vm-ph-title">' + esc(item.title) + '</span>' +
+      (date ? '<span class="vm-ph-date">' + esc(date) + '</span>' : '') +
+    '</span>';
+  }
+
+  function vmGridTileHtml(section, item) {
+    var key = vmKey(section, item.id);
+    var media = item.img
+      ? '<img src="' + esc(item.img) + '" alt="' + esc(item.alt || item.title) + '" loading="lazy">'
+      : vmPlaceholderHtml(item, 'vm-tile-ph');
+    return '<button type="button" class="vm-tile' + (item.isExample ? ' is-example' : '') + '" data-vm-open="' + esc(key) + '" aria-label="' + esc(item.title + ' 자세히 보기') + '">' +
+      media +
+      (item.isExample ? '<span class="vm-tile-badge ex-badge">예시</span>' : '') +
+    '</button>';
+  }
+
+  function vmListRowHtml(section, item) {
+    var key = vmKey(section, item.id);
+    var date = vmDateText(item);
+    var thumb = item.img
+      ? '<img src="' + esc(item.img) + '" alt="' + esc(item.alt || item.title) + '" loading="lazy">'
+      : '<span class="vm-row-ph vm-tone-' + vmTone(item) + '" aria-hidden="true">' + icon(item.icon || 'sparkle') + '</span>';
+    var chips = vmChipsHtml(item, 'vm-chip');
+    return '<button type="button" class="vm-row' + (item.isExample ? ' is-example' : '') + '" data-vm-open="' + esc(key) + '">' +
+      '<span class="vm-row-main">' +
+        (item.isExample ? '<span class="vm-row-top">' + exBadgeHtml(item) + '</span>' : '') +
+        '<span class="vm-row-title">' + vmTitleHtml(item) + '</span>' +
+        (item.sub ? '<span class="vm-row-sub">' + esc(item.sub) + '</span>' : '') +
+        (item.body ? '<span class="vm-row-text">' + esc(item.body) + '</span>' : '') +
+        ((chips || date) ? '<span class="vm-row-meta">' + chips + (date ? '<span class="vm-row-date">' + esc(date) + '</span>' : '') + '</span>' : '') +
+      '</span>' +
+      '<span class="vm-row-thumb">' + thumb + '</span>' +
+    '</button>';
+  }
+
+  function vmCardHtml(section, item) {
+    var key = vmKey(section, item.id);
+    var date = vmDateText(item);
+    var chips = vmChipsHtml(item, 'vm-chip');
+    var hasMeta = item.isExample || chips || date;
+    var media = item.img
+      ? '<figure class="vm-card-media"><img src="' + esc(item.img) + '" alt="' + esc(item.alt || item.title) + '" loading="lazy"></figure>'
+      : '<figure class="vm-card-media vm-card-media--ph">' + vmPlaceholderHtml(item, 'vm-card-ph') + '</figure>';
+    return '<article class="vm-card' + (item.isExample ? ' is-example' : '') + '" data-vm-open="' + esc(key) + '" role="button" tabindex="0" aria-label="' + esc(item.title + ' 자세히 보기') + '">' +
+      media +
+      '<div class="vm-card-body">' +
+        (hasMeta ? '<div class="vm-card-meta">' + exBadgeHtml(item) + chips + (date ? '<span class="vm-card-date">' + esc(date) + '</span>' : '') + '</div>' : '') +
+        '<h3 class="vm-card-title">' + vmTitleHtml(item) + '</h3>' +
+        (item.sub ? '<p class="vm-card-sub">' + esc(item.sub) + '</p>' : '') +
+        (item.body ? '<p class="vm-card-text' + (item.full ? ' is-full' : '') + (item.isDiary ? ' is-diary' : '') + '">' + esc(item.body) + '</p>' : '') +
+        (item.teacher ? '<blockquote class="diary-teacher"><p class="diary-teacher-who">' + esc(item.teacherWho || '선생님') + ' 한마디</p><p class="prose">' + esc(item.teacher) + '</p></blockquote>' : '') +
+        (!item.full ? '<span class="vm-card-more" aria-hidden="true">전체 보기 <span class="arrow">→</span></span>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function viewItemHtml(section, item) {
+    if (!item.id) item.id = '_auto_' + section + '_' + Math.random().toString(36).slice(2, 8);
+    VIEW_ITEMS[vmKey(section, item.id)] = item;
+    if (viewMode === 'grid') return vmGridTileHtml(section, item);
+    if (viewMode === 'list') return vmListRowHtml(section, item);
+    return vmCardHtml(section, item);
+  }
+
+  function vmCollectionHtml(section, items) {
+    items.forEach(function (it, i) { if (!it.id) it.id = 'auto-' + section + '-' + i; });
+    var inner = items.map(function (it) { return viewItemHtml(section, it); }).join('');
+    if (viewMode === 'grid') return '<div class="vm-grid" data-vm-section="' + section + '">' + inner + '</div>';
+    if (viewMode === 'list') return '<div class="vm-rows" data-vm-section="' + section + '">' + inner + '</div>';
+    return '<div class="vm-cards" data-vm-section="' + section + '">' + inner + '</div>';
+  }
+
+  /* 항목 정규화 — 각 탭의 기록을 바둑판 · 목록 · 카드 · 모달이 같이 쓴다 */
+  function schoolViewItem(e, showSem) {
+    var semLabel = showSem ? ((e.meta && e.meta.semester) || '1-1') : '';
+    var tags = [];
+    if (semLabel) tags.push(semLabel);
+    if (e.subtitle) tags.push(e.subtitle);
+    return {
+      id: e.id || '', title: e.title || '기록', sub: '', tags: tags, sem: semLabel,
+      date: e.entry_date || '', body: e.body || '', img: e.image_url || '',
+      alt: (e.title || '기록') + (e.isExample ? ' 예시 이미지' : ' 사진'),
+      isExample: !!e.isExample, icon: 'whisk'
+    };
+  }
+  function libraryViewItem(e) {
+    return {
+      id: e.id || '', title: e.title || '책', sub: e.subtitle || '', tags: [],
+      date: e.entry_date || '', body: e.body || '', img: e.image_url || '',
+      alt: (e.title || '책') + (e.isExample ? ' 예시 이미지' : ' 표지'),
+      isExample: !!e.isExample, icon: 'book'
+    };
+  }
+  function movieViewItem(e) {
+    var year = (e.meta && e.meta.year) || '';
+    return {
+      id: e.id || '', title: e.title || '영화', year: year, sub: e.subtitle || '', tags: [],
+      date: e.entry_date || '', body: e.body || '', img: e.image_url || '',
+      alt: (e.title || '영화') + (e.isExample ? ' 예시 이미지' : ' 포스터'),
+      isExample: !!e.isExample, icon: 'sparkle'
+    };
+  }
+  function diaryViewItem(e) {
+    var meta = e.meta || {};
+    var label = diaryDateLabel(e);
+    var title = (e.title && e.title !== label) ? e.title : label;
+    var hasT = !!(meta.teacher && String(meta.teacher).trim());
+    return {
+      id: e.id || '', title: title, sub: '', tags: [],
+      date: e.entry_date || '', dateLabel: (title === label) ? '' : label, body: e.body || '', img: e.image_url || '',
+      alt: (e.title || label) + (e.isExample ? ' 예시 이미지' : ' 사진'),
+      isExample: !!e.isExample, icon: 'pen', full: true, isDiary: true,
+      teacher: hasT ? String(meta.teacher) : '', teacherWho: meta.teacherWho || '선생님'
+    };
+  }
+  function tourViewItem(e) {
+    return {
+      id: e.id || '', title: e.title || '탐방 기록', sub: e.subtitle || '', tags: [],
+      date: e.entry_date || '', body: e.body || '', img: e.image_url || '',
+      alt: (e.title || '탐방') + (e.isExample ? ' 예시 이미지' : ' 사진'),
+      isExample: !!e.isExample, icon: 'cake'
+    };
+  }
+
+  /* 건수 라벨 + 보기 방식 버튼 줄 */
+  function schoolBarHtml() {
+    var sem = viewState.schoolSem;
+    var n = 0;
+    SCHOOL.sections.forEach(function (s) { n += schoolEntriesFor(sem, s.key).length; });
+    return vmBarHtml('school', '학교 기록 ' + n + '개');
+  }
+  function libraryBarHtml() {
+    var n = readingBooks().length + exampleEntriesOf('reading').length;
+    return vmBarHtml('library', '전체 ' + n + '권');
+  }
+  function moviesBarHtml() {
+    var n = familyEntriesOf('movie').length + exampleEntriesOf('movie').length;
+    return vmBarHtml('movies', '전체 ' + n + '편');
+  }
+  function diaryBarHtml() {
+    var n = familyEntriesOf('diary').length + exampleEntriesOf('diary').length;
+    return vmBarHtml('diary', '전체 ' + n + '편');
+  }
+  function toursBarHtml() {
+    var n = tourEntries().length + exampleEntriesOf('tour').length;
+    return vmBarHtml('tours', '전체 ' + n + '곳');
+  }
+
+  /* 상세 모달 — 바둑판 타일 · 목록 줄 · 카드를 눌렀을 때 전체 사진 + 본문 + 날짜 + 메타 */
+  function openViewModal(section, id) {
+    var item = VIEW_ITEMS[vmKey(section, id)];
+    if (!item) return;
+    var modal = document.getElementById('viewModal');
+    var body = document.getElementById('vmSheetBody');
+    if (!modal || !body) return;
+    var date = vmDateText(item);
+    var chips = vmChipsHtml(item, 'vm-chip');
+    var html = '';
+    if (item.img) html += '<figure class="vm-modal-photo"><img src="' + esc(item.img) + '" alt="' + esc(item.alt || item.title) + '"></figure>';
+    html += '<div class="vm-modal-meta">' + exBadgeHtml(item) + chips + (date ? '<span class="vm-modal-date">' + esc(date) + '</span>' : '') + '</div>';
+    html += '<h2 class="vm-modal-title" id="vmTitle">' + vmTitleHtml(item) + '</h2>';
+    if (item.sub) html += '<p class="vm-modal-sub">' + esc(item.sub) + '</p>';
+    if (item.body) html += '<div class="vm-modal-text prose' + (item.isDiary ? ' is-diary' : '') + '">' + esc(item.body) + '</div>';
+    if (item.teacher) html += '<blockquote class="diary-teacher"><p class="diary-teacher-who">' + esc(item.teacherWho || '선생님') + ' 한마디</p><p class="prose">' + esc(item.teacher) + '</p></blockquote>';
+    body.innerHTML = html;
+    body.scrollTop = 0;
+    vmLastFocus = document.activeElement;
+    modal.hidden = false;
+    document.body.classList.add('vm-open');
+    var sheet = document.getElementById('viewSheet');
+    if (sheet) { try { sheet.focus({ preventScroll: true }); } catch (e) { sheet.focus(); } }
+  }
+
+  function closeViewModal() {
+    var modal = document.getElementById('viewModal');
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    document.body.classList.remove('vm-open');
+    if (vmLastFocus && vmLastFocus.focus) {
+      try { vmLastFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
+    vmLastFocus = null;
+  }
+
+  function syncViewButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view-mode]'), function (b) {
+      var on = b.getAttribute('data-view-mode') === viewMode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function renderViewPages() {
+    renderSchoolBody();
+    renderLibraryPage();
+    renderMoviesPage();
+    renderDiaryPage();
+    renderToursPage();
+  }
+
+  function setViewMode(m) {
+    if (VIEW_MODES.indexOf(m) === -1) return;
+    viewMode = m;
+    saveViewMode(m);
+    syncViewButtons();
+    renderViewPages();
+  }
+
+  /* =========================================================
      v2 페이지 — 학교생활 (#school) · 내 서재 (#library) · 영화 (#movies) · 일기 (#diary)
      ========================================================= */
   var SCHOOL = D.pages.school;
@@ -2281,18 +2540,7 @@
   }
 
   function schoolEntryCard(e, showSem) {
-    var semLabel = showSem ? ((e.meta && e.meta.semester) || '1-1') : '';
-    return '<article class="sc-entry' + (e.isExample ? ' sc-entry--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
-      '<div class="sc-entry-top">' +
-        (semLabel ? '<span class="sc-entry-tag sc-entry-sem">' + esc(semLabel) + '</span>' : '') +
-        exBadgeHtml(e) +
-        (e.subtitle ? '<span class="sc-entry-tag">' + esc(e.subtitle) + '</span>' : '') +
-        (e.entry_date ? '<span class="sc-entry-date">' + esc(e.entry_date) + '</span>' : '') +
-      '</div>' +
-      '<h4 class="sc-entry-title">' + esc(e.title || '기록') + '</h4>' +
-      (e.image_url ? '<figure class="sc-entry-photo"><img src="' + esc(e.image_url) + '" alt="' + esc(e.title || '기록') + ' 사진" loading="lazy"></figure>' : '') +
-      (e.body ? prose(e.body) : '') +
-    '</article>';
+    return viewItemHtml('school', schoolViewItem(e, !!showSem));
   }
 
   function monthOfEntry(e) {
@@ -2316,9 +2564,9 @@
     var html = '';
     groups.forEach(function (g) {
       if (!g.list.length) return;
-      html += '<div class="sc-month"><p class="sc-month-label">' + g.label + '</p><div class="sc-month-list">' + g.list.map(schoolEntryCard).join('') + '</div></div>';
+      html += '<div class="sc-month"><p class="sc-month-label">' + g.label + '</p>' + vmCollectionHtml('school', g.list.map(function (e) { return schoolViewItem(e, false); })) + '</div>';
     });
-    if (other.length) html += '<div class="sc-month"><p class="sc-month-label">날짜 미정</p><div class="sc-month-list">' + other.map(schoolEntryCard).join('') + '</div></div>';
+    if (other.length) html += '<div class="sc-month"><p class="sc-month-label">날짜 미정</p>' + vmCollectionHtml('school', other.map(function (e) { return schoolViewItem(e, false); })) + '</div>';
     return html;
   }
 
@@ -2349,7 +2597,7 @@
         if (list.length) {
           body = s.monthly
             ? (isAll ? practiceAllHtml(list) : practiceHtml(sem, list))
-            : list.map(function (e) { return schoolEntryCard(e, isAll); }).join('');
+            : vmCollectionHtml('school', list.map(function (e) { return schoolViewItem(e, isAll); }));
         } else if (!isAll && semDef.key !== '1-1') {
           /* 1-2 ~ 3-2: 빈 칸 대신 짧은 안내 한 줄 (1-1 처럼 입학 후 채워 갑니다) */
           body = '<p class="sc-guide sc-guide--future">1-1처럼 입학 후 기록을 채워 가는 칸이에요</p>';
@@ -2381,6 +2629,7 @@
       '<section class="lb lb-schoolpage">' +
         '<div class="wrap">' +
           '<div class="sem-bar">' + semChipsHtml() + '</div>' +
+          '<div id="schoolViewBar">' + schoolBarHtml() + '</div>' +
           '<div id="schoolBody">' + schoolBodyHtml() + '</div>' +
           '<p class="slim-guide">가족 관리에서 ‘학교생활’을 고르고 학기 · 세부 항목을 지정해 기록을 올릴 수 있어요</p>' +
         '</div>' +
@@ -2388,26 +2637,11 @@
     '</div>';
   }
 
-  function libraryItemHtml(e) {
-    return '<article class="lib-card' + (e.isExample ? ' lib-card--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
-      '<div class="lib-cover">' + (e.image_url
-        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '책') + (e.isExample ? ' 예시 이미지' : ' 표지')) + '" loading="lazy">'
-        : '<span class="lib-cover-empty" aria-hidden="true">' + icon('book') + '</span>') + '</div>' +
-      '<div class="lib-body">' +
-        (e.isExample ? '<p class="ex-line">' + exBadgeHtml(e) + '</p>' : '') +
-        (e.entry_date ? '<p class="lib-date">' + esc(e.entry_date) + '</p>' : '') +
-        '<h3 class="lib-title">' + esc(e.title || '책') + '</h3>' +
-        (e.subtitle ? '<p class="lib-author">' + esc(e.subtitle) + '</p>' : '') +
-        (e.body ? prose(e.body) : '') +
-      '</div>' +
-    '</article>';
-  }
-
   function libraryListHtml() {
     var list = readingBooks();
     var ex = exampleEntriesOf('reading');
     if (!list.length && !ex.length) return '<p class="slim-empty">아직 등록된 책이 없습니다 · 가족 관리에서 ‘내 서재(독서)’로 추가해 주세요</p>';
-    return '<div class="lib-list">' + list.map(libraryItemHtml).join('') + ex.map(libraryItemHtml).join('') + '</div>';
+    return vmCollectionHtml('library', list.concat(ex).map(libraryViewItem));
   }
 
   function libraryPageHtml() {
@@ -2417,23 +2651,11 @@
         '<p class="pg-eyebrow">' + p.eyebrow + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
       '</div></header>' +
-      '<section class="lb lb-library"><div class="wrap"><div id="libraryList">' + libraryListHtml() + '</div></div></section>' +
+      '<section class="lb lb-library"><div class="wrap">' +
+        '<div id="libraryViewBar">' + libraryBarHtml() + '</div>' +
+        '<div id="libraryList">' + libraryListHtml() + '</div>' +
+      '</div></section>' +
     '</div>';
-  }
-
-  function movieItemHtml(e) {
-    var year = (e.meta && e.meta.year) || '';
-    return '<article class="mv-card' + (e.isExample ? ' mv-card--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
-      '<div class="mv-poster">' + (e.image_url
-        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '영화') + (e.isExample ? ' 예시 이미지' : ' 포스터')) + '" loading="lazy">'
-        : '<span class="mv-poster-empty" aria-hidden="true">' + icon('sparkle') + '</span>') + '</div>' +
-      '<div class="mv-body">' +
-        (e.isExample ? '<p class="ex-line">' + exBadgeHtml(e) + '</p>' : '') +
-        '<h3 class="mv-title">' + esc(e.title || '영화') + (year ? ' <span class="mv-year">(' + esc(year) + ')</span>' : '') + '</h3>' +
-        ((e.subtitle || e.entry_date) ? '<p class="mv-meta">' + (e.subtitle ? '<span class="mv-sub">' + esc(e.subtitle) + '</span>' : '') + (e.entry_date ? '<span class="mv-date">' + esc(e.entry_date) + '</span>' : '') + '</p>' : '') +
-        (e.body ? prose(e.body) : '') +
-      '</div>' +
-    '</article>';
   }
 
   function moviesListHtml() {
@@ -2444,7 +2666,7 @@
       return String(b.entry_date || '').localeCompare(String(a.entry_date || ''));
     });
     if (!list.length && !ex.length) return '<p class="slim-empty">아직 등록된 영화가 없습니다 · 가족 관리에서 ‘영화’로 추가해 주세요</p>';
-    return '<div class="mv-list">' + list.map(movieItemHtml).join('') + ex.map(movieItemHtml).join('') + '</div>';
+    return vmCollectionHtml('movies', list.concat(ex).map(movieViewItem));
   }
 
   function moviesPageHtml() {
@@ -2454,29 +2676,11 @@
         '<p class="pg-eyebrow">' + p.eyebrow + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
       '</div></header>' +
-      '<section class="lb lb-movies"><div class="wrap"><div id="moviesList">' + moviesListHtml() + '</div></div></section>' +
+      '<section class="lb lb-movies"><div class="wrap">' +
+        '<div id="moviesViewBar">' + moviesBarHtml() + '</div>' +
+        '<div id="moviesList">' + moviesListHtml() + '</div>' +
+      '</div></section>' +
     '</div>';
-  }
-
-  function diaryItemHtml(e) {
-    var meta = e.meta || {};
-    var label = diaryDateLabel(e);
-    var hasT = !!(meta.teacher && String(meta.teacher).trim());
-    var who = meta.teacherWho || '선생님';
-    return '<details class="diary-item' + (e.isExample ? ' diary-item--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
-      '<summary class="diary-sum">' +
-        '<span class="diary-date">' + esc(label) + '</span>' +
-        exBadgeHtml(e) +
-        (hasT ? '<span class="diary-badge">' + esc(who) + ' 한마디</span>' : '') +
-        '<svg class="diary-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-      '</summary>' +
-      '<div class="diary-body">' +
-        (e.title && e.title !== label ? '<h3 class="diary-title">' + esc(e.title) + '</h3>' : '') +
-        (e.image_url ? '<figure class="diary-photo"><img src="' + esc(e.image_url) + '" alt="' + esc((e.title || label) + (e.isExample ? ' 예시 이미지' : ' 사진')) + '" loading="lazy"></figure>' : '') +
-        (e.body ? prose(e.body) : '') +
-        (hasT ? '<blockquote class="diary-teacher"><p class="diary-teacher-who">' + esc(who) + ' 한마디</p><p class="prose">' + esc(meta.teacher) + '</p></blockquote>' : '') +
-      '</div>' +
-    '</details>';
   }
 
   function diaryListHtml() {
@@ -2491,7 +2695,7 @@
       return String(kb).localeCompare(String(ka));
     });
     if (!list.length && !ex.length) return '<p class="slim-empty">아직 쓴 일기가 없습니다 · 가족 관리에서 ‘일기’로 추가해 주세요</p>';
-    return '<div class="diary-list">' + list.map(diaryItemHtml).join('') + ex.map(diaryItemHtml).join('') + '</div>';
+    return vmCollectionHtml('diary', list.concat(ex).map(diaryViewItem));
   }
 
   function diaryPageHtml() {
@@ -2502,6 +2706,7 @@
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
       '</div></header>' +
       '<section class="lb lb-diarypage"><div class="wrap">' +
+        '<div id="diaryViewBar">' + diaryBarHtml() + '</div>' +
         '<div id="diaryList">' + diaryListHtml() + '</div>' +
       '</div></section>' +
     '</div>';
@@ -2751,11 +2956,11 @@
   function renderStory() { var s = document.getElementById('storySlot'); if (s) s.innerHTML = storySlotHtml(); }
   function renderHomeLibrary() { var s = document.getElementById('homeLibSlot'); if (s) s.innerHTML = homeLibStripHtml(); }
   function renderHomeTours() { var s = document.getElementById('homeTourSlot'); if (s) s.innerHTML = homeTourStripHtml(); }
-  function renderToursPage() { var s = document.getElementById('toursList'); if (s) s.innerHTML = toursListHtml(); }
+  function renderToursPage() { var b = document.getElementById('toursViewBar'); if (b) b.innerHTML = toursBarHtml(); var s = document.getElementById('toursList'); if (s) s.innerHTML = toursListHtml(); }
   function renderCalendar() { var s = document.getElementById('calendarSlot'); if (s) s.innerHTML = calendarHtml(); }
-  function renderLibraryPage() { var s = document.getElementById('libraryList'); if (s) s.innerHTML = libraryListHtml(); }
-  function renderMoviesPage() { var s = document.getElementById('moviesList'); if (s) s.innerHTML = moviesListHtml(); }
-  function renderDiaryPage() { var s = document.getElementById('diaryList'); if (s) s.innerHTML = diaryListHtml(); }
+  function renderLibraryPage() { var b = document.getElementById('libraryViewBar'); if (b) b.innerHTML = libraryBarHtml(); var s = document.getElementById('libraryList'); if (s) s.innerHTML = libraryListHtml(); }
+  function renderMoviesPage() { var b = document.getElementById('moviesViewBar'); if (b) b.innerHTML = moviesBarHtml(); var s = document.getElementById('moviesList'); if (s) s.innerHTML = moviesListHtml(); }
+  function renderDiaryPage() { var b = document.getElementById('diaryViewBar'); if (b) b.innerHTML = diaryBarHtml(); var s = document.getElementById('diaryList'); if (s) s.innerHTML = diaryListHtml(); }
 
   function renderPmTabs() {
     Array.prototype.forEach.call(document.querySelectorAll('[data-pm-tab]'), function (b) {
@@ -2787,6 +2992,8 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
     });
+    var bar = document.getElementById('schoolViewBar');
+    if (bar) bar.innerHTML = schoolBarHtml();
     var box = document.getElementById('schoolBody');
     if (box) box.innerHTML = schoolBodyHtml();
   }
@@ -4110,6 +4317,7 @@
   function showPage(key, opts) {
     opts = opts || {};
     if (PAGE_KEYS.indexOf(key) === -1) key = 'home';
+    closeViewModal();
     viewState.page = key;
     PAGE_KEYS.forEach(function (k) {
       var view = document.getElementById('page-' + k);
@@ -4254,6 +4462,20 @@
       var t = ev.target;
       if (!t || !t.closest) return;
 
+      var vmBtn = t.closest('[data-view-mode]');
+      if (vmBtn) { setViewMode(vmBtn.getAttribute('data-view-mode')); return; }
+
+      var vmClose = t.closest('[data-vm-close]');
+      if (vmClose) { closeViewModal(); return; }
+
+      var vmOpen = t.closest('[data-vm-open]');
+      if (vmOpen) {
+        var vk = vmOpen.getAttribute('data-vm-open') || '';
+        var ci = vk.indexOf(':');
+        openViewModal(ci === -1 ? '' : vk.slice(0, ci), ci === -1 ? vk : vk.slice(ci + 1));
+        return;
+      }
+
       var navA = t.closest('a[data-page]');
       if (navA) { ev.preventDefault(); showPage(navA.getAttribute('data-page')); return; }
 
@@ -4373,6 +4595,22 @@
       if (pmBtn) {
         pmStep(pmBtn.closest('.pm-wrap'), pmBtn.getAttribute('data-pm') === 'next' ? 1 : -1);
         return;
+      }
+    });
+
+    /* 상세 모달 — Esc 닫기 · 카드(role=button) Enter/Space 열기 */
+    document.addEventListener('keydown', function (ev) {
+      var modal = document.getElementById('viewModal');
+      if (modal && !modal.hidden) {
+        if (ev.key === 'Escape' || ev.key === 'Esc') { ev.preventDefault(); closeViewModal(); }
+        return;
+      }
+      var card = (ev.target && ev.target.closest) ? ev.target.closest('.vm-card[data-vm-open]') : null;
+      if (card && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar')) {
+        ev.preventDefault();
+        var vk = card.getAttribute('data-vm-open') || '';
+        var ci = vk.indexOf(':');
+        openViewModal(ci === -1 ? '' : vk.slice(0, ci), ci === -1 ? vk : vk.slice(ci + 1));
       }
     });
 
