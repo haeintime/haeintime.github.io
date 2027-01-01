@@ -2,8 +2,10 @@
    서율의 파티세리 여정 — 원페이지(단일 스크롤) 매거진 룩북
    · 모든 섹션을 한 페이지에 그리고, 상단 메뉴는 스무스 스크롤 앵커
    · #sec-top → #sec-about (Chapter 01 · 소개 + 성장 2줄 + 자격증 4줄)
-     → #sec-works → #sec-journal → #sec-reading → #sec-bakery
-     → #sec-cheers → #sec-schools
+     → #sec-calendar (Chapter 02 · 한 달의 기록 캘린더)
+     → #sec-portfolio (Chapter 03) → #sec-schoolphoto (Chapter 04)
+     → #sec-homelib (Chapter 05) → #sec-hometour (Chapter 06)
+     → #sec-cheers (Chapter 07)
    · #sec-cheers 는 Supabase public.seoyul_cheers 실시간 연동
      (등록 RPC · 본인 PIN 수정 RPC · 삭제 버튼 없음)
    ========================================================= */
@@ -736,7 +738,7 @@
   }
 
   /* =========================================================
-     4. #sec-portfolio — Chapter 02 · 포트폴리오 (4탭 자동 흐름 마퀴)
+     4. #sec-portfolio — Chapter 03 · 포트폴리오 (4탭 자동 흐름 마퀴)
         탭: 전체 · 작품 · 한식실습 · 제과실습  (분류는 meta.track)
      ========================================================= */
   var PM_TRACKS = ['작품', '한식실습', '제과실습'];
@@ -886,7 +888,7 @@
     return '<section class="lb lb-works" id="sec-portfolio" aria-labelledby="worksTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 02', 'My Baking') +
+          chapterLine('Chapter 03', 'My Baking') +
           '<h2 class="display lb-title" id="worksTitle">' + lines(p.title) + '</h2>' +
           '<p class="lb-lead">' + p.lead + '</p>' +
         '</div>' +
@@ -1019,7 +1021,7 @@
     return '<section class="lb lb-schoolphoto" id="sec-schoolphoto" aria-labelledby="sgTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 03', 'School Photos') +
+          chapterLine('Chapter 04', 'School Photos') +
           '<h2 class="display lb-title" id="sgTitle">' + lines(['학교생활', '사진']) + '</h2>' +
         '</div>' +
         sgTabsHtml() +
@@ -1029,7 +1031,7 @@
   }
 
   /* =========================================================
-     5. #sec-homelib — Chapter 04 · 내 서재 (사진만)
+     5. #sec-homelib — Chapter 05 · 내 서재 (사진만)
      ========================================================= */
   function readingBooks() {
     return familyEntriesOf('reading').slice().sort(function (a, b) {
@@ -1072,7 +1074,7 @@
     return '<section class="lb lb-homelib" id="sec-homelib" aria-labelledby="homelibTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 04', 'My Library') +
+          chapterLine('Chapter 05', 'My Library') +
           '<h2 class="display lb-title" id="homelibTitle">' + lines(['내 서재', '책 표지']) + '</h2>' +
         '</div>' +
         '<div id="homeLibSlot">' + homeLibStripHtml() + '</div>' +
@@ -1113,7 +1115,7 @@
     return '<section class="lb lb-homelib lb-hometour" id="sec-hometour" aria-labelledby="hometourTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 05', 'Bakery Tour') +
+          chapterLine('Chapter 06', 'Bakery Tour') +
           '<h2 class="display lb-title" id="hometourTitle">' + lines(['베이커리', '탐방 사진']) + '</h2>' +
         '</div>' +
         '<div id="homeTourSlot">' + homeTourStripHtml() + '</div>' +
@@ -1159,7 +1161,7 @@
   }
 
   /* =========================================================
-     6. #sec-calendar — Chapter 05 · 루티너 스타일 월간 기록 캘린더
+     3. #sec-calendar — Chapter 02 · 루티너 스타일 월간 기록 캘린더
      ========================================================= */
   var CAL_CATS = {
     cook: { label: '요리', color: '#E05A5A' },
@@ -1541,7 +1543,7 @@
     return '<section class="lb lb-cal" id="sec-calendar" aria-labelledby="calTitle">' +
       '<div class="wrap">' +
         '<div class="lb-wide-head">' +
-          chapterLine('Chapter 06', 'Routine Calendar') +
+          chapterLine('Chapter 02', 'Routine Calendar') +
           '<h2 class="display lb-title" id="calTitle">' + lines(['한 달의 기록', '캘린더']) + '</h2>' +
         '</div>' +
         '<div id="calendarSlot">' + calendarHtml() + '</div>' +
@@ -1556,11 +1558,11 @@
     return '<div class="page-view" id="page-home" data-page="home">' +
       coverSection() +
       aboutSection() +
+      calendarSection() +
       portfolioSection() +
       schoolGallerySection() +
       homeLibrarySection() +
       homeToursSection() +
-      calendarSection() +
       cheersSection() +
     '</div>';
   }
@@ -1641,7 +1643,7 @@
   }
 
   /* =========================================================
-     7. #sec-cheers — Chapter 06 · 응원 방명록 To. 서율
+     7. #sec-cheers — Chapter 07 · 응원 방명록 To. 서율
      ========================================================= */
   var CHEERS = {
     api: 'https://gvnbfvzuzkckostorusn.supabase.co/rest/v1',
