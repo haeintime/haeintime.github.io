@@ -772,6 +772,35 @@ window.GA_SUPABASE = {
       .then(function (r) { return unwrap(r, 'profiles.update'); });
   }
 
+  /* ---------- 첫 로그인 셀프 비밀번호 설정 (SECURITY DEFINER RPC) ---------- */
+  // 초대된 사번이고 아직 비밀번호를 설정하지 않았을 때만 {status:'needs_setup', full_name, role_label} 반환
+  // 그 외에는 항상 {status:'normal'} — 등록 여부를 누설하지 않는다.
+  function checkEmpInviteStatus(empId) {
+    var v = String(empId == null ? '' : empId).trim();
+    if (!v) return Promise.resolve({ status: 'normal' });
+    return sb().rpc('check_emp_invite_status', { p_emp_id: v }).then(function (r) {
+      if (r.error) throw r.error;
+      return r.data || { status: 'normal' };
+    });
+  }
+  // 초대된 사번(activated_at IS NULL)만 계정 생성 가능. 이미 활성화된 계정은 서버가 거부.
+  function completeFirstLoginSetup(empId, password) {
+    return sb().rpc('complete_first_login_setup', {
+      p_emp_id: String(empId == null ? '' : empId).trim(),
+      p_password: String(password == null ? '' : password)
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      return r.data || { status: 'created' };
+    });
+  }
+  // 관리자(is_admin) 전용 접속 현황 — 서버가 is_admin() 아니면 오류로 거부
+  function adminListLoginActivity() {
+    return sb().rpc('admin_list_login_activity').then(function (r) {
+      if (r.error) throw r.error;
+      return r.data || [];
+    });
+  }
+
   /* ---------- Data ---------- */
   function fetchAll() {
     var c = sb();
@@ -933,6 +962,9 @@ window.GA_SUPABASE = {
     signOut: signOut,
     fetchProfile: fetchProfile,
     updateViewAll: updateViewAll,
+    checkEmpInviteStatus: checkEmpInviteStatus,
+    completeFirstLoginSetup: completeFirstLoginSetup,
+    adminListLoginActivity: adminListLoginActivity,
     fetchAll: fetchAll,
     buildModel: buildModel,
     buildScopedModel: buildScopedModel,

@@ -895,3 +895,58 @@ ul, ol { padding: 0; list-style: none; }
 /* 하단 메뉴 6탭(홈·일정·대리점·방문일지·자료실·질병코드) */
 .bottom-nav { grid-template-columns: repeat(6, 1fr); }
 .nav-btn { padding-left: 1px; padding-right: 1px; }
+
+/* =====================================================================
+   2027-01-01 — 첫 로그인 셀프 비밀번호 설정 · 관리자 접속 현황
+   ===================================================================== */
+/* ---------- 첫 로그인 비밀번호 설정 카드 ---------- */
+.setup-card { border-color: #BBD8F3; box-shadow: 0 10px 30px rgba(0, 64, 140, .10); }
+.setup-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.setup-badge {
+  display: inline-flex; align-items: center; background: var(--blue-deep); color: #fff;
+  border-radius: 999px; padding: 3px 10px; font-size: 10.5px; font-weight: 800; line-height: 1.55; letter-spacing: -.01em;
+}
+.setup-emp { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: -.01em; }
+.setup-title { font-size: 19px; font-weight: 800; letter-spacing: -.035em; line-height: 1.35; color: var(--blue-deep); }
+.setup-desc { margin: 6px 0 13px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.setup-card .field-input { padding: 12px; font-size: 14px; }
+.setup-cancel {
+  display: block; width: 100%; margin-top: 9px; border: 0; background: none;
+  color: var(--muted); font-size: 12px; font-weight: 700; padding: 8px 4px 2px; text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* ---------- 헤더 접속 현황 버튼 (관리자 전용) ---------- */
+.activity-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep);
+  border-radius: 999px; padding: 3px 9px; font-size: 10.5px; font-weight: 800; line-height: 1.55;
+}
+.activity-btn svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.activity-btn:active { background: var(--sky); }
+
+/* ---------- 홈 접속 현황 CTA (관리자 전용) ---------- */
+.activity-cta {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  margin-top: 10px; padding: 11px 12px; background: var(--sky-soft); border: 1px solid #C9DFF5;
+  border-radius: var(--radius); color: var(--blue-deep);
+}
+.activity-cta:active { background: var(--sky); }
+.activity-cta-ic { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--blue); display: grid; place-items: center; }
+.activity-cta-ic svg { width: 17px; height: 17px; stroke: #fff; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.activity-cta-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.activity-cta-main b { font-size: 13px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
+.activity-cta-main small { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.activity-cta .chev { flex: none; width: 16px; height: 16px; stroke: var(--blue); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 접속 현황 모달 목록 ---------- */
+.activity-list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.activity-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+}
+.activity-row.is-pending { background: var(--amber-bg); border-color: #F6D98A; }
+.activity-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.activity-main b { font-size: 13px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
+.activity-main span { margin-top: 1px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+.activity-time { flex: none; font-size: 11.5px; font-weight: 800; color: var(--blue-deep); letter-spacing: -.01em; white-space: nowrap; }
+.activity-time.is-pending { color: #7A5600; background: #fff; border: 1px solid #F6D98A; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; }

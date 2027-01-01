@@ -96,7 +96,8 @@
     lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
     cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
-    chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
+    chart: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.3 12 12 15.6 14"/></svg>'
   };
   var ROLE_ICONS = {
     branch: ICONS.branch,
@@ -158,6 +159,9 @@
     email: '',
     authError: '',
     authBusy: false,
+    invite: null,          // 첫 로그인 비밀번호 설정 패널 (check_emp_invite_status → needs_setup)
+    inviteError: '',
+    inviteBusy: false,
     role: 'branch',
     tab: 'home',
     agencies: [],
@@ -1293,19 +1297,54 @@
     return m || '로그인에 실패했습니다.';
   }
 
+  /* ---------- 첫 로그인 비밀번호 설정 패널 ---------- */
+  function inviteWho(inv) {
+    inv = inv || {};
+    var name = String(inv.full_name || '').trim();
+    var role = String(inv.role_label || '').trim();
+    if (role && name && name.length > role.length && name.slice(-role.length) === role) name = name.slice(0, -role.length).trim();
+    if (!name) return role;
+    return role ? name + ' ' + role : name;
+  }
+
+  function viewFirstLoginSetup() {
+    var inv = state.invite || {};
+    var who = inviteWho(inv);
+    var err = state.inviteError ? '<div class="login-error" id="setup-error" role="alert">' + esc(state.inviteError) + '</div>' : '<div class="login-error" id="setup-error" role="alert"></div>';
+    return '<form class="login-card setup-card" id="setup-form" novalidate autocomplete="off">' +
+      '<div class="setup-top">' +
+        '<span class="setup-badge">첫 로그인 · 비밀번호 설정</span>' +
+        '<span class="setup-emp">사번 ' + esc(inv.emp_id || '') + '</span>' +
+      '</div>' +
+      '<h2 class="setup-title">' + esc(who) + '님, 첫 로그인이에요!</h2>' +
+      '<p class="setup-desc">처음 사용하실 비밀번호를 직접 정해 주세요.<br>설정을 마치면 바로 로그인됩니다.</p>' +
+      '<label class="field-label" for="setup-pw">사용하실 비밀번호 (6자 이상)</label>' +
+      '<input class="field-input" id="setup-pw" name="new-password" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호 (6자 이상)">' +
+      '<label class="field-label" for="setup-pw2" style="margin-top:9px;">비밀번호 확인</label>' +
+      '<input class="field-input" id="setup-pw2" name="confirm-password" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호 한 번 더">' +
+      err +
+      '<button type="submit" class="login-btn" id="setup-btn">비밀번호 설정하고 시작하기</button>' +
+      '<button type="button" class="setup-cancel" data-action="setup-cancel" id="setup-cancel">다른 사번으로 돌아가기</button>' +
+    '</form>';
+  }
+
   function viewLogin() {
     var err = state.authError ? '<div class="login-error" id="login-error" role="alert">' + esc(state.authError) + '</div>' : '<div class="login-error" id="login-error" role="alert"></div>';
     var notice = state.sessionNotice ? '<div class="login-notice" id="login-notice" role="status">' + esc(state.sessionNotice) + '</div>' : '';
     var savedEmp = loadSavedEmpId();
     var empVal = savedEmp || state.email || '';
-    return '<div class="login-wrap">' +
-      '<div class="login-hero">' +
+    var hero = '<div class="login-hero">' +
         '<img class="login-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
         '<span class="login-org">NH농협손해보험 · 충청GA지점</span>' +
         '<h1 class="login-title">충청GA 통합 현장 허브</h1>' +
         '<p class="login-sub">로그인하면 권한에 맞는 실데이터(대리점 · 지사 실적 · 일정 · 자료실)가 표시됩니다.</p>' +
-      '</div>' +
-      notice +
+      '</div>';
+    if (state.invite) {
+      return '<div class="login-wrap">' + hero + notice + viewFirstLoginSetup() +
+        '<p class="login-note">비밀번호는 암호화되어 저장되며, 지점장도 볼 수 없습니다.</p>' +
+      '</div>';
+    }
+    return '<div class="login-wrap">' + hero + notice +
       '<form class="login-card" id="login-form" novalidate autocomplete="off">' +
         '<label class="field-label" for="login-email">사번</label>' +
         '<input class="field-input" id="login-email" name="username" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="예: A0000000" value="' + esc(empVal) + '">' +
@@ -1352,29 +1391,126 @@
     if (btn) { btn.disabled = busy; btn.textContent = busy ? '로그인 중…' : '로그인'; }
   }
 
+  /* ---------- 첫 로그인 초대 확인 · 비밀번호 직접 설정 ---------- */
+  function checkInvite(empId) {
+    var id = String(empId == null ? '' : empId).trim();
+    if (!id || id.indexOf('@') > -1) return Promise.resolve(null);
+    return REAL.checkEmpInviteStatus(id).then(function (res) {
+      if (res && res.status === 'needs_setup') {
+        return { emp_id: id.toUpperCase(), full_name: res.full_name || '', role: res.role || '', role_label: res.role_label || '' };
+      }
+      return null;
+    }).catch(function () { return null; });
+  }
+
+  function showInvite(inv) {
+    state.invite = inv;
+    state.inviteError = '';
+    state.inviteBusy = false;
+    state.authError = '';
+    state.authBusy = false;
+    state.sessionNotice = '';
+    renderMain();
+    window.scrollTo(0, 0);
+    var el = document.getElementById('setup-pw');
+    if (el) { try { el.focus(); } catch (e) { /* 무시 */ } }
+  }
+
+  function showInviteError(msg) {
+    state.inviteError = msg || '';
+    var el = document.getElementById('setup-error');
+    if (el) el.textContent = state.inviteError;
+  }
+  function setSetupBusy(busy) {
+    state.inviteBusy = busy;
+    var btn = document.getElementById('setup-btn');
+    if (btn) { btn.disabled = busy; btn.textContent = busy ? '설정 중…' : '비밀번호 설정하고 시작하기'; }
+  }
+  function setupErrMsg(err) {
+    var m = (err && err.message) || String(err || '');
+    if (/failed to fetch|network|load failed/i.test(m)) return '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    if (/rate limit|too many/i.test(m)) return '시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+    return m || '비밀번호 설정에 실패했습니다.';
+  }
+
+  function doFirstLoginSetup() {
+    if (state.inviteBusy || !state.invite) return;
+    var pwEl = document.getElementById('setup-pw');
+    var pw2El = document.getElementById('setup-pw2');
+    var pw = pwEl ? pwEl.value : '';
+    var pw2 = pw2El ? pw2El.value : '';
+    if (pw.length < 6) { showInviteError('비밀번호는 6자 이상으로 설정해 주세요.'); if (pwEl) { try { pwEl.focus(); } catch (e) {} } return; }
+    if (pw !== pw2) { showInviteError('비밀번호가 서로 달라요. 다시 확인해 주세요.'); if (pw2El) { try { pw2El.focus(); } catch (e) {} } return; }
+    showInviteError('');
+    setSetupBusy(true);
+    var empId = state.invite.emp_id;
+    REAL.completeFirstLoginSetup(empId, pw).then(function () {
+      return REAL.signIn(empId, pw);
+    }).then(function () {
+      saveEmpId(empId);
+      return REAL.getSession();
+    }).then(function (session) {
+      if (!session || !session.user) throw new Error('세션을 만들지 못했습니다.');
+      state.invite = null;
+      state.inviteError = '';
+      state.inviteBusy = false;
+      toast('비밀번호 설정 완료 · 환영합니다!');
+      return enterReal(session.user);
+    }).catch(function (err) {
+      var msg = setupErrMsg(err);
+      /* 직전 요청이 계정 생성까지 성공했는데 로그인 단계에서 끊긴 경우 → 입력한 비밀번호로 바로 로그인 시도 */
+      if (/이미 비밀번호 설정이 완료/.test(msg)) {
+        return REAL.signIn(empId, pw).then(function () {
+          saveEmpId(empId);
+          return REAL.getSession();
+        }).then(function (session) {
+          if (session && session.user) {
+            state.invite = null; state.inviteError = ''; state.inviteBusy = false;
+            toast('비밀번호 설정 완료 · 환영합니다!');
+            return enterReal(session.user);
+          }
+          throw err;
+        }).catch(function () {
+          setSetupBusy(false);
+          state.invite = null;
+          state.email = empId;
+          renderMain();
+          showLoginError(msg);
+        });
+      }
+      setSetupBusy(false);
+      showInviteError(msg);
+    });
+  }
+
   function doLogin() {
     if (state.authBusy) return;
     var idEl = document.getElementById('login-email');
     var pwEl = document.getElementById('login-password');
     var loginId = (idEl && idEl.value || '').trim();
     var pw = pwEl ? pwEl.value : '';
-    if (!loginId || !pw) { showLoginError('사번과 비밀번호를 입력해 주세요.'); return; }
+    if (!loginId) { showLoginError('사번과 비밀번호를 입력해 주세요.'); return; }
     var remEl = document.getElementById('login-remember');
     var remember = !remEl || remEl.checked;
     state.email = loginId;
     state.sessionNotice = '';
     showLoginError('');
     setLoginBusy(true);
-    REAL.signIn(loginId, pw).then(function () {
-      /* 로그인 성공 시에만 사번을 기억(또는 삭제) — 비밀번호는 저장하지 않음 */
-      if (remember) saveEmpId(loginId); else saveEmpId('');
-      return REAL.getSession();
-    }).then(function (session) {
-      if (!session || !session.user) throw new Error('세션을 만들지 못했습니다.');
-      return enterReal(session.user);
-    }).catch(function (err) {
-      setLoginBusy(false);
-      showLoginError(authErrMsg(err));
+    /* 사번이 첫 로그인 초대(비밀번호 미설정) 상태면 비밀번호 입력 없이도 설정 패널로 안내 */
+    checkInvite(loginId).then(function (inv) {
+      if (inv) { setLoginBusy(false); showInvite(inv); return; }
+      if (!pw) { setLoginBusy(false); showLoginError('사번과 비밀번호를 입력해 주세요.'); return; }
+      return REAL.signIn(loginId, pw).then(function () {
+        /* 로그인 성공 시에만 사번을 기억(또는 삭제) — 비밀번호는 저장하지 않음 */
+        if (remember) saveEmpId(loginId); else saveEmpId('');
+        return REAL.getSession();
+      }).then(function (session) {
+        if (!session || !session.user) throw new Error('세션을 만들지 못했습니다.');
+        return enterReal(session.user);
+      }).catch(function (err) {
+        setLoginBusy(false);
+        showLoginError(authErrMsg(err));
+      });
     });
   }
 
@@ -1454,6 +1590,10 @@
     state.tab = 'home';
     state.loading = false;
     state.authError = '';
+    state.authBusy = false;
+    state.invite = null;
+    state.inviteError = '';
+    state.inviteBusy = false;
     state.codeResult = null;
     try { localStorage.removeItem(ACTIVE_KEY); } catch (e) { /* 무시 */ }
     lastActiveWrite = 0;
@@ -1964,6 +2104,13 @@
     var scopeTxt = profileScopeLabel(p);
     var homeDesc = state.isAdmin ? '개발자(관리자) 계정 — 전체 구역을 보고, 상단 구역 필터로 구역별 화면을 점검합니다.' : (REAL_ROLE_DESC[p.role] || meta.desc);
     var h = scopeCardHtml({ scope: roleLabel + (scopeTxt ? ' · ' + scopeTxt : ''), desc: homeDesc }, personGreeting(p));
+    if (state.isAdmin) {
+      h += '<button type="button" class="activity-cta" data-action="open-login-activity">' +
+        '<span class="activity-cta-ic">' + ICONS.clock + '</span>' +
+        '<span class="activity-cta-main"><b>접속 현황</b><small>사용자별 마지막 로그인 시각 (KST) · 첫 로그인 대기</small></span>' +
+        CHEV +
+      '</button>';
+    }
     h += integSearchHtml();
     h += calcCtaHtml();
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
@@ -2202,6 +2349,7 @@
           (scopeTxt ? '<span class="region-pill">' + esc(scopeTxt) + '</span>' : '') +
           '<span class="live-badge"><i></i>실데이터 · Supabase</span>' +
           (state.isAdmin ? '<span class="admin-badge">개발자 전체 보기</span>' : '') +
+          (state.isAdmin ? '<button type="button" class="activity-btn" data-action="open-login-activity" aria-label="접속 현황">' + ICONS.clock + '<span>접속 현황</span></button>' : '') +
           (p.role === 'vice_branch_manager' && !state.isAdmin ? '<button type="button" class="viewall-btn' + (state.viewAll ? ' on' : '') + '" data-action="toggle-view-all" aria-pressed="' + (state.viewAll ? 'true' : 'false') + '">' + ICONS.refresh + '<span>' + (state.viewAll ? '전체 보기' : '내 권역' + (scopeTxt ? '(' + esc(scopeTxt) + ')' : '')) + '</span></button>' : '') +
         '</div>' +
         adminScopeBarHtml() +
@@ -2462,6 +2610,68 @@
     document.body.classList.add('sheet-open');
   }
 
+  /* =====================================================================
+     관리자(is_admin) 전용 · 접속 현황 (마지막 로그인 시각 KST)
+     ===================================================================== */
+  function fmtKst(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      var parts = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(d).forEach(function (p) { parts[p.type] = p.value; });
+      return parts.year + '.' + parts.month + '.' + parts.day + ' ' + parts.hour + ':' + parts.minute;
+    } catch (e) {
+      var k = new Date(d.getTime() + 9 * 3600 * 1000);
+      return k.getUTCFullYear() + '.' + pad2(k.getUTCMonth() + 1) + '.' + pad2(k.getUTCDate()) + ' ' + pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes());
+    }
+  }
+
+  function activityWho(r) {
+    var name = String(r && r.full_name || '').trim();
+    var role = String(r && r.role_label || '').trim();
+    if (role && name && name.length > role.length && name.slice(-role.length) === role) name = name.slice(0, -role.length).trim();
+    if (!name) return role;
+    return role ? name + ' ' + role : name;
+  }
+
+  function renderLoginActivity(rows) {
+    var el = document.getElementById('activity-list');
+    if (!el) return;
+    rows = rows || [];
+    if (!rows.length) { el.innerHTML = '<div class="empty" style="margin:14px 0;">등록된 사용자가 없습니다.</div>'; return; }
+    el.innerHTML = rows.map(function (r) {
+      var pending = !!r.pending;
+      var timeTxt = pending ? '첫 로그인 대기' : (r.last_sign_in_at ? fmtKst(r.last_sign_in_at) + ' KST' : '로그인 기록 없음');
+      return '<div class="activity-row' + (pending ? ' is-pending' : '') + '">' +
+        '<div class="activity-main"><b>' + esc(activityWho(r)) + '</b><span>사번 ' + esc(r.emp_id || '') + ' · ' + esc(r.role_label || '') + '</span></div>' +
+        '<div class="activity-time' + (pending ? ' is-pending' : '') + '">' + esc(timeTxt) + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function openLoginActivityModal() {
+    if (!state.isAdmin || state.mode !== 'real') return;
+    var modal = document.getElementById('resource-modal');
+    modal.innerHTML =
+      '<div class="modal-top"><span class="cat-badge cat-공지">관리자</span>' +
+        '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
+      '<h3 class="modal-title">접속 현황</h3>' +
+      '<p class="modal-summary">사용자별 마지막 로그인 시각 (KST) · 아직 첫 로그인 전인 계정은 <b>첫 로그인 대기</b>로 표시됩니다.</p>' +
+      '<div id="activity-list" class="activity-list"><div class="empty" style="margin:14px 0;">불러오는 중…</div></div>' +
+      '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
+      '<p class="modal-note">비밀번호는 저장·표시되지 않습니다 · Supabase Auth</p>';
+    document.getElementById('modal-backdrop').classList.add('open');
+    document.body.classList.add('sheet-open');
+    REAL.adminListLoginActivity().then(function (rows) {
+      renderLoginActivity(rows);
+    }).catch(function (err) {
+      var el = document.getElementById('activity-list');
+      if (el) el.innerHTML = '<div class="empty" style="margin:14px 0;">접속 현황을 불러오지 못했습니다.<br>' + esc((err && err.message) || '') + '</div>';
+    });
+  }
+
   function closeModal() {
     document.getElementById('modal-backdrop').classList.remove('open');
     if (!document.querySelector('.sheet.open')) document.body.classList.remove('sheet-open');
@@ -2582,6 +2792,8 @@
     switch (action) {
       case 'enter-sample': enterSample(); break;
       case 'exit-sample': exitSample(); break;
+      case 'setup-cancel': state.invite = null; state.inviteError = ''; state.inviteBusy = false; state.authBusy = false; renderMain(); break;
+      case 'open-login-activity': openLoginActivityModal(); break;
       case 'logout': doLogout(); break;
       case 'toggle-view-all': toggleViewAll(); break;
       case 'set-admin-scope': applyAdminScope(el.getAttribute('data-scope')); break;
@@ -2669,7 +2881,22 @@
     if (e.target && e.target.id === 'login-form') {
       e.preventDefault();
       doLogin();
+    } else if (e.target && e.target.id === 'setup-form') {
+      e.preventDefault();
+      doFirstLoginSetup();
     }
+  });
+
+  /* 사번 칸을 벗어나면 첫 로그인 초대 여부를 확인 → 초대면 바로 비밀번호 설정 패널 */
+  document.addEventListener('focusout', function (e) {
+    var t = e.target;
+    if (!t || t.id !== 'login-email') return;
+    if (state.mode !== 'login' || state.invite) return;
+    var v = String(t.value || '').trim();
+    if (v.length < 4 || v.indexOf('@') > -1) return;
+    checkInvite(v).then(function (inv) {
+      if (inv && state.mode === 'login' && !state.invite) showInvite(inv);
+    });
   });
 
   document.addEventListener('keydown', function (e) {
