@@ -2940,3 +2940,23 @@ body.family-open { overflow: hidden; }
 .cal-entry-body .cal-entry-title { display: block; }
 .cal-entry-memo { display: block; font-family: var(--sans); font-size: 11px; color: #5B7189; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-legend-sched { color: #254361; }
+
+/* =========================================================
+   2027-01-01 추가 — ✏️ 예시 기록 배지 · 예시 카드 (창작 예시를 실제 기록과 구분)
+   ========================================================= */
+.ex-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  height: 18px; padding: 0 7px; border-radius: 999px;
+  font-family: var(--sans); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; line-height: 1;
+  color: #8A6A2F; background: #FBF3E4; border: 1px solid #E6D2A8; white-space: nowrap;
+}
+.ex-line { margin: 0 0 4px; }
+.sc-entry--example { background: #FFFDF8; border-color: #EADFC8; }
+.sc-entry--example .sc-entry-tag { color: #7A5B25; background: #FBF3E4; border-color: #E6D2A8; }
+.sc-guide--future { color: #6B8199; }
+.lib-card--example .lib-cover img { aspect-ratio: 4 / 3; }
+.lib-card--example { border-color: #EADFC8; }
+.mv-card--example .mv-poster img { aspect-ratio: 4 / 3; }
+.mv-card--example { border-color: #EADFC8; }
+.diary-item--example .diary-badge { color: #7A5B25; background: #FBF3E4; border-color: #E6D2A8; }
+.tour-card--example { border-color: #EADFC8; }

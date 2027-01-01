@@ -11,6 +11,7 @@
    · 대회·수상       → SEOYUL.challenge.competitions
    · 성장 타임라인   → SEOYUL.growth.timeline
    * 아직 실제 기록이 없는 곳은 비워 두었습니다. 지어낸 내용은 넣지 마세요.
+     (단, SEOYUL.examples 의 '예시' 기록은 화면 카드에 '예시' 배지가 붙는 창작 예시입니다.)
    ========================================================= */
 window.SEOYUL = {
   site: {
@@ -592,7 +593,10 @@ window.SEOYUL = {
       "reading-2": { title: "책 읽고 노트에 적기", image: "assets/bunny-reading-2.webp", imageFallback: "assets/bunny-reading-2.png" },
       "reading-3": { title: "러그 위에서 책 읽기", image: "assets/bunny-reading-3.webp", imageFallback: "assets/bunny-reading-3.png" },
       "tour": { title: "골라 보는 빵 진열대", image: "assets/bunny-tour.webp", imageFallback: "assets/bunny-tour.png" },
-      "tour-2": { title: "카페에서 탐방 노트 쓰기", image: "assets/bunny-tour-2.webp", imageFallback: "assets/bunny-tour-2.png" }
+      "tour-2": { title: "카페에서 탐방 노트 쓰기", image: "assets/bunny-tour-2.webp", imageFallback: "assets/bunny-tour-2.png" },
+      "bakery-tour": { title: "골목 빵집 진열대를 들여다보는 토끼", image: "assets/bunny-bakery-tour.webp", imageFallback: "assets/bunny-bakery-tour.png" },
+      "movie": { title: "소파에 앉아 영화 보는 토끼", image: "assets/bunny-movie.webp", imageFallback: "assets/bunny-movie.png" },
+      "diary": { title: "책상에 앉아 일기 쓰는 토끼", image: "assets/bunny-diary.webp", imageFallback: "assets/bunny-diary.png" }
     },
     portfolio: {
       "한식실습": ["korean", "korean-2"],
@@ -604,8 +608,160 @@ window.SEOYUL = {
       "봉사활동": ["korean", "korean-2", "school"]
     },
     library: ["reading", "reading-2", "reading-3"],
-    tours: ["tour", "tour-2", "baking"]
+    tours: ["bakery-tour", "tour", "tour-2"]
   },
+
+  /* ───────────── ✏️ 예시 콘텐츠 (100% 창작 · 실제 기록 아님) ─────────────
+     2027년 1월 화면을 비워 두지 않도록 채운 예시 기록입니다.
+     · isExample: true → 화면 카드에 항상 작은 '예시' 배지가 붙습니다.
+     · 가족 관리에서 실제 기록을 올리면 실제 기록이 함께 보이고, 예시는 언제든 지울 수 있습니다.
+     · 실존 인물·선배 기록·실제 빵집 이름은 쓰지 않았습니다. */
+  examples: [
+    /* ── 학교 · 1-1 (11개 세부 항목마다 1~2건) ── */
+    {
+      id: "ex-school-goal", isExample: true, section: "school", entry_date: "2027-03-04",
+      title: "1학기 목표 · 칼질과 계량을 내 손으로", subtitle: "학기 목표",
+      image_url: "assets/bunny-school.webp",
+      meta: { semester: "1-1", sub: "goal" },
+      body: "입학 첫 학기에는 기본을 천천히 익히고 싶어요.\n채 썰기와 계량을 매주 한 번씩 연습하고, 실습 후에는 꼭 한 줄 메모를 남기기로 했어요."
+    },
+    {
+      id: "ex-school-review", isExample: true, section: "school", entry_date: "2027-07-16",
+      title: "1학기 총평 · 서툰 손이 조금은 편안해졌어요", subtitle: "학기 총평",
+      image_url: "assets/bunny-baking.webp",
+      meta: { semester: "1-1", sub: "review" },
+      body: "처음엔 소금 한 꼬집도 떨리던 손이 이제는 반죽의 촉촉함을 느낄 만큼 자랐어요. 실수한 날 남긴 메모가 다음 실습에서 제일 큰 선생님이 되어 주었습니다."
+    },
+    {
+      id: "ex-school-practice-1", isExample: true, section: "school", entry_date: "2027-04-08",
+      title: "한식 실습 · 잡채와 채 썰기", subtitle: "한식",
+      image_url: "assets/bunny-korean.webp",
+      meta: { semester: "1-1", sub: "practice" },
+      body: "당근과 오이는 같은 두께로 썰고, 당면은 미지근한 물에 불렸어요. 재료를 따로 볶으면 색이 살아 있다는 걸 직접 확인했습니다."
+    },
+    {
+      id: "ex-school-practice-2", isExample: true, section: "school", entry_date: "2027-05-13",
+      title: "제과 실습 · 첫 머랭과 머핀", subtitle: "제과",
+      image_url: "assets/bunny-baking-2.webp",
+      meta: { semester: "1-1", sub: "practice" },
+      body: "흰자 거품이 뿔 모양으로 서는 순간까지 놓지 않고 저었어요. 오븐 문을 자주 열지 않는 것이 제일 어려웠지만, 예쁘게 부풀어 오른 머핀을 보고 크게 웃었습니다."
+    },
+    {
+      id: "ex-school-subject", isExample: true, section: "school", entry_date: "2027-03-25",
+      title: "식품과 영양 · 계량의 기본 단위", subtitle: "교과수업",
+      image_url: "assets/bunny-reading-2.webp",
+      meta: { semester: "1-1", sub: "subject" },
+      body: "1컵, 1큰술, 1작은술이 그램으로 어떻게 바뀌는지 노트에 정리했어요. 저울 눈금을 읽는 법을 알고 나니 레시피가 훨씬 또렷하게 보입니다."
+    },
+    {
+      id: "ex-school-project100", isExample: true, section: "school", entry_date: "2027-06-20",
+      title: "100일 프로젝트 · 파티세리 영어 단어 100개", subtitle: "영어 · 전공",
+      image_url: "assets/bunny-reading.webp",
+      meta: { semester: "1-1", sub: "project100" },
+      body: "매일 디저트 도구와 재료의 영어 이름을 세 개씩 적었어요. 어느새 해외 레시피의 제목만 봐도 무슨 디저트인지 알아보게 되었습니다."
+    },
+    {
+      id: "ex-school-research", isExample: true, section: "school", entry_date: "2027-05-28",
+      title: "우리 반 연구 · 마들렌이 퍼지는 온도", subtitle: "자율 연구",
+      image_url: "assets/bunny-baking-2.webp",
+      meta: { semester: "1-1", sub: "research" },
+      body: "오븐 온도를 170℃와 180℃로 나누어 마들렌을 구워 보았어요. 180℃에서 배꼽이 더 또렷하게 올라왔고, 온도가 10도만 달라도 결과가 달라진다는 걸 표로 정리했습니다."
+    },
+    {
+      id: "ex-school-contest", isExample: true, section: "school", entry_date: "2027-05-22",
+      title: "교내 요리 대회 · 봄 딸기 쇼트케이크", subtitle: "학교 요리 대회",
+      image_url: "assets/bunny-baking.webp",
+      meta: { semester: "1-1", sub: "contest" },
+      body: "딸기 대신 제철 과일을 규칙에 맞게 바꾸어 장식했어요. 급하게 짜지 않으려고 장식 순서를 종이에 먼저 그려 둔 것이 도움이 되었습니다. 시식해 준 친구들이 최고라고 해 주었어요."
+    },
+    {
+      id: "ex-school-club", isExample: true, section: "school", entry_date: "2027-04-15",
+      title: "플레이팅 디저트 동아리 · 첫 접시 담기", subtitle: "동아리",
+      image_url: "assets/bunny-baking-2.webp",
+      meta: { semester: "1-1", sub: "club" },
+      body: "같은 푸딩이라도 접시의 여백에 따라 전혀 다르게 보인다는 걸 배웠어요. 소스는 적게, 민트는 아주 작게 올리는 게 제일 어려웠습니다."
+    },
+    {
+      id: "ex-school-leadership", isExample: true, section: "school", entry_date: "2027-06-05",
+      title: "반찬 봉사 · 어르신 도시락 김밥 말기", subtitle: "리더십 · 봉사",
+      image_url: "assets/bunny-korean-2.webp",
+      meta: { semester: "1-1", sub: "leadership" },
+      body: "김을 너무 세게 말면 밥이 터지고, 너무 약하면 풀어져요. 친구들과 한 줄로 서서 말고 썰고 담는 일을 나누니 100인분도 금방이었어요."
+    },
+    {
+      id: "ex-school-readingclub", isExample: true, section: "school", entry_date: "2027-04-22",
+      title: "방과후 독서모임 1회차 · 오븐 속 작은 과학 노트", subtitle: "1회차",
+      image_url: "assets/bunny-reading-3.webp",
+      meta: { semester: "1-1", sub: "readingclub" },
+      body: "버터가 녹는 온도에 따라 빵의 결이 달라진다는 부분을 같이 읽었어요. 다음 탐방 때 빵집의 크루아상 결을 유심히 보기로 약속했습니다."
+    },
+    {
+      id: "ex-school-events", isExample: true, section: "school", entry_date: "2027-03-12",
+      title: "입학 첫 달 · 교복 앞치마를 입는 날", subtitle: "학교 행사",
+      image_url: "assets/bunny-school.webp",
+      meta: { semester: "1-1", sub: "events" },
+      body: "새 앞치마 끈을 두 번이나 묶어 주고도 어색해서 웃었어요. 같은 꿈을 가진 친구들과 도시락을 나누어 먹으며 '우리 3년 잘해 보자'고 다짐했습니다."
+    },
+
+    /* ── 내 서재 · 창작 예시 도서 3권 ── */
+    {
+      id: "ex-reading-1", isExample: true, section: "reading", entry_date: "2027-01-28",
+      title: "오븐 속 작은 과학 노트", subtitle: "예시 도서 · 가상의 베이킹 입문서",
+      image_url: "assets/bunny-reading.webp",
+      body: "버터가 몇 도에서 녹고 설탕이 언제 캐러멜이 되는지, 숫자로만 외우던 것들을 그림처럼 이해하게 되었어요. 레시피의 온도를 볼 때 '왜'를 한 번 더 생각하게 됩니다."
+    },
+    {
+      id: "ex-reading-2", isExample: true, section: "reading", entry_date: "2027-01-30",
+      title: "천천히 구워도 괜찮아", subtitle: "예시 도서 · 가상의 성장 에세이",
+      image_url: "assets/bunny-reading-2.webp",
+      body: "잘 구워진 빵도 있지만, 조금 태운 빵도 그날의 기록이라는 말이 마음에 남았어요. 결과보다 과정을 적어 두는 습관이 생겼습니다."
+    },
+    {
+      id: "ex-reading-3", isExample: true, section: "reading", entry_date: "2027-02-01",
+      title: "첫 반죽을 기다리며", subtitle: "예시 도서 · 가상의 파티시에 이야기",
+      image_url: "assets/bunny-reading-3.webp",
+      body: "아직 서툰 사람이 매일 조금씩 반죽을 만져 보며 성장하는 이야기예요. 3월에 입학하기 전에 읽으니 마음이 차분해졌습니다."
+    },
+
+    /* ── 영화 · 요리 · 성장 테마 2편 ── */
+    {
+      id: "ex-movie-1", isExample: true, section: "movie", entry_date: "2027-01-03",
+      title: "라따뚜이", subtitle: "애니메이션 · ★★★★★", image_url: "assets/bunny-movie.webp",
+      meta: { year: "2007" },
+      body: "작은 쥐가 두건 하나로 요리사의 꿈을 이루는 이야기예요. '누구나 요리할 수 있다'는 말이 오래 마음에 남았어요.\n장면 메모: 주방을 가지런히 정리하는 장면을 보고, 나도 실습 전에 준비물부터 정리해야겠다고 생각했습니다."
+    },
+    {
+      id: "ex-movie-2", isExample: true, section: "movie", entry_date: "2027-01-05",
+      title: "리틀 포레스트", subtitle: "힐링 드라마 · ★★★★☆", image_url: "assets/bunny-baking.webp",
+      meta: { year: "2018" },
+      body: "계절마다 직접 재료를 손질해 밥을 차려 먹는 주인공이 멋있었어요.\n장면 메모: 겨울에 집에서 만든 음식을 천천히 나눠 먹는 장면이 따뜻하게 남아요. 나도 오늘 저녁에 가족과 쿠키를 구워 보려고 해요."
+    },
+
+    /* ── 일기 · 입학 전 설렘과 첫 반죽 2편 ── */
+    {
+      id: "ex-diary-1", isExample: true, section: "diary", entry_date: "2027-01-04",
+      title: "입학 전, 오븐 타이머 연습", image_url: "assets/bunny-diary.webp",
+      body: "오늘은 집에서 머핀을 구워 보며 오븐 타이머 사용법을 연습했다.\n타이머를 15분에 맞추고 기다리는 동안 괜히 오븐 앞을 서성였다. 엄마가 '타이머는 기다려 주는 도구'라고 해서 같이 웃음이 났다.\n3월에 한조고에 입학하면 이 타이머를 매일 만지게 될 거라고 생각하니 벌써 가슴이 두근거린다."
+    },
+    {
+      id: "ex-diary-2", isExample: true, section: "diary", entry_date: "2027-03-19",
+      title: "친구들과의 첫 반죽", image_url: "assets/bunny-baking-2.webp",
+      meta: { teacherWho: "담임쌤", teacher: "첫 반죽치고 아주 고르게 잘 치댔어요. 다음 시간엔 소금 넣는 순서를 기억해요!" },
+      body: "드디어 같은 반 친구들과 처음으로 함께 반죽을 만들었다.\n밀가루가 얼굴에도 묻고, 반죽이 손에 붙어 서로 보고 웃음이 터졌다. 그래도 힘을 모아 치대니 매끈한 반죽이 완성됐다.\n다음에는 내가 먼저 반죽을 나눠 주는 사람이 되어야지."
+    },
+
+    /* ── 베이커리 탐방 · 가상의 동네 빵집 2곳 ── */
+    {
+      id: "ex-tour-1", isExample: true, section: "tour", entry_date: "2027-01-08",
+      title: "골목 끝 작은 빵집", subtitle: "가상의 동네 빵집", image_url: "assets/bunny-bakery-tour.webp",
+      body: "크루아상 결이 손으로 만질 수 있을 만큼 또렷했어요. 겉은 바삭하고 속은 촉촉한 이유가 버터를 접는 횟수 때문이라는 걸 맛으로 배웠습니다.\n진열대가 낮아서 아이 눈높이에 빵이 딱 보이는 것도 기억에 남아요."
+    },
+    {
+      id: "ex-tour-2", isExample: true, section: "tour", entry_date: "2027-01-10",
+      title: "레몬 타르트와 소금빵이 있는 집", subtitle: "가상의 동네 빵집", image_url: "assets/bunny-tour.webp",
+      body: "레몬 크림의 새콤함이 타르트지의 버터 향과 잘 어울렸어요. 소금빵은 겉면의 소금 알갱이가 식감을 살려 주었고, 포장 봉투에 빵 이름과 구운 시간을 적어 주는 배려가 인상적이었습니다."
+    }
+  ],
 
   /* ───────────── 자격증 & 대회 (Chapter 01에 통합) ───────────── */
   challenge: {

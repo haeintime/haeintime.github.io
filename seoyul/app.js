@@ -1125,12 +1125,13 @@
   }
 
   function tourItemHtml(e) {
-    return '<article class="tour-card" data-id="' + esc(e.id || '') + '">' +
+    return '<article class="tour-card' + (e.isExample ? ' tour-card--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
       '<div class="tour-photo">' + (e.image_url
-        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '탐방') + ' 사진') + '" loading="lazy">'
+        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '탐방') + (e.isExample ? ' 예시 이미지' : ' 사진')) + '" loading="lazy">'
         : '<span class="tour-photo-empty" aria-hidden="true">' + icon('cake') + '</span>') + '</div>' +
       '<div class="tour-body">' +
         '<div class="tour-meta">' +
+          exBadgeHtml(e) +
           (e.subtitle ? '<span class="tour-region">' + esc(e.subtitle) + '</span>' : '') +
           (e.entry_date ? '<span class="tour-date">' + esc(e.entry_date) + '</span>' : '') +
         '</div>' +
@@ -1142,8 +1143,11 @@
 
   function toursListHtml() {
     var list = tourEntries();
-    if (!list.length) return '<p class="slim-empty">아직 등록된 탐방 기록이 없습니다 · 가족 관리에서 ‘베이커리 탐방’으로 추가해 주세요</p>';
-    return '<div class="tour-list">' + list.map(tourItemHtml).join('') + '</div>';
+    var ex = exampleEntriesOf('tour').slice().sort(function (a, b) {
+      return String(b.entry_date || '').localeCompare(String(a.entry_date || ''));
+    });
+    if (!list.length && !ex.length) return '<p class="slim-empty">아직 등록된 탐방 기록이 없습니다 · 가족 관리에서 ‘베이커리 탐방’으로 추가해 주세요</p>';
+    return '<div class="tour-list">' + list.map(tourItemHtml).join('') + ex.map(tourItemHtml).join('') + '</div>';
   }
 
   function toursPageHtml() {
@@ -2261,7 +2265,14 @@
         if (all || (meta.semester || '1-1') === sem) out.push(e);
       }
     });
+    /* 창작 예시 기록도 같은 학기 · 항목이면 함께 보여 준다 (실제 기록 뒤 · '예시' 배지) */
+    exampleEntriesOf('school').forEach(function (e) {
+      var meta = e.meta || {};
+      if ((all || (meta.semester || '1-1') === sem) && (meta.sub || 'goal') === sub) out.push(e);
+    });
     out.sort(function (a, b) {
+      var ea = a.isExample ? 1 : 0, eb = b.isExample ? 1 : 0;
+      if (ea !== eb) return ea - eb;
       if (all) {
         var sa = schoolSemKeys().indexOf((a.meta || {}).semester || '1-1');
         var sb = schoolSemKeys().indexOf((b.meta || {}).semester || '1-1');
@@ -2275,9 +2286,10 @@
 
   function schoolEntryCard(e, showSem) {
     var semLabel = showSem ? ((e.meta && e.meta.semester) || '1-1') : '';
-    return '<article class="sc-entry" data-id="' + esc(e.id || '') + '">' +
+    return '<article class="sc-entry' + (e.isExample ? ' sc-entry--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
       '<div class="sc-entry-top">' +
         (semLabel ? '<span class="sc-entry-tag sc-entry-sem">' + esc(semLabel) + '</span>' : '') +
+        exBadgeHtml(e) +
         (e.subtitle ? '<span class="sc-entry-tag">' + esc(e.subtitle) + '</span>' : '') +
         (e.entry_date ? '<span class="sc-entry-date">' + esc(e.entry_date) + '</span>' : '') +
       '</div>' +
@@ -2342,6 +2354,9 @@
           body = s.monthly
             ? (isAll ? practiceAllHtml(list) : practiceHtml(sem, list))
             : list.map(function (e) { return schoolEntryCard(e, isAll); }).join('');
+        } else if (!isAll && semDef.key !== '1-1') {
+          /* 1-2 ~ 3-2: 빈 칸 대신 짧은 안내 한 줄 (1-1 처럼 입학 후 채워 갑니다) */
+          body = '<p class="sc-guide sc-guide--future">1-1처럼 입학 후 기록을 채워 가는 칸이에요</p>';
         } else if (s.monthly) {
           body = '<p class="sc-guide">' + esc(s.guide) + '</p><p class="sc-months">' + (isAll ? allSemMonths() : semDef.months).join(' · ') + '</p>';
         } else {
@@ -2379,11 +2394,12 @@
   }
 
   function libraryItemHtml(e) {
-    return '<article class="lib-card" data-id="' + esc(e.id || '') + '">' +
+    return '<article class="lib-card' + (e.isExample ? ' lib-card--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
       '<div class="lib-cover">' + (e.image_url
-        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '책') + ' 표지') + '" loading="lazy">'
+        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '책') + (e.isExample ? ' 예시 이미지' : ' 표지')) + '" loading="lazy">'
         : '<span class="lib-cover-empty" aria-hidden="true">' + icon('book') + '</span>') + '</div>' +
       '<div class="lib-body">' +
+        (e.isExample ? '<p class="ex-line">' + exBadgeHtml(e) + '</p>' : '') +
         (e.entry_date ? '<p class="lib-date">' + esc(e.entry_date) + '</p>' : '') +
         '<h3 class="lib-title">' + esc(e.title || '책') + '</h3>' +
         (e.subtitle ? '<p class="lib-author">' + esc(e.subtitle) + '</p>' : '') +
@@ -2394,8 +2410,9 @@
 
   function libraryListHtml() {
     var list = readingBooks();
-    if (!list.length) return '<p class="slim-empty">아직 등록된 책이 없습니다 · 가족 관리에서 ‘내 서재(독서)’로 추가해 주세요</p>';
-    return '<div class="lib-list">' + list.map(libraryItemHtml).join('') + '</div>';
+    var ex = exampleEntriesOf('reading');
+    if (!list.length && !ex.length) return '<p class="slim-empty">아직 등록된 책이 없습니다 · 가족 관리에서 ‘내 서재(독서)’로 추가해 주세요</p>';
+    return '<div class="lib-list">' + list.map(libraryItemHtml).join('') + ex.map(libraryItemHtml).join('') + '</div>';
   }
 
   function libraryPageHtml() {
@@ -2412,11 +2429,12 @@
 
   function movieItemHtml(e) {
     var year = (e.meta && e.meta.year) || '';
-    return '<article class="mv-card" data-id="' + esc(e.id || '') + '">' +
+    return '<article class="mv-card' + (e.isExample ? ' mv-card--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
       '<div class="mv-poster">' + (e.image_url
-        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '영화') + ' 포스터') + '" loading="lazy">'
+        ? '<img src="' + esc(e.image_url) + '" alt="' + esc((e.title || '영화') + (e.isExample ? ' 예시 이미지' : ' 포스터')) + '" loading="lazy">'
         : '<span class="mv-poster-empty" aria-hidden="true">' + icon('sparkle') + '</span>') + '</div>' +
       '<div class="mv-body">' +
+        (e.isExample ? '<p class="ex-line">' + exBadgeHtml(e) + '</p>' : '') +
         '<h3 class="mv-title">' + esc(e.title || '영화') + (year ? ' <span class="mv-year">(' + esc(year) + ')</span>' : '') + '</h3>' +
         ((e.subtitle || e.entry_date) ? '<p class="mv-meta">' + (e.subtitle ? '<span class="mv-sub">' + esc(e.subtitle) + '</span>' : '') + (e.entry_date ? '<span class="mv-date">' + esc(e.entry_date) + '</span>' : '') + '</p>' : '') +
         (e.body ? prose(e.body) : '') +
@@ -2428,8 +2446,11 @@
     var list = familyEntriesOf('movie').slice().sort(function (a, b) {
       return String(b.entry_date || b.created_at || '').localeCompare(String(a.entry_date || a.created_at || ''));
     });
-    if (!list.length) return '<p class="slim-empty">아직 등록된 영화가 없습니다 · 가족 관리에서 ‘영화’로 추가해 주세요</p>';
-    return '<div class="mv-list">' + list.map(movieItemHtml).join('') + '</div>';
+    var ex = exampleEntriesOf('movie').slice().sort(function (a, b) {
+      return String(b.entry_date || '').localeCompare(String(a.entry_date || ''));
+    });
+    if (!list.length && !ex.length) return '<p class="slim-empty">아직 등록된 영화가 없습니다 · 가족 관리에서 ‘영화’로 추가해 주세요</p>';
+    return '<div class="mv-list">' + list.map(movieItemHtml).join('') + ex.map(movieItemHtml).join('') + '</div>';
   }
 
   function moviesPageHtml() {
@@ -2449,15 +2470,16 @@
     var label = diaryDateLabel(e);
     var hasT = !!(meta.teacher && String(meta.teacher).trim());
     var who = meta.teacherWho || '선생님';
-    return '<details class="diary-item" data-id="' + esc(e.id || '') + '">' +
+    return '<details class="diary-item' + (e.isExample ? ' diary-item--example' : '') + '" data-id="' + esc(e.id || '') + '">' +
       '<summary class="diary-sum">' +
         '<span class="diary-date">' + esc(label) + '</span>' +
+        exBadgeHtml(e) +
         (hasT ? '<span class="diary-badge">' + esc(who) + ' 한마디</span>' : '') +
         '<svg class="diary-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '</summary>' +
       '<div class="diary-body">' +
         (e.title && e.title !== label ? '<h3 class="diary-title">' + esc(e.title) + '</h3>' : '') +
-        (e.image_url ? '<figure class="diary-photo"><img src="' + esc(e.image_url) + '" alt="' + esc((e.title || label) + ' 사진') + '" loading="lazy"></figure>' : '') +
+        (e.image_url ? '<figure class="diary-photo"><img src="' + esc(e.image_url) + '" alt="' + esc((e.title || label) + (e.isExample ? ' 예시 이미지' : ' 사진')) + '" loading="lazy"></figure>' : '') +
         (e.body ? prose(e.body) : '') +
         (hasT ? '<blockquote class="diary-teacher"><p class="diary-teacher-who">' + esc(who) + ' 한마디</p><p class="prose">' + esc(meta.teacher) + '</p></blockquote>' : '') +
       '</div>' +
@@ -2470,8 +2492,13 @@
       var kb = parseDateKey(b.entry_date) || '';
       return String(kb).localeCompare(String(ka)) || String(b.created_at || '').localeCompare(String(a.created_at || ''));
     });
-    if (!list.length) return '<p class="slim-empty">아직 쓴 일기가 없습니다 · 가족 관리에서 ‘일기’로 추가해 주세요</p>';
-    return '<div class="diary-list">' + list.map(diaryItemHtml).join('') + '</div>';
+    var ex = exampleEntriesOf('diary').slice().sort(function (a, b) {
+      var ka = parseDateKey(a.entry_date) || '';
+      var kb = parseDateKey(b.entry_date) || '';
+      return String(kb).localeCompare(String(ka));
+    });
+    if (!list.length && !ex.length) return '<p class="slim-empty">아직 쓴 일기가 없습니다 · 가족 관리에서 ‘일기’로 추가해 주세요</p>';
+    return '<div class="diary-list">' + list.map(diaryItemHtml).join('') + ex.map(diaryItemHtml).join('') + '</div>';
   }
 
   function diaryPageHtml() {
@@ -2551,6 +2578,16 @@
 
   function familyEntriesOf(section) {
     return (FAMILY.entries || []).filter(function (e) { return e.section === section; });
+  }
+
+  /* ───────────── ✏️ 창작 예시 기록 (D.examples · isExample: true) ─────────────
+     실제 기록(FAMILY.entries) 뒤에 붙고, 카드에는 항상 '예시' 배지가 붙는다. */
+  function exampleEntriesOf(section) {
+    return (D.examples || []).filter(function (e) { return e.section === section && e.isExample; });
+  }
+
+  function exBadgeHtml(e) {
+    return (e && e.isExample) ? '<span class="ex-badge">예시</span>' : '';
   }
 
   function familyHeaders(extra) {
