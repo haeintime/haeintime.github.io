@@ -1484,3 +1484,11 @@ ul, ol { padding: 0; list-style: none; }
 .sch-tag { display: inline-flex; align-items: center; border-radius: 6px; padding: 0 5px; font-size: 9.5px; font-weight: 800; line-height: 1.6; white-space: nowrap; }
 .sch-tag.sch-common { background: #EEF2F7; color: #4B5C6E; }
 .sch-tag.sch-cross { background: #FFF4D6; color: #7A5600; border: 1px solid #F2D184; }
+/* 320px대 작은 폰: 헤더 🔍 아이콘 자리 때문에 브랜드명이 잘리지 않게 살짝 축소 */
+@media (max-width: 340px) {
+  .brand { gap: 4px; }
+  .brand-logo { height: 15px; }
+  .brand-div { display: none; }
+  .brand-title { font-size: 11px; letter-spacing: -.04em; }
+  .header-top { gap: 6px; }
+}
