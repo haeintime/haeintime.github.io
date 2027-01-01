@@ -2079,7 +2079,7 @@ a.sct-per:active { background: #EFF6FF; }
   .nb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kcd-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
   .kcd-list > .code-card + .code-card { margin-top: 0; }
-  .res-grid { gap: 12px; }
+  .res-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 
   /* 주별·일별 일정 목록 — 2열 (시트 안 목록은 1열 유지) */
   .tt-list:not(.sheet-tt-list) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
