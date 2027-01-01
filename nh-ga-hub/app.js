@@ -3199,13 +3199,8 @@
   });
 
   /* =====================================================================
-     PWA 서비스워커 등록
+     PWA 서비스워커 등록은 index.html 인라인 스크립트에서 한다 (update + 1회 자동 새로고침)
      ===================================================================== */
-  function registerSW() {
-    if (!('serviceWorker' in navigator)) return;
-    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
-    navigator.serviceWorker.register('./sw.js').catch(function () { /* 오프라인 캐시 미지원 환경 무시 */ });
-  }
 
   /* =====================================================================
      부트
@@ -3222,7 +3217,6 @@
     renderHeader();
     renderNav();
     renderMain();
-    registerSW();
     bindActivityWatch();
 
     if (!window.supabase || !REAL || !window.GA_SUPABASE) {
