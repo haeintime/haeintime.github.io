@@ -1041,18 +1041,19 @@
     var list = visits.filter(function (v) { return reqMatchesFilter(v, state.reqFilter); });
     var pending = visits.filter(function (v) { return (v.requestStatus || 'received') !== 'done'; }).length;
 
+    /* v25: 상태 라벨(접수·처리 전)을 버튼 옆에서 요청 목록 헤더 우측으로 이동 — 작성 버튼은 항상 풀폭 */
+    var reqStatTxt = isReal ? '접수 ' + c.all + '건 · 처리 전 ' + pending + '건' : '샘플 모드';
     var h = reqHeadHtml();
     if (isReal) h += visitCheckCardHtml();
     h += '<div class="req-top-row">' +
       '<button type="button" class="req-new-btn" data-action="open-request-sheet">＋ 요청일지 작성</button>' +
-      '<span class="req-top-note">' + (isReal ? '접수 ' + c.all + '건 · 처리 전 ' + pending + '건' : '샘플 모드') + '</span>' +
     '</div>';
     h += '<div class="req-filters">' +
       '<button type="button" class="req-fbtn rf-all' + (state.reqFilter === 'all' ? ' on' : '') + '" data-action="set-req-filter" data-value="all" aria-pressed="' + (state.reqFilter === 'all' ? 'true' : 'false') + '"><span class="req-fbtn-ic">📋</span><span class="req-fbtn-lbl">전체</span><b>' + c.all + '</b></button>' +
       reqBadgeButtonsHtml(c, 'set-req-filter') +
     '</div>';
 
-    h += '<div class="section-head"><h2 class="section-title">' + (state.reqFilter === 'all' ? '요청 목록' : esc(optLabel(REQ_FILTERS, state.reqFilter) + ' 목록')) + '</h2><span class="section-sub">' + list.length + '건' + (isReal ? ' · 내 계정 기록' : ' · 기기 임시 저장') + '</span></div>';
+    h += '<div class="section-head req-list-head"><h2 class="section-title">' + (state.reqFilter === 'all' ? '요청 목록' : esc(optLabel(REQ_FILTERS, state.reqFilter) + ' 목록')) + '</h2><span class="section-sub req-list-sub">' + reqStatTxt + (state.reqFilter === 'all' ? '' : ' · 목록 ' + list.length + '건') + '</span></div>';
     h += list.length
       ? '<div class="req-list">' + list.map(reqLogHtml).join('') + '</div>'
       : '<div class="empty">' + (state.reqFilter === 'all' ? '아직 요청일지 기록이 없어요.<br>＋ 요청일지 작성으로 오늘 교육·부재·지원 요청을 남겨보세요.' : '이 조건에 맞는 요청이 없어요.') + '</div>';
@@ -3767,7 +3768,7 @@
           '<div class="brand">' +
             '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
             '<span class="brand-div"></span>' +
-            '<span class="brand-title">충청GA 통합 현장 허브</span>' +
+            '<span class="brand-title">충청GA 현장 허브</span>' +
           '</div>' +
           '<div class="header-actions">' +
             '<button type="button" class="hdr-search-btn" data-action="open-integ-search" aria-label="통합 검색" title="통합 검색">' + ICONS.search + '</button>' +
@@ -3791,7 +3792,7 @@
         '<div class="brand">' +
           '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
           '<span class="brand-div"></span>' +
-          '<span class="brand-title">충청GA 통합 현장 허브</span>' +
+          '<span class="brand-title">충청GA 현장 허브</span>' +
         '</div>' +
         '<button type="button" class="role-chip" data-action="open-role-sheet" aria-label="역할 전환 (현재 ' + esc(meta.label) + ')">' +
           '<span class="role-dot"></span><span>' + esc(meta.label) + '</span>' + ICONS.chevDown +
