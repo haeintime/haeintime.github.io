@@ -1298,25 +1298,16 @@
   }
 
   /* ---------- 첫 로그인 비밀번호 설정 패널 ---------- */
-  function inviteWho(inv) {
-    inv = inv || {};
-    var name = String(inv.full_name || '').trim();
-    var role = String(inv.role_label || '').trim();
-    if (role && name && name.length > role.length && name.slice(-role.length) === role) name = name.slice(0, -role.length).trim();
-    if (!name) return role;
-    return role ? name + ' ' + role : name;
-  }
-
+  /* 로그인 전 화면은 누구나 똑같이 — 이름·직급은 서버 응답에도, 화면에도 쓰지 않는다. */
   function viewFirstLoginSetup() {
     var inv = state.invite || {};
-    var who = inviteWho(inv);
     var err = state.inviteError ? '<div class="login-error" id="setup-error" role="alert">' + esc(state.inviteError) + '</div>' : '<div class="login-error" id="setup-error" role="alert"></div>';
     return '<form class="login-card setup-card" id="setup-form" novalidate autocomplete="off">' +
       '<div class="setup-top">' +
         '<span class="setup-badge">첫 로그인 · 비밀번호 설정</span>' +
         '<span class="setup-emp">사번 ' + esc(inv.emp_id || '') + '</span>' +
       '</div>' +
-      '<h2 class="setup-title">' + esc(who) + '님, 첫 로그인이에요!</h2>' +
+      '<h2 class="setup-title">첫 로그인 비밀번호 설정</h2>' +
       '<p class="setup-desc">처음 사용하실 비밀번호를 직접 정해 주세요.<br>설정을 마치면 바로 로그인됩니다.</p>' +
       '<label class="field-label" for="setup-pw">사용하실 비밀번호 (6자 이상)</label>' +
       '<input class="field-input" id="setup-pw" name="new-password" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호 (6자 이상)">' +
@@ -1397,7 +1388,8 @@
     if (!id || id.indexOf('@') > -1) return Promise.resolve(null);
     return REAL.checkEmpInviteStatus(id).then(function (res) {
       if (res && res.status === 'needs_setup') {
-        return { emp_id: id.toUpperCase(), full_name: res.full_name || '', role: res.role || '', role_label: res.role_label || '' };
+        /* 서버는 status 만 돌려준다 — 화면에는 사용자가 입력한 사번만 표시 */
+        return { emp_id: id.toUpperCase() };
       }
       return null;
     }).catch(function () { return null; });

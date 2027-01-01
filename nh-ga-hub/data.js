@@ -773,7 +773,7 @@ window.GA_SUPABASE = {
   }
 
   /* ---------- 첫 로그인 셀프 비밀번호 설정 (SECURITY DEFINER RPC) ---------- */
-  // 초대된 사번이고 아직 비밀번호를 설정하지 않았을 때만 {status:'needs_setup', full_name, role_label} 반환
+  // 초대된 사번이고 아직 비밀번호를 설정하지 않았을 때만 {status:'needs_setup'} 반환 (이름·직급 없음)
   // 그 외에는 항상 {status:'normal'} — 등록 여부를 누설하지 않는다.
   function checkEmpInviteStatus(empId) {
     var v = String(empId == null ? '' : empId).trim();
