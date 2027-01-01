@@ -290,6 +290,7 @@
     summary: [],
     diseases: [],
     viewAll: false,
+    showAllBranchesRank: false,
     isAdmin: false,
     adminScope: 'all',
     raw: null,
@@ -2587,6 +2588,7 @@
     state.resMonth = null;
     state.naFilter = 'all';
     state.viewAll = false;
+    state.showAllBranchesRank = false;
     state.tab = 'home';
     state.loading = false;
     state.authError = '';
@@ -3558,18 +3560,24 @@
     '</section>';
     h += visitCheckCardHtml();
 
-    /* ④ 🏆 시상 근접자 (예시 10명 · 미리보기 3명 + 전체 10명 보기) */
-    h += nearAwardsCardHtml();
-
-    /* 첫 화면 아래 — 지사 순위 · 월별 요약 · 바로가기 */
+    /* ④ 🏆 지사 순위 (기본 상위 10곳 · 전체 보기 펼치기/접기) */
     var ranks = rankMapOf(state.branches);
     var isSales = p.role === 'sales_manager';
-    var top = state.branches.filter(function (b) { return b.active; });
-    if (!isSales) top = top.slice(0, 10);
+    var activeAll = state.branches.filter(function (b) { return b.active; });
+    var showAllRank = !isSales && state.showAllBranchesRank && activeAll.length > 10;
+    var top = (isSales || showAllRank) ? activeAll : activeAll.slice(0, 10);
+    var rankTitle = isSales ? '내 담당 지사' : (showAllRank ? '지사 순위 · 전체 ' + activeAll.length + '곳' : '지사 순위 · 상위 ' + top.length + '곳');
+    var rankToggle = (!isSales && activeAll.length > 10)
+      ? '<button type="button" class="branch-more" data-action="toggle-all-branch-rank" aria-expanded="' + (showAllRank ? 'true' : 'false') + '">' + (showAllRank ? '상위 10곳만 보기 ∧' : '전체 보기 (' + activeAll.length + '곳) ∨') + '</button>'
+      : '';
     h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">' + (isSales ? '내 담당 지사' : '지사 순위 · 상위 ' + top.length + '곳') + '</h2><span class="section-sub">지사 전체 ' + state.branches.length + '곳 · ' + esc(latest ? latest.label.slice(2).replace('-', '.') : '') + ' 순실적순</span></div>' +
+      '<div class="section-head"><h2 class="section-title">' + rankTitle + '</h2><span class="section-sub">지사 전체 ' + state.branches.length + '곳 · ' + esc(latest ? latest.label.slice(2).replace('-', '.') : '') + ' 순실적순</span></div>' +
       (top.length ? '<div class="list">' + top.map(function (b) { return realBranchCardHtml(b, ranks[b.id]); }).join('') + '</div>' : '<div class="empty">실적이 있는 지사가 없습니다.</div>') +
+      rankToggle +
     '</section>';
+
+    /* ⑤ 🏆 시상 근접자 (예시 10명 · 미리보기 3명 + 전체 10명 보기) */
+    h += nearAwardsCardHtml();
 
     h += summaryTableHtml();
 
@@ -4199,6 +4207,7 @@
       case 'open-integ-search': openIntegSearch(); break;
       case 'logout': doLogout(); break;
       case 'toggle-view-all': toggleViewAll(); break;
+      case 'toggle-all-branch-rank': state.showAllBranchesRank = !state.showAllBranchesRank; rerenderKeepScroll(); break;
       case 'set-admin-scope': applyAdminScope(el.getAttribute('data-scope')); break;
       case 'open-role-sheet': openRoleSheet(); break;
       case 'close-sheet': closeSheets(); break;
