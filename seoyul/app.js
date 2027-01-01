@@ -2200,27 +2200,41 @@
   /* =========================================================
      v3 — 기록 5개 탭(학교 · 서재 · 영화 · 일기 · 탐방) 3가지 보기 방식 전환
      · 네이버 블로그처럼 건수 줄 우측 끝 아이콘 3개 (바둑판 · 목록 · 큰 카드)
-     · localStorage 'seoyul_view_mode' (기본 card · 페이지를 옮겨도 유지)
+     · localStorage 'seoyul_view_mode_v2' — 탭별 JSON { school, library, movies, diary, tours }
+       기본: 학교·탐방 = list(목록형 ☰), 서재·영화 = card(큰 카드형 ▤), 일기 = grid(바둑판 ⊞) · 페이지를 옮겨도 유지
      · grid 타일 · list 줄 · card 를 누르면 상세 모달(#viewModal)이 열린다
      ========================================================= */
   var VIEW_MODES = ['grid', 'list', 'card'];
-  var VIEW_MODE_KEY = 'seoyul_view_mode';
+  var VIEW_MODE_KEY = 'seoyul_view_mode_v2';
+  var VIEW_MODE_DEFAULTS = { school: 'list', library: 'card', movies: 'card', diary: 'grid', tours: 'list' };
   var VIEW_MODE_LABEL = { grid: '바둑판 보기', list: '목록 보기', card: '큰 카드 보기' };
   var VIEW_ITEMS = {};
   var vmLastFocus = null;
 
-  function readViewMode() {
+  function readViewModes() {
+    var stored = null;
     try {
-      var v = window.localStorage.getItem(VIEW_MODE_KEY);
-      if (v && VIEW_MODES.indexOf(v) !== -1) return v;
-      window.localStorage.setItem(VIEW_MODE_KEY, 'card');
-    } catch (e) { /* 저장소를 못 쓰는 환경이면 기본값 */ }
-    return 'card';
+      var raw = window.localStorage.getItem(VIEW_MODE_KEY);
+      if (raw) {
+        try { stored = JSON.parse(raw); } catch (e) { stored = null; }
+        if (!stored || typeof stored !== 'object' || Array.isArray(stored)) stored = null;
+      }
+    } catch (e) { stored = null; }
+    var next = {};
+    Object.keys(VIEW_MODE_DEFAULTS).forEach(function (k) {
+      var v = stored && stored[k];
+      next[k] = (v && VIEW_MODES.indexOf(v) !== -1) ? v : VIEW_MODE_DEFAULTS[k];
+    });
+    try { window.localStorage.setItem(VIEW_MODE_KEY, JSON.stringify(next)); } catch (e) { /* 저장소를 못 쓰는 환경이면 기본값 */ }
+    return next;
   }
-  function saveViewMode(m) {
-    try { window.localStorage.setItem(VIEW_MODE_KEY, m); } catch (e) { /* noop */ }
+  function viewModeOf(section) {
+    return viewModes[section] || VIEW_MODE_DEFAULTS[section] || 'list';
   }
-  var viewMode = readViewMode();
+  function saveViewModes() {
+    try { window.localStorage.setItem(VIEW_MODE_KEY, JSON.stringify(viewModes)); } catch (e) { /* noop */ }
+  }
+  var viewModes = readViewModes();
 
   var VM_ICONS = {
     grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.8"/></svg>',
@@ -2232,7 +2246,7 @@
 
   function vmBarHtml(section, label) {
     var btns = VIEW_MODES.map(function (m) {
-      var on = m === viewMode;
+      var on = m === viewModeOf(section);
       return '<button type="button" class="vm-btn' + (on ? ' is-active' : '') + '" data-view-mode="' + m + '" aria-pressed="' + on + '" aria-label="' + VIEW_MODE_LABEL[m] + '" title="' + VIEW_MODE_LABEL[m] + '">' + VM_ICONS[m] + '</button>';
     }).join('');
     return '<div class="vm-bar" data-vm-bar="' + section + '">' +
@@ -2323,16 +2337,18 @@
   function viewItemHtml(section, item) {
     if (!item.id) item.id = '_auto_' + section + '_' + Math.random().toString(36).slice(2, 8);
     VIEW_ITEMS[vmKey(section, item.id)] = item;
-    if (viewMode === 'grid') return vmGridTileHtml(section, item);
-    if (viewMode === 'list') return vmListRowHtml(section, item);
+    var mode = viewModeOf(section);
+    if (mode === 'grid') return vmGridTileHtml(section, item);
+    if (mode === 'list') return vmListRowHtml(section, item);
     return vmCardHtml(section, item);
   }
 
   function vmCollectionHtml(section, items) {
     items.forEach(function (it, i) { if (!it.id) it.id = 'auto-' + section + '-' + i; });
     var inner = items.map(function (it) { return viewItemHtml(section, it); }).join('');
-    if (viewMode === 'grid') return '<div class="vm-grid" data-vm-section="' + section + '">' + inner + '</div>';
-    if (viewMode === 'list') return '<div class="vm-rows" data-vm-section="' + section + '">' + inner + '</div>';
+    var mode = viewModeOf(section);
+    if (mode === 'grid') return '<div class="vm-grid" data-vm-section="' + section + '">' + inner + '</div>';
+    if (mode === 'list') return '<div class="vm-rows" data-vm-section="' + section + '">' + inner + '</div>';
     return '<div class="vm-cards" data-vm-section="' + section + '">' + inner + '</div>';
   }
 
@@ -2449,11 +2465,22 @@
   }
 
   function syncViewButtons() {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-view-mode]'), function (b) {
-      var on = b.getAttribute('data-view-mode') === viewMode;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', String(on));
+    Array.prototype.forEach.call(document.querySelectorAll('.vm-bar[data-vm-bar]'), function (bar) {
+      var mode = viewModeOf(bar.getAttribute('data-vm-bar'));
+      Array.prototype.forEach.call(bar.querySelectorAll('[data-view-mode]'), function (b) {
+        var on = b.getAttribute('data-view-mode') === mode;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
     });
+  }
+
+  function renderViewSection(section) {
+    if (section === 'school') renderSchoolBody();
+    else if (section === 'library') renderLibraryPage();
+    else if (section === 'movies') renderMoviesPage();
+    else if (section === 'diary') renderDiaryPage();
+    else if (section === 'tours') renderToursPage();
   }
 
   function renderViewPages() {
@@ -2464,12 +2491,12 @@
     renderToursPage();
   }
 
-  function setViewMode(m) {
-    if (VIEW_MODES.indexOf(m) === -1) return;
-    viewMode = m;
-    saveViewMode(m);
+  function setViewMode(section, m) {
+    if (VIEW_MODES.indexOf(m) === -1 || !VIEW_MODE_DEFAULTS[section]) return;
+    viewModes[section] = m;
+    saveViewModes();
     syncViewButtons();
-    renderViewPages();
+    renderViewSection(section);
   }
 
   /* =========================================================
@@ -4463,7 +4490,11 @@
       if (!t || !t.closest) return;
 
       var vmBtn = t.closest('[data-view-mode]');
-      if (vmBtn) { setViewMode(vmBtn.getAttribute('data-view-mode')); return; }
+      if (vmBtn) {
+        var vmBar = vmBtn.closest('[data-vm-bar]');
+        setViewMode(vmBar ? vmBar.getAttribute('data-vm-bar') : '', vmBtn.getAttribute('data-view-mode'));
+        return;
+      }
 
       var vmClose = t.closest('[data-vm-close]');
       if (vmClose) { closeViewModal(); return; }
