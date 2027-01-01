@@ -303,6 +303,7 @@
     schedFilter: 'all',
     schedView: 'month',
     schedType: 'all',
+    schedRegion: 'all',
     schedAssignee: 'all',
     schedAnchor: null,
     schedWeekSel: null,
@@ -661,7 +662,7 @@
     if (state.mode !== 'real') return '';
     var list = todayVisitChecks();
     return '<section class="section vc-sec">' +
-      '<div class="section-head"><h2 class="section-title">' + VISIT_CHECK_TITLE + ' ' + list.length + '곳</h2><span class="section-sub">' + (list.length ? '탭해서 상세 · 취소' : '한 번에 한 곳씩') + '</span></div>' +
+      '<div class="section-head"><h2 class="section-title">📍 ' + VISIT_CHECK_TITLE + ' ' + list.length + '곳</h2><span class="section-sub">' + (list.length ? '탭해서 상세 · 취소' : '한 번에 한 곳씩') + '</span></div>' +
       '<div class="vc-card">' +
         (list.length ? '<div class="vc-chips">' + list.map(visitCheckChipHtml).join('') + '</div>' : '<p class="vc-empty">오늘 다녀온 대리점을 톡 눌러 남겨보세요.</p>') +
         '<button type="button" class="vc-add" data-action="open-visitcheck-sheet">＋ 오늘 방문 대리점 추가</button>' +
@@ -2541,6 +2542,7 @@
       state.tab = 'home';
       state.resQuery = ''; state.resCat = 'all'; state.resMonth = null; state.naFilter = 'all';
       state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
+      state.schedRegion = 'all'; state.schedAssignee = 'all'; state.schedType = 'all';
       state.reqFilter = 'all'; state.reqForm = null;
       state.codeQuery = ''; state.codeResult = null;
       resetCalcState();
@@ -2752,13 +2754,29 @@
     return '<span class="as-chip' + (cls ? ' ' + cls : '') + '" style="--as:' + c + '"><i style="background:' + c + '"></i>' + esc(name) + '</span>';
   }
 
-  /* ---------- 통합 검색 (지사명 · 본점명 · 일정 · 자료실 · 질병코드) ---------- */
+  /* ---------- 통합 검색 (지사명 · 본점명 · 일정 · 자료실 · 질병코드) — v23 헤더 🔍 시트 ---------- */
   function integSearchHtml() {
-    return '<section class="section integ-sec">' +
-      '<div class="search-box integ-box">' + ICONS.search +
-      '<input id="integ-search" type="search" placeholder="통합 검색 · 지사명 · 본점명 · 일정 · 자료실 · 질병코드" value="' + esc(state.integQuery) + '" autocomplete="off"></div>' +
-      '<div id="integ-results"></div>' +
-    '</section>';
+    return '<div class="search-box integ-box">' + ICONS.search +
+      '<input id="integ-search" type="search" placeholder="통합 검색 · 지사명 · 본점명 · 일정 · 자료실 · 질병코드" value="' + esc(state.integQuery) + '" autocomplete="off" aria-label="통합 검색"></div>' +
+      '<div id="integ-results"></div>';
+  }
+  function openIntegSearch() {
+    if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
+    if (state.loading) { toast('자료를 불러오는 중이에요'); return; }
+    var sheet = document.getElementById('agency-sheet');
+    sheet.innerHTML =
+      '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">통합 검색</span><h3 class="sheet-title">무엇을 찾으세요?</h3></div>' +
+        '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
+      '<div class="integ-sheet-body">' + integSearchHtml() + '</div>' +
+      '<p class="sheet-note">지사명 · 본점명 · 일정 · 자료실 · 질병코드까지 한 번에</p>';
+    openSheet(sheet);
+    sheet.scrollTop = 0;
+    renderIntegResults();
+    setTimeout(function () {
+      var inp = document.getElementById('integ-search');
+      if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } }
+    }, 120);
   }
   function integCounts(q) {
     var s = String(q || '').trim().toLowerCase();
@@ -2833,6 +2851,7 @@
     el.innerHTML = h;
   }
   function integGoto(cat) {
+    closeSheets();
     var q = state.integQuery;
     if (cat === 'branches') { state.branchQuery = q; state.agencyTabFilter = 'all'; gotoTab('agencies'); }
     else if (cat === 'schedules') { gotoTab('schedule'); }
@@ -2849,7 +2868,7 @@
     var c = reqCounts(reqVisits);
     var pending = reqVisits.filter(function (v) { return (v.requestStatus || 'received') !== 'done'; }).length;
     return '<section class="section req-sum-sec">' +
-      '<div class="section-head"><h2 class="section-title">요청일지 알림</h2><span class="section-sub">접수 ' + c.all + '건 · 처리 전 ' + pending + '건 · 탭해서 요청일지로</span></div>' +
+      '<div class="section-head"><h2 class="section-title">🔔 요청일지 알림</h2><span class="section-sub">접수 ' + c.all + '건 · 처리 전 ' + pending + '건</span></div>' +
       '<div class="req-filters req-sum-bar">' + reqBadgeButtonsHtml(c, 'req-goto') + '</div>' +
     '</section>';
   }
@@ -2933,12 +2952,190 @@
     (state.calendar || []).forEach(function (c) { if (c.assignee) m[c.assignee] = (m[c.assignee] || 0) + 1; });
     return Object.keys(m).map(function (k) { return { name: k, n: m[k] }; }).sort(function (a, b) { return b.n - a.n; });
   }
+  /* =====================================================================
+     일정 지점·이름 필터 (v23 · 2027-01-01 #26684/#26696/#26708)
+     · 1줄 지점 칩: 전체 · 충남 · 대전 · 충북 — OR 합집합(소속 사람 OR 지역 키워드 OR 공통)
+     · 2줄 이름 칩: 지점별 소속 이름 — 누르면 지역 제한 없이 그 사람 일정 전체 + 공통
+     · 다른 지점 사람이 타지점 지역에서 교육하면 '원정' 태그, 주인 없는 일정은 '공통' 태그
+     (DB 수정 없이 프런트 매핑 — TimeTree 담당자 표기가 '정길'·'병'·'김해인RM' 등 제각각)
+     ===================================================================== */
+  var SCHED_REGIONS = [
+    { id: 'chungnam', label: '충남', color: '#005EB8', staff: ['김해인', '최정임', '김란', '신예원'],
+      keys: ['천안', '아산', '서산', '당진', '홍성', '예산', '보령', '태안', '청양', '서천', '논산', '계룡', '공주', '금산', '부여', '충남'] },
+    { id: 'daejeon', label: '대전', color: '#7C3AED', staff: ['김정길', '김은혜', '라미정', '박지영', '이우혜', '이슬기'],
+      keys: ['대전', '둔산', '유성', '대덕', '서대전', '한밭'] },
+    { id: 'chungbuk', label: '충북', color: '#0B8A4B', staff: ['박병준', '박성준', '임나희', '조혜영', '안미화'],
+      keys: ['충북', '청주', '세종', '진천', '음성', '충주', '제천', '보은', '옥천', '영동', '괴산', '증평', '청원'] }
+  ];
+  var SCHED_STAFF = {
+    '김해인': ['김해인', '해인'], '최정임': ['최정임', '정임'], '김란': ['김란', '란'], '신예원': ['신예원', '예원'],
+    '김정길': ['김정길', '정길'], '김은혜': ['김은혜', '은혜'], '라미정': ['라미정', '미정'], '박지영': ['박지영', '지영'], '이우혜': ['이우혜', '우혜'], '이슬기': ['이슬기', '슬기'],
+    '박병준': ['박병준', '병준', '병'], '박성준': ['박성준', '성준'], '임나희': ['임나희', '나희'], '조혜영': ['조혜영', '혜영'], '안미화': ['안미화', '미화'],
+    '하태인': ['하태인']
+  };
+  var SCHED_BRANCH_HEAD = '하태인';
+  var SCHED_INFO_CACHE = {};
+
+  function schedRegionById(id) {
+    for (var i = 0; i < SCHED_REGIONS.length; i++) if (SCHED_REGIONS[i].id === id) return SCHED_REGIONS[i];
+    return null;
+  }
+  function schedRegionLabel(id) { var r = schedRegionById(id); return r ? r.label : '전체'; }
+  function schedRegionOfStaff(name) {
+    for (var i = 0; i < SCHED_REGIONS.length; i++) if (SCHED_REGIONS[i].staff.indexOf(name) > -1) return SCHED_REGIONS[i];
+    return null;
+  }
+  function schedStaffNamesForRegion(regionId) {
+    if (regionId === 'all') {
+      var out = [];
+      SCHED_REGIONS.forEach(function (r) { r.staff.forEach(function (n) { out.push(n); }); });
+      out.push(SCHED_BRANCH_HEAD);
+      return out;
+    }
+    var rg = schedRegionById(regionId);
+    return rg ? rg.staff.slice() : [];
+  }
+  /* 담당자 표기 토큰('정길', '병', '김해인RM', '청주안미화매니저' …) → 정식 이름 */
+  function schedStaffByToken(text) {
+    var out = [];
+    String(text || '').split('/').forEach(function (raw) {
+      var tok = String(raw || '').toLowerCase().replace(/\s+/g, '');
+      if (!tok) return;
+      Object.keys(SCHED_STAFF).forEach(function (name) {
+        if (out.indexOf(name) > -1) return;
+        var aliases = SCHED_STAFF[name];
+        for (var i = 0; i < aliases.length; i++) {
+          var a = aliases[i];
+          if (tok === a || (a.length >= 2 && tok.indexOf(a) > -1)) { out.push(name); break; }
+        }
+      });
+    });
+    return out;
+  }
+  /* 제목에 이름이 들어간 일정('김은혜9/10월차', '란 오후 반차' …) — 정식 이름은 부분일치, 별칭은 단어 일치만 */
+  function schedStaffInTitle(title) {
+    var out = [];
+    var raw = String(title || '').toLowerCase();
+    var norm = raw.replace(/\s+/g, '');
+    var toks = raw.split(/[\s\/,·()\[\]{}<>~'"]+/).filter(Boolean);
+    Object.keys(SCHED_STAFF).forEach(function (name) {
+      var hit = norm.indexOf(name) > -1;
+      if (!hit) {
+        var aliases = SCHED_STAFF[name];
+        for (var i = 0; i < aliases.length; i++) {
+          if (aliases[i] !== name && toks.indexOf(aliases[i]) > -1) { hit = true; break; }
+        }
+      }
+      if (hit) out.push(name);
+    });
+    return out;
+  }
+  function schedMatchInfo(c) {
+    if (c.id && SCHED_INFO_CACHE[c.id]) return SCHED_INFO_CACHE[c.id];
+    var staff = [];
+    function add(arr) { arr.forEach(function (n) { if (staff.indexOf(n) < 0) staff.push(n); }); }
+    add(schedStaffByToken(c.assignee || ''));
+    add(schedStaffByToken(c.assignees || ''));
+    if (!staff.length) add(schedStaffInTitle(c.title || ''));
+    var info = { staff: staff, regionStaff: [], staffRegions: {}, placeRegions: {} };
+    var i, j, rg;
+    for (i = 0; i < SCHED_REGIONS.length; i++) {
+      rg = SCHED_REGIONS[i];
+      for (j = 0; j < staff.length; j++) {
+        if (rg.staff.indexOf(staff[j]) > -1 && info.regionStaff.indexOf(staff[j]) < 0) {
+          info.regionStaff.push(staff[j]);
+          info.staffRegions[rg.id] = 1;
+        }
+      }
+    }
+    var rid = c.regionId === 'sejong' ? 'chungbuk' : c.regionId;
+    var hay = [c.title || '', c.place || '', c.description || ''].join(' ');
+    for (i = 0; i < SCHED_REGIONS.length; i++) {
+      rg = SCHED_REGIONS[i];
+      if (rid && rid === rg.id) { info.placeRegions[rg.id] = 1; continue; }
+      for (j = 0; j < rg.keys.length; j++) {
+        if (hay.indexOf(rg.keys[j]) > -1) { info.placeRegions[rg.id] = 1; break; }
+      }
+    }
+    if (c.id) SCHED_INFO_CACHE[c.id] = info;
+    return info;
+  }
+  /* 주인(지점 소속 사람)도 없고 지역 키워드도 없는 일정 = 전 지점 공통(신정·설날·전체 회의·지점장 일정 등) */
+  function schedIsCommon(info) { return !info.regionStaff.length && !Object.keys(info.placeRegions).length; }
+  function schedRegionFilterOn() { return state.schedRegion !== 'all' || state.schedAssignee !== 'all'; }
+  /* 필터가 켜졌을 때만 작은 태그: '공통' / '원정 · 대전→충남' */
+  function schedFilterTagHtml(c) {
+    if (!schedRegionFilterOn()) return '';
+    var info = schedMatchInfo(c);
+    if (schedIsCommon(info)) return '<span class="sch-tag sch-common">공통</span>';
+    if (!info.regionStaff.length) return '';
+    var places = Object.keys(info.placeRegions);
+    if (!places.length) return '';
+    var overlap = places.some(function (k) { return !!info.staffRegions[k]; });
+    if (overlap) return '';
+    var home = Object.keys(info.staffRegions).map(schedRegionLabel).join('·');
+    var to = places.map(schedRegionLabel).join('·');
+    return '<span class="sch-tag sch-cross" title="' + esc(home + ' 소속이 ' + to + ' 지역 일정을 지원') + '">원정 · ' + esc(home + '→' + to) + '</span>';
+  }
+  function schedStaffCount(name) {
+    var n = 0;
+    (state.calendar || []).forEach(function (c) {
+      if (state.schedType !== 'all' && schedTypeOf(c) !== state.schedType) return;
+      if (schedMatchInfo(c).staff.indexOf(name) > -1) n++;
+    });
+    return n;
+  }
   function filteredSchedules() {
     return (state.calendar || []).filter(function (c) {
       if (state.schedType !== 'all' && schedTypeOf(c) !== state.schedType) return false;
-      if (state.schedAssignee !== 'all' && (c.assignee || '') !== state.schedAssignee) return false;
+      var info = schedMatchInfo(c);
+      if (state.schedAssignee !== 'all') {
+        /* 이름 칩: 지역 제한 없이 그 사람 일정 전체 + 전 지점 공통 */
+        if (info.staff.indexOf(state.schedAssignee) < 0 && !schedIsCommon(info)) return false;
+        return true;
+      }
+      if (state.schedRegion !== 'all') {
+        /* 지점 칩: OR 합집합 — 소속 사람 일정 OR 그 지역에서 열리는 일정 OR 전 지점 공통 */
+        var rg = state.schedRegion;
+        if (!info.staffRegions[rg] && !info.placeRegions[rg] && !schedIsCommon(info)) return false;
+      }
       return true;
     });
+  }
+  /* 1줄 지점 칩 */
+  function schedRegionChipsHtml() {
+    var h = '<div class="pills sch-region-pills" role="tablist" aria-label="지점 선택">';
+    h += '<button type="button" class="pill sch-rchip' + (state.schedRegion === 'all' ? ' active' : '') + '" data-action="sched-region" data-value="all" aria-pressed="' + (state.schedRegion === 'all') + '">전체</button>';
+    SCHED_REGIONS.forEach(function (rg) {
+      var on = state.schedRegion === rg.id;
+      h += '<button type="button" class="pill sch-rchip' + (on ? ' active' : '') + '" style="--rc:' + rg.color + '" data-action="sched-region" data-value="' + rg.id + '" aria-pressed="' + on + '"><i></i>' + esc(rg.label) + '</button>';
+    });
+    return h + '</div>';
+  }
+  /* 2줄 이름 칩 (선택 지점 소속만, 1줄 가로 스크롤) */
+  function schedStaffChipsHtml() {
+    var names = schedStaffNamesForRegion(state.schedRegion);
+    var h = '<div class="pills sch-staff-pills" role="tablist" aria-label="이름 선택">';
+    h += '<button type="button" class="pill sch-nchip sch-nchip-all' + (state.schedAssignee === 'all' ? ' active' : '') + '" data-action="sched-assignee" data-value="all" aria-pressed="' + (state.schedAssignee === 'all') + '">전체</button>';
+    names.forEach(function (n) {
+      var rg = schedRegionOfStaff(n);
+      var on = state.schedAssignee === n;
+      var col = rg ? rg.color : '#8A6100';
+      h += '<button type="button" class="pill sch-nchip' + (on ? ' active' : '') + '" style="--rc:' + col + '" data-action="sched-assignee" data-value="' + esc(n) + '" aria-pressed="' + on + '"><i></i>' + esc(n === SCHED_BRANCH_HEAD ? n + ' 지점장' : n) + ' <small>' + schedStaffCount(n) + '</small></button>';
+    });
+    return h + '</div>';
+  }
+  /* 필터 결과 한 줄 서브 라벨 (예: 충남 · 김해인·최정임·김란·신예원) */
+  function schedFilterSubHtml() {
+    var txt;
+    if (state.schedAssignee !== 'all') {
+      txt = '이름 · ' + state.schedAssignee + (state.schedAssignee === SCHED_BRANCH_HEAD ? ' 지점장' : '') + ' — 지역 제한 없이 본인 일정 + 공통';
+    } else if (state.schedRegion !== 'all') {
+      txt = schedRegionLabel(state.schedRegion) + ' · ' + schedStaffNamesForRegion(state.schedRegion).join('·');
+    } else {
+      txt = '전체 지점 · 충남·대전·충북 15명 + 지점장';
+    }
+    return '<div class="sch-filter-sub"><span>' + esc(txt) + '</span><b>' + filteredSchedules().length + '건</b></div>';
   }
   function schedAnchorDate() {
     var a = state.schedAnchor ? new Date(state.schedAnchor + 'T00:00:00') : new Date();
@@ -3034,7 +3231,7 @@
     var range = schedEndDate(c) !== c.date
       ? '<span class="tt-range">' + esc(schedShortDate(c.date)) + '–' + esc(schedShortDate(schedEndDate(c))) + '</span>' : '';
     return '<span class="tt-sub"><span class="tt-kind" style="--sc:' + col + '"><i></i>' + esc(kind) + '</span>' + range +
-      (bits.length ? '<span class="tt-who">' + bits.join(' · ') + '</span>' : '') + '</span>';
+      (bits.length ? '<span class="tt-who">' + bits.join(' · ') + '</span>' : '') + schedFilterTagHtml(c) + '</span>';
   }
   function ttRowHtml(c, dayKey) {
     var names = schedAssignees(c);
@@ -3224,16 +3421,12 @@
     h += '<div class="pills seg-pills">' + views.map(function (v) {
       return '<button type="button" class="pill' + (state.schedView === v[0] ? ' active' : '') + '" data-action="sched-view" data-value="' + v[0] + '">' + v[1] + '</button>';
     }).join('') + '</div>';
+    h += schedRegionChipsHtml();      /* 1줄 — 지점 칩: 전체 · 충남 · 대전 · 충북 */
+    h += schedStaffChipsHtml();       /* 2줄 — 이름 칩: 지점별 소속(전체면 15명 + 지점장) */
+    h += schedFilterSubHtml();        /* 결과 한 줄 서브 라벨 + 건수 */
     h += '<div class="pills tt-type-pills">' + [['all', '전체'], ['education', '교육'], ['holiday', '휴무·생일']].map(function (f) {
       return '<button type="button" class="pill' + (state.schedType === f[0] ? ' active' : '') + '" data-action="sched-type" data-value="' + f[0] + '">' + f[1] + '</button>';
     }).join('') + '</div>';
-    var as = scheduleAssignees();
-    h += '<div class="as-pills tt-as-pills">' +
-      '<button type="button" class="as-pill as-pill-all' + (state.schedAssignee === 'all' ? ' active' : '') + '" data-action="sched-assignee" data-value="all">전체 담당자</button>' +
-      as.map(function (a) {
-        var c = assigneeColor(a.name);
-        return '<button type="button" class="as-pill' + (state.schedAssignee === a.name ? ' active' : '') + '" style="--as:' + c + '" data-action="sched-assignee" data-value="' + esc(a.name) + '"><i style="background:' + c + '"></i>' + esc(a.name) + ' <small>' + a.n + '</small></button>';
-      }).join('') + '</div>';
     var a = schedAnchorDate();
     if (state.schedView === 'week') h += schedWeekHtml(a);
     else if (state.schedView === 'day') h += schedDayHtml(a);
@@ -3282,54 +3475,58 @@
     sheet.scrollTop = 0;
   }
 
+  /* =====================================================================
+     홈 (실데이터) — v23 아침 출근 3초 황금 배치
+     ① 슬림 인사 카드 + 핵심 숫자 3개(26.11 순실적 · 전월 대비 · 사용인 양수 가동)
+     ② 🔔 요청일지 알림 (4배지)
+     ③ 📅 오늘 일정 + 📍 오늘 방문 대리점
+     ④ 🏆 시상 근접자 (미리보기 3명 + 전체 10명 보기)
+     — 통합 검색은 헤더 🔍 아이콘 → 시트, 보험료 계산기·KCD-9 는 각 탭에서
+     ===================================================================== */
   function viewRealHome() {
     var p = state.profile || {};
-    var roleLabel = DB_ROLE_LABEL[p.role] || '';
-    var meta = (ROLE_META[state.role] || ROLE_META.branch);
-    var scopeTxt = profileScopeLabel(p);
-    var homeDesc = state.isAdmin
-      ? '관리자 계정 — 지금은 ' + adminScopeLabel(state.adminScope) + ' 구역을 보고 있어요. 상단 개발자 · 구역에서 바꿀 수 있어요.'
-      : (REAL_ROLE_DESC[p.role] || meta.desc);
-    var h = scopeCardHtml({ scope: roleLabel + (scopeTxt ? ' · ' + scopeTxt : ''), desc: homeDesc }, personGreeting(p));
-    if (state.isAdmin) {
-      h += '<button type="button" class="activity-cta" data-action="open-login-activity">' +
-        '<span class="activity-cta-ic">' + ICONS.clock + '</span>' +
-        '<span class="activity-cta-main"><b>접속 현황</b><small>사용자별 마지막 로그인 시각 (KST) · 첫 로그인 대기</small></span>' +
-        CHEV +
-      '</button>';
-    }
-    h += integSearchHtml();
-    h += calcCtaHtml();
-    h += kcdCtaHtml();
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
+
+    /* ① 슬림 인사 카드 + 핵심 숫자 3개 (같은 카드 하단) — 역할·구역 배지는 헤더에 이미 있으므로 카드에는 인사 한 줄만 */
+    var stats;
     if (latest) {
       var rateTxt = latest.deltaRate != null ? (latest.deltaRate > 0 ? '▲ ' : latest.deltaRate < 0 ? '▼ ' : '') + Math.abs(latest.deltaRate * 100).toFixed(2) + '%' : deltaLabel(latest.delta);
-      h += '<div class="stat-grid">' +
-        '<div class="stat"><b>' + esc(manwon(latest.amount)) + '</b><span>' + esc(latest.label.slice(2).replace('-', '.') + ' 순실적') + '</span></div>' +
-        '<div class="stat"><b class="' + deltaCls(latest.delta) + '">' + esc(rateTxt) + '</b><span>전월 대비</span></div>' +
-        '<div class="stat"><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>사용인 양수 가동</span></div>' +
+      stats = '<div class="home-hero-stats">' +
+        '<div><b>' + esc(manwon(latest.amount)) + '</b><span>' + esc(latest.label.slice(2).replace('-', '.') + ' 순실적') + '</span></div>' +
+        '<div><b class="' + deltaCls(latest.delta) + '">' + esc(rateTxt) + '</b><span>전월 대비</span></div>' +
+        '<div><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>사용인 양수 가동</span></div>' +
       '</div>';
     } else {
       var tot = sum(state.agencies, 'amount');
       var prev = sum(state.agencies, 'prev');
       var activeA = state.agencies.filter(function (a) { return a.active; }).length;
-      h += '<div class="stat-grid">' +
-        '<div class="stat"><b>' + state.agencies.length + '곳</b><span>' + (p.role === 'sales_manager' ? '내 담당 대리점' : '대리점') + '</span></div>' +
-        '<div class="stat"><b>' + activeA + '곳</b><span>가동 대리점</span></div>' +
-        '<div class="stat"><b class="' + deltaCls(tot - prev) + '">' + esc(deltaLabel(tot - prev)) + '</b><span>전월 대비</span></div>' +
+      stats = '<div class="home-hero-stats">' +
+        '<div><b>' + state.agencies.length + '곳</b><span>' + (p.role === 'sales_manager' ? '내 담당 대리점' : '대리점') + '</span></div>' +
+        '<div><b class="' + deltaCls(tot - prev) + '">' + esc(deltaLabel(tot - prev)) + '</b><span>전월 대비</span></div>' +
+        '<div><b>' + activeA + '곳</b><span>가동 대리점</span></div>' +
       '</div>';
     }
-
-    var cal = sortedSchedules();
-    var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
-    h += reqSummaryBarHtml();
-    h += visitCheckCardHtml();
-    h += nearAwardsCardHtml();
-    h += '<section class="section">' +
-      '<div class="section-head"><h2 class="section-title">전체 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건</span></div>' +
-      realScheduleCardHtml(cal) +
+    var h = '<section class="scope-card home-hero">' +
+      '<h1 class="scope-title">' + esc(personGreeting(p)) + '</h1>' +
+      stats +
     '</section>';
 
+    /* ② 🔔 요청일지 알림 (지원요청 · 부재예정 · 신규체결 · 교육요청) */
+    h += reqSummaryBarHtml();
+
+    /* ③ 📅 오늘 일정 + 📍 오늘 방문 대리점 */
+    var cal = sortedSchedules();
+    var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
+    h += '<section class="section home-today-sec">' +
+      '<div class="section-head"><h2 class="section-title">📅 오늘 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건</span></div>' +
+      realScheduleCardHtml(cal) +
+    '</section>';
+    h += visitCheckCardHtml();
+
+    /* ④ 🏆 시상 근접자 (예시 10명 · 미리보기 3명 + 전체 10명 보기) */
+    h += nearAwardsCardHtml();
+
+    /* 첫 화면 아래 — 지사 순위 · 월별 요약 · 바로가기 */
     var ranks = rankMapOf(state.branches);
     var isSales = p.role === 'sales_manager';
     var top = state.branches.filter(function (b) { return b.active; });
@@ -3345,7 +3542,7 @@
       '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="resources">' + ICONS.folder + '자료실 전체 보기</button>' +
       '<button type="button" class="shortcut-btn" data-action="goto-tab" data-tab="visit">' + ICONS.clipboard + '요청일지 · 일정</button>' +
     '</div>';
-    return h;
+    return '<div class="home-v23">' + h + '</div>';
   }
 
   /* ---------- 실데이터 지사 카드 (2027-01-01: 지사명 메인 · 본점명은 작은 배지 · [지도][상세][실적]) ---------- */
@@ -3536,7 +3733,10 @@
             '<span class="brand-div"></span>' +
             '<span class="brand-title">충청GA 통합 현장 허브</span>' +
           '</div>' +
-          '<button type="button" class="logout-btn" data-action="logout" aria-label="로그아웃">' + ICONS.logout + '<span>로그아웃</span></button>' +
+          '<div class="header-actions">' +
+            '<button type="button" class="hdr-search-btn" data-action="open-integ-search" aria-label="통합 검색" title="통합 검색">' + ICONS.search + '</button>' +
+            '<button type="button" class="logout-btn" data-action="logout" aria-label="로그아웃">' + ICONS.logout + '<span>로그아웃</span></button>' +
+          '</div>' +
         '</div>' +
         '<div class="badge-row">' +
           '<span class="role-badge"><span class="role-dot"></span>' + (who ? esc(who) + '님' : esc(roleLabel)) + '</span>' +
@@ -3612,7 +3812,6 @@
         default: rhtml = viewRealHome();
       }
       main.innerHTML = rhtml + footerHtmlReal();
-      if (state.tab === 'home') renderIntegResults();
       if (state.tab === 'resources') renderResList();
       if (state.tab === 'disease') { renderCodeChips(); runCodeSearch(); renderCodeList(); }
       if (doScroll) window.scrollTo(0, 0);
@@ -3919,6 +4118,8 @@
       state.salesFilter = 'all';
       state.agencyTabFilter = 'all';
       state.schedFilter = 'all';
+      state.schedRegion = 'all';
+      state.schedAssignee = 'all';
       renderHeader();
       renderMain();
       window.scrollTo(0, 0);
@@ -3958,6 +4159,7 @@
       case 'exit-sample': exitSample(); break;
       case 'setup-cancel': state.invite = null; state.inviteError = ''; state.inviteBusy = false; state.authBusy = false; renderMain(); break;
       case 'open-login-activity': openLoginActivityModal(); break;
+      case 'open-integ-search': openIntegSearch(); break;
       case 'logout': doLogout(); break;
       case 'toggle-view-all': toggleViewAll(); break;
       case 'set-admin-scope': applyAdminScope(el.getAttribute('data-scope')); break;
@@ -3988,8 +4190,8 @@
         if (state.codeQuery.trim()) runCodeSearch();
         break;
       case 'copy-kcd': copyKcd(el.getAttribute('data-code')); break;
-      case 'integ-kcd': gotoDiseaseSearch(el.getAttribute('data-q') || state.integQuery); break;
-      case 'open-resource': openResourceModal(el.getAttribute('data-id')); break;
+      case 'integ-kcd': closeSheets(); gotoDiseaseSearch(el.getAttribute('data-q') || state.integQuery); break;
+      case 'open-resource': closeSheets(); openResourceModal(el.getAttribute('data-id')); break;
       case 'close-modal': closeModal(); break;
       case 'delete-visit': deleteVisit(el.getAttribute('data-id')); break;
       /* ----- 약관(nh-terms) · 시상안(nh-awards) ----- */
@@ -4037,7 +4239,7 @@
       case 'calc-retry': state.calc.error = ''; state.calc.loaded = false; ensureCalcLoaded(); renderMain(); break;
       case 'integ-cat': state.integCat = el.getAttribute('data-value'); renderIntegResults(); break;
       case 'integ-goto': integGoto(el.getAttribute('data-cat')); break;
-      case 'jump-schedule': state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); break;
+      case 'jump-schedule': closeSheets(); state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); break;
       case 'open-visit-sheet': openRequestSheet(); break;
       case 'sched-view':
         var sv = el.getAttribute('data-value');
@@ -4046,7 +4248,12 @@
         rerenderKeepScroll();
         break;
       case 'sched-type': state.schedType = el.getAttribute('data-value'); rerenderKeepScroll(); break;
-      case 'sched-assignee': state.schedAssignee = el.getAttribute('data-value'); rerenderKeepScroll(); break;
+      case 'sched-region':
+        state.schedRegion = el.getAttribute('data-value') || 'all';
+        state.schedAssignee = 'all';   /* 지점을 바꾸면 이름 필터는 자동 리셋 */
+        rerenderKeepScroll();
+        break;
+      case 'sched-assignee': state.schedAssignee = el.getAttribute('data-value') || 'all'; rerenderKeepScroll(); break;
       case 'sched-move': schedMove(el.getAttribute('data-unit'), Number(el.getAttribute('data-dir'))); break;
       case 'sched-today': state.schedAnchor = null; state.schedWeekSel = null; rerenderKeepScroll(); break;
       case 'sched-week-idx': schedWeekPick(el.getAttribute('data-month'), Number(el.getAttribute('data-idx'))); break;
