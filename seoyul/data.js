@@ -75,7 +75,7 @@ window.SEOYUL = {
   pages: {
     school: {
       eyebrow: "SCHOOL LIFE",
-      title: ["한국조리과학고등학교", "3년을 학기별로"],
+      title: ["한국조리과학고등학교", "생활"],
       lead: "학기마다의 목표와 실습, 수업, 활동을 차곡차곡 모읍니다.",
       semesters: [
         { key: "1-1", label: "1-1", name: "1학년 1학기", months: ["3월", "4월", "5월", "6월", "7월"] },
@@ -189,7 +189,7 @@ window.SEOYUL = {
       },
       {
         icon: "whisk",
-        title: "어릴 때부터 품어 온 파티셰의 꿈",
+        title: "어릴 때부터 품은 파티셰의 꿈",
         desc: "제과·제빵을 배우고, 국내 대학과 해외 유학의 길도 탐색하며 꿈을 구체화하고 싶습니다."
       },
       {
@@ -690,7 +690,7 @@ window.SEOYUL = {
     },
     {
       id: "ex-school-readingclub", isExample: true, section: "school", entry_date: "2027-04-22",
-      title: "방과후 독서모임 1회차 · 오븐 속 작은 과학 노트", subtitle: "1회차",
+      title: "방과후 독서모임 · 오븐 속 작은 과학 노트", subtitle: "1회차",
       image_url: "assets/bunny-reading-3.webp",
       meta: { semester: "1-1", sub: "readingclub" },
       body: "버터가 녹는 온도에 따라 빵의 결이 달라진다는 부분을 같이 읽었어요. 다음 탐방 때 빵집의 크루아상 결을 유심히 보기로 약속했습니다."

@@ -1156,7 +1156,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">' + esc(p.eyebrow || 'Bakery Tour') + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
-        '<p class="pg-lead">' + p.lead + '</p>' +
       '</div></header>' +
       '<section class="lb lb-tourspage"><div class="wrap">' +
         '<div id="toursList">' + toursListHtml() + '</div>' +
@@ -1756,7 +1755,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">Cheers for Seoyul</p>' +
         '<h1 class="display pg-title" id="cheersTitle"><span>To. 서율</span></h1>' +
-        '<p class="pg-lead">가족의 응원을 남겨 주세요. 서율이에게 바로 전해져요.</p>' +
       '</div></header>' +
       '<section class="lb lb-cheers lb-cheerspage" id="sec-cheers" aria-labelledby="cheersTitle">' +
         '<div class="wrap">' +
@@ -2205,8 +2203,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">' + esc(p.eyebrow || 'Career & Schools') + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
-        '<p class="pg-lead">' + plainLead(p.lead) + '</p>' +
-        (p.desc && p.desc.length ? '<p class="pg-lead pg-desc">' + p.desc.join(' ') + '</p>' : '') +
       '</div></header>' +
       '<section class="lb lb-schools lb-schoolpage">' +
         '<div class="wrap">' +
@@ -2381,7 +2377,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">' + p.eyebrow + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
-        '<p class="pg-lead">' + p.lead + '</p>' +
       '</div></header>' +
       '<section class="lb lb-schoolpage">' +
         '<div class="wrap">' +
@@ -2421,7 +2416,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">' + p.eyebrow + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
-        '<p class="pg-lead">' + p.lead + '</p>' +
       '</div></header>' +
       '<section class="lb lb-library"><div class="wrap"><div id="libraryList">' + libraryListHtml() + '</div></div></section>' +
     '</div>';
@@ -2459,7 +2453,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">' + p.eyebrow + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
-        '<p class="pg-lead">' + p.lead + '</p>' +
       '</div></header>' +
       '<section class="lb lb-movies"><div class="wrap"><div id="moviesList">' + moviesListHtml() + '</div></div></section>' +
     '</div>';
@@ -2507,7 +2500,6 @@
       '<header class="pg-head"><div class="wrap">' +
         '<p class="pg-eyebrow">' + p.eyebrow + '</p>' +
         '<h1 class="display pg-title">' + lines(p.title) + '</h1>' +
-        '<p class="pg-lead">' + p.lead + '</p>' +
       '</div></header>' +
       '<section class="lb lb-diarypage"><div class="wrap">' +
         '<div id="diaryList">' + diaryListHtml() + '</div>' +
