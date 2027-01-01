@@ -19,7 +19,9 @@ window.SEOYUL = {
     tagline: "파티셰를 꿈꾸는 한서율의 포트폴리오",
     footerTitle: "한서율 · 파티셰를 향한 성장 포트폴리오",
     footerLine: "차곡차곡 쌓이는 배움, 나만의 디저트 이야기",
-    year: "2026"
+    year: "2026",
+    instagram: "https://www.instagram.com/seoyul_1118/",
+    instagramHandle: "@seoyul_1118"
   },
 
   /* 상단 메뉴 순서 = 페이지 순서 */
@@ -36,16 +38,59 @@ window.SEOYUL = {
     { id: "growth", label: "성장 기록", en: "Growth" }
   ],
 
-  /* 원페이지 상단 한 줄 메뉴 (누르면 같은 페이지 안에서 스크롤 이동) */
+  /* 상단 메뉴 — 5개 페이지 (홈 · 학교생활 · 내 서재 · 영화 · 일기) */
   onepageNav: [
-    { id: "sec-about", label: "소개" },
-    { id: "sec-works", label: "작품" },
-    { id: "sec-journal", label: "실습" },
-    { id: "sec-reading", label: "독서" },
-    { id: "sec-bakery", label: "탐방" },
-    { id: "sec-cheers", label: "응원" },
-    { id: "sec-schools", label: "대학" }
+    { id: "home", label: "홈" },
+    { id: "school", label: "학교생활" },
+    { id: "library", label: "내 서재" },
+    { id: "movies", label: "영화" },
+    { id: "diary", label: "일기" }
   ],
+
+  /* 페이지 머리말 · 학교생활 학기/11개 항목 틀 (기록이 없을 때는 빈 틀만) */
+  pages: {
+    school: {
+      eyebrow: "SCHOOL LIFE",
+      title: ["한국조리과학고등학교", "3년을 학기별로"],
+      lead: "학기마다의 목표와 실습, 수업, 활동을 차곡차곡 모읍니다.",
+      semesters: [
+        { key: "1-1", label: "1-1", name: "1학년 1학기", months: ["3월", "4월", "5월", "6월", "7월"] },
+        { key: "1-2", label: "1-2", name: "1학년 2학기", months: ["8월", "9월", "10월", "11월", "12월", "1월"] },
+        { key: "2-1", label: "2-1", name: "2학년 1학기", months: ["3월", "4월", "5월", "6월", "7월"] },
+        { key: "2-2", label: "2-2", name: "2학년 2학기", months: ["8월", "9월", "10월", "11월", "12월", "1월"] },
+        { key: "3-1", label: "3-1", name: "3학년 1학기", months: ["3월", "4월", "5월", "6월", "7월"] },
+        { key: "3-2", label: "3-2", name: "3학년 2학기", months: ["8월", "9월", "10월", "11월", "12월", "1월"] }
+      ],
+      sections: [
+        { key: "goal", label: "학기 목표", guide: "이번 학기 목표 세우기" },
+        { key: "review", label: "학기 총평", guide: "실습활동 · 교과과목 · 학교생활 총평" },
+        { key: "practice", label: "월별 실습 기록", guide: "한식 · 제과 · 제빵 월별 실습일지", monthly: true },
+        { key: "subject", label: "교과수업 기록", guide: "과목별 점수 · 배운 점 카드" },
+        { key: "project100", label: "100일 프로젝트", guide: "영어 · 전공 프로젝트" },
+        { key: "research", label: "학급 자율 연구 프로젝트", guide: "계획서 · 실패 · 성공 사례" },
+        { key: "contest", label: "학교 요리 대회", guide: "메뉴 · 설명자료 · 레시피 · 당일 후기" },
+        { key: "club", label: "동아리 활동", guide: "플레이팅 디저트 동아리 · 반찬봉사 동아리 등" },
+        { key: "leadership", label: "리더십 & 봉사 활동", guide: "제과 혜카 등" },
+        { key: "readingclub", label: "방과후 독서모임 기록", guide: "회차 · 책 · 토론 후기" },
+        { key: "events", label: "학교 행사 & 추억", guide: "수련회 · 체육대회 · 국어 생각노트 · 학교생활 기록" }
+      ]
+    },
+    library: {
+      eyebrow: "MY LIBRARY",
+      title: ["읽은 책을", "한 권씩 남기다"],
+      lead: "표지 사진과 함께 책 제목, 저자, 날짜, 감상평을 적어 둡니다."
+    },
+    movies: {
+      eyebrow: "MOVIE LOG",
+      title: ["영화로 남긴", "장면들"],
+      lead: "재미있게 본 영화의 포스터와 한마디, 감상평을 모읍니다."
+    },
+    diary: {
+      eyebrow: "MY DAY, MY HEART",
+      title: ["나의 하루", "마음 기록"],
+      lead: "그날의 마음을 날짜별로 적어 둡니다. 공개해도 괜찮은 기록만 작성해 주세요."
+    }
+  },
 
   /* ───────────── 1. 홈 ───────────── */
   home: {

@@ -2327,3 +2327,400 @@ body.family-open { overflow: hidden; }
   #sec-about .lb-glance li { padding: 6px 0; }
   #sec-about .mc-row { min-height: 28px; }
 }
+
+/* =========================================================
+   v2 — 5페이지(홈·학교생활·내 서재·영화·일기) · 3탭 마퀴 · 루티너 캘린더
+   딥 네이비 표지 · 파우더 하늘색 본문 · 샴페인 골드 #C59B57 미세 강조 유지
+   ========================================================= */
+.page-view[hidden] { display: none !important; }
+
+/* 상단 메뉴: 딱 5개(홈·학교생활·내 서재·영화·일기) — 390px 1줄, 잘림·가로스크롤 없음 */
+@media (max-width: 1040px) {
+  .primary-nav ul {
+    flex-wrap: nowrap; justify-content: center; gap: 0 2px;
+    overflow-x: visible; padding: 0 8px;
+  }
+  .primary-nav li { flex: 0 1 auto; }
+  .primary-nav a { padding: 12px 8px; font-size: .84rem; letter-spacing: 0; }
+}
+@media (max-width: 380px) {
+  .primary-nav a { padding: 11px 5px; font-size: .78rem; }
+}
+
+/* 페이지 머리말 (학교생활 · 내 서재 · 영화 · 일기) */
+.pg-head {
+  padding: clamp(26px, 4vw, 52px) 0 clamp(18px, 2.4vw, 28px);
+  background: linear-gradient(180deg, #EEF6FC 0%, #FAFBFD 100%);
+  border-bottom: 1px solid #CFE5F5;
+}
+.pg-eyebrow {
+  display: flex; align-items: center; gap: 12px; margin: 0 0 10px;
+  font-family: var(--sans); font-size: .64rem; font-weight: 600;
+  letter-spacing: .24em; text-transform: uppercase; color: #2F6E9F; line-height: 1.2;
+}
+.pg-eyebrow::before { content: ""; flex: 0 0 auto; width: 5px; height: 5px; background: #C59B57; transform: rotate(45deg); }
+.pg-title {
+  margin: 0; font-family: var(--serif-ko); font-weight: 500;
+  font-size: clamp(1.72rem, 4vw, 2.6rem); line-height: 1.26; letter-spacing: -.02em; color: var(--ink);
+}
+.pg-title span { display: block; }
+.pg-title::after { content: ""; display: block; width: 34px; height: 1px; margin-top: 10px; background: linear-gradient(90deg, #C59B57 0%, rgba(197,155,87,0) 100%); }
+.pg-lead { margin: 12px 0 0; font-family: var(--serif-ko); font-weight: 400; font-size: clamp(.94rem, 1.3vw, 1.06rem); line-height: 1.65; letter-spacing: -.01em; color: var(--ink-2); }
+
+/* 공통 슬림 안내 / 장문 본문 */
+.slim-guide { margin: 14px 0 0; font-size: 12px; color: #5B7189; line-height: 1.55; }
+.slim-empty {
+  display: block; margin: 0; padding: 12px 14px;
+  border: 1px dashed #CFE5F5; background: rgba(230, 243, 252, .45);
+  font-size: 12.5px; color: #4A6580; line-height: 1.55;
+}
+.prose {
+  margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: keep-all;
+  font-family: var(--sans); font-size: .93rem; line-height: 1.8; color: var(--ink-2);
+}
+
+/* 인스타그램 버튼 (@seoyul_1118) */
+.ig-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%;
+  border: 1px solid #E3CDA6; background: #FBF6EC; color: #A67F42;
+  text-decoration: none; transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease;
+}
+.ig-btn:hover, .ig-btn:focus-visible { background: #F6EBD8; border-color: #C59B57; color: #8C6730; transform: translateY(-1px); }
+.ig-btn .ig-icon { width: 20px; height: 20px; display: block; }
+.ig-btn--about { margin-top: 2px; }
+.footer-social { display: flex; align-items: center; gap: 8px; }
+.footer-social-handle { font-family: var(--serif-en); font-style: italic; font-size: .95rem; color: #5B7189; }
+.ig-btn--footer { width: 34px; height: 34px; }
+.ig-btn--footer .ig-icon { width: 18px; height: 18px; }
+
+/* 홈 · 소개: 이름 옆 인스타 버튼 + 요리를 시작한 계기 컴팩트 슬롯 */
+.lb-about-title-row { display: flex; align-items: flex-start; justify-content: flex-start; gap: 12px; }
+.lb-about-title-row .lb-title { flex: 0 1 auto; min-width: 0; }
+.lb-story-slot { margin-top: clamp(18px, 2.4vw, 28px); }
+.story-card { border: 1px solid #CFE5F5; border-left: 3px solid #C59B57; background: #FFFFFF; padding: 13px 16px 15px; }
+.story-card.is-empty { background: rgba(230, 243, 252, .35); border-style: dashed; border-left-style: solid; }
+.story-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.story-kicker { display: inline-flex; align-items: center; gap: 8px; font-family: var(--serif-ko); font-weight: 600; font-size: .96rem; letter-spacing: -.01em; color: var(--ink); line-height: 1.4; }
+.story-kicker::before { content: ""; width: 4px; height: 4px; background: #C59B57; transform: rotate(45deg); flex: 0 0 auto; }
+.story-date { font-family: var(--serif-en); font-style: italic; font-size: .92rem; color: #5B7189; white-space: nowrap; }
+.story-title { margin: 6px 0 0; font-family: var(--serif-ko); font-weight: 600; font-size: 1.02rem; color: var(--ink); line-height: 1.45; }
+.story-sub { margin: 2px 0 0; font-size: .82rem; color: #4A6580; }
+.story-photo { margin: 8px 0 0; border: 1px solid #CFE5F5; overflow: hidden; background: #EFF6FC; }
+.story-photo img { width: 100%; max-height: 340px; object-fit: cover; display: block; }
+.story-empty { margin: 4px 0 0; font-size: 12.5px; color: #4A6580; line-height: 1.55; }
+
+/* 홈 · 자격증 섹션 */
+.lb-certs .lb-wide-head { margin-bottom: clamp(14px, 2vw, 20px); }
+.lb-certs .mini-cert-summary { font-size: 13px; }
+
+/* 홈 · 3탭 마퀴 (포트폴리오 · 학교생활 사진) */
+.pm-tabs { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 12px; }
+.pm-tab {
+  appearance: none; flex: 0 0 auto; white-space: nowrap;
+  border: 1px solid #CFE5F5; background: #FFFFFF; color: #254361;
+  border-radius: 999px; padding: 7px 16px; font-family: var(--sans); font-size: .82rem; line-height: 1.3;
+  cursor: pointer; transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.pm-tab:hover { border-color: #5EA2D6; background: #E6F3FC; }
+.pm-tab.is-active, .pm-tab[aria-selected="true"] { background: #1D4B73; border-color: #1D4B73; color: #FFFFFF; font-weight: 600; }
+.pm-tab.is-active:hover, .pm-tab[aria-selected="true"]:hover { background: #2D6FA3; border-color: #2D6FA3; }
+
+.pm-wrap { position: relative; }
+.pm-viewport { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pm-viewport::-webkit-scrollbar { display: none; }
+.pm-viewport:focus-visible { outline: 1px solid #5EA2D6; outline-offset: 3px; }
+.pm-track {
+  display: flex; gap: 14px; width: max-content; padding: 2px 0 4px;
+  animation: pmScroll var(--pm-dur, 20s) linear infinite; will-change: transform;
+}
+.pm-wrap:hover .pm-track, .pm-wrap:focus-within .pm-track, .pm-wrap.is-paused .pm-track { animation-play-state: paused; }
+@keyframes pmScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - 7px)); }
+}
+@media (prefers-reduced-motion: reduce) { .pm-track { animation: none; } }
+
+.pm-item {
+  flex: 0 0 auto; width: min(62vw, 240px); margin: 0;
+  display: flex; flex-direction: column; text-decoration: none; color: inherit;
+  border: 1px solid #CFE5F5; background: #FFFFFF;
+}
+@media (min-width: 641px) { .pm-item { width: 272px; } }
+.pm-photo { position: relative; overflow: hidden; background: #E3F1FA; display: block; }
+.pm-photo img { width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; display: block; }
+.pm-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px 10px; }
+.pm-cap .badge { font-size: .72rem; padding: 1px 9px; color: #2F6E9F; border-color: #CFE5F5; background: #E6F3FC; }
+.pm-title {
+  flex: 1 1 auto; min-width: 0; font-family: var(--serif-ko); font-weight: 500; font-size: .9rem;
+  letter-spacing: -.01em; color: var(--ink); line-height: 1.45;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sg-item .pm-photo img { aspect-ratio: 16 / 10; }
+.sg-item:hover, .sg-item:focus-visible { border-color: #5EA2D6; }
+.pm-arrow {
+  position: absolute; top: calc(50% - 20px); transform: translateY(-50%); z-index: 2;
+  width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #CFE5F5; border-radius: 50%; background: rgba(250, 251, 253, .92);
+  color: #1D4B73; cursor: pointer; padding: 0; box-shadow: 0 2px 10px rgba(22, 46, 71, .10);
+  transition: background .2s ease, border-color .2s ease;
+}
+.pm-arrow:hover, .pm-arrow:focus-visible { background: #E6F3FC; border-color: #5EA2D6; }
+.pm-arrow svg { width: 15px; height: 15px; }
+.pm-prev { left: 6px; }
+.pm-next { right: 6px; }
+.pm-hint { margin: 10px 0 0; font-size: 11.5px; color: #5B7189; line-height: 1.5; }
+.pm-empty {
+  display: block; padding: 12px 14px; border: 1px dashed #CFE5F5; background: rgba(230, 243, 252, .45);
+  font-size: 12.5px; color: #4A6580; line-height: 1.55; text-decoration: none;
+}
+.pm-empty:hover, .pm-empty:focus-visible { border-color: #5EA2D6; background: #E6F3FC; color: #162E47; }
+
+/* 홈 · 내 서재 (사진만) */
+.lb-homelib .lb-wide-head, .lb-schoolphoto .lb-wide-head { margin-bottom: clamp(12px, 1.8vw, 18px); }
+.hlib-strip {
+  display: flex; gap: 12px; overflow-x: auto; padding: 2px 0 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.hlib-strip::-webkit-scrollbar { display: none; }
+.hlib-book {
+  flex: 0 0 auto; width: 92px; border: 1px solid #CFE5F5; background: #FFFFFF; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(22, 46, 71, .06); line-height: 0;
+}
+@media (min-width: 641px) { .hlib-book { width: 116px; } }
+.hlib-book img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+.hlib-book:hover, .hlib-book:focus-visible { border-color: #5EA2D6; }
+.hlib-empty {
+  display: block; padding: 11px 14px; border: 1px dashed #CFE5F5; background: rgba(230, 243, 252, .45);
+  font-size: 12.5px; color: #4A6580; line-height: 1.55; text-decoration: none;
+}
+.hlib-empty:hover, .hlib-empty:focus-visible { border-color: #5EA2D6; background: #E6F3FC; color: #162E47; }
+.hlib-more { margin-top: 14px; }
+
+/* 홈 · 루티너 스타일 월간 기록 캘린더 */
+.cal-card {
+  max-width: 560px; border: 1px solid #CFE5F5; background: #FFFFFF;
+  padding: 16px 14px 14px; box-shadow: 0 2px 14px rgba(22, 46, 71, .05);
+}
+@media (min-width: 841px) { .cal-card { padding: 20px 22px 18px; } }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cal-title { margin: 0; font-family: var(--serif-ko); font-weight: 600; font-size: 1.06rem; color: var(--ink); letter-spacing: -.01em; line-height: 1.3; }
+.cal-title .cal-year { font-family: var(--serif-en); font-style: italic; font-weight: 500; font-size: 1.02em; color: #A67F42; margin-right: 3px; }
+.cal-title b { font-weight: 600; }
+.cal-nav {
+  appearance: none; width: 32px; height: 32px; padding: 0; border: 1px solid #CFE5F5; border-radius: 50%;
+  background: #FFFFFF; color: #1D4B73; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+.cal-nav:hover, .cal-nav:focus-visible { background: #E6F3FC; border-color: #5EA2D6; }
+.cal-nav svg { width: 14px; height: 14px; }
+.cal-legend {
+  list-style: none; margin: 0 0 8px; padding: 0;
+  display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 10px;
+  font-size: 11px; color: #4A6580; line-height: 1.4;
+}
+.cal-legend li { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cal-legend i { width: 6px; height: 6px; border-radius: 50%; background: var(--c, #ccc); display: inline-block; flex: 0 0 auto; }
+.cal-wds, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-wds span { text-align: center; font-size: 11px; color: #5B7189; padding: 2px 0 5px; line-height: 1.2; }
+.cal-wds .is-sun { color: #C9736D; }
+.cal-wds .is-sat { color: #4A93CB; }
+.cal-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+  min-height: 42px; padding: 4px 0 2px; background: transparent; border: 0; border-radius: 8px;
+  font-family: inherit; color: var(--ink-2);
+}
+.cal-cell.is-blank { pointer-events: none; }
+.cal-day { cursor: pointer; }
+.cal-day:hover { background: #EEF6FC; }
+.cal-num {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  font-family: var(--serif-en); font-size: 13.5px; line-height: 1; color: var(--ink);
+}
+.cal-day.is-today .cal-num { box-shadow: inset 0 0 0 1px #8CC0E6; color: #1D4B73; font-weight: 600; background: #F4FAFF; }
+.cal-day.is-sel { background: #E6F3FC; box-shadow: inset 0 0 0 1px #9EC8E8; }
+.cal-dots { display: flex; align-items: center; gap: 3px; height: 6px; }
+.cal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--c, #ccc); display: block; }
+.cal-detail { margin-top: 10px; padding-top: 10px; border-top: 1px solid #CFE5F5; }
+.cal-detail-date { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: #2F6E9F; line-height: 1.4; }
+.cal-detail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cal-entry {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px;
+  border: 1px solid #CFE5F5; background: #F7FBFF; text-decoration: none;
+  font-size: 12.5px; color: var(--ink); line-height: 1.4;
+}
+.cal-entry:hover, .cal-entry:focus-visible { border-color: #5EA2D6; background: #E6F3FC; }
+.cal-entry .cal-bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: 0 0 auto; }
+.cal-entry-cat { flex: 0 0 auto; color: #4A6580; }
+.cal-entry-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif-ko); font-weight: 500; }
+.cal-go { flex: 0 0 auto; color: #2F6E9F; font-size: 11.5px; }
+.cal-hint { margin: 10px 0 0; text-align: center; font-size: 12px; color: #5B7189; line-height: 1.5; }
+
+/* 학교생활 페이지 — 학기 6칸 + 11개 항목 아코디언 */
+.lb-schoolpage, .lb-library, .lb-movies, .lb-diarypage { padding-top: clamp(20px, 2.8vw, 34px); }
+.sem-bar { margin: 0 0 12px; }
+.sem-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.sem-chip {
+  appearance: none; border: 1px solid #CFE5F5; background: #FFFFFF; color: #254361;
+  border-radius: 999px; padding: 8px 0; font-family: var(--sans); font-size: .84rem;
+  cursor: pointer; text-align: center; line-height: 1.2;
+  transition: background .2s ease, border-color .2s ease, color .2s ease;
+}
+.sem-chip:hover { border-color: #5EA2D6; background: #E6F3FC; }
+.sem-chip.is-active, .sem-chip[aria-pressed="true"] { background: #1D4B73; border-color: #1D4B73; color: #FFFFFF; font-weight: 600; }
+.sc-sem-note { margin: 0 0 8px; font-size: 12px; color: #5B7189; line-height: 1.4; }
+.sc-card { border: 1px solid #CFE5F5; background: #FFFFFF; }
+.sc-card + .sc-card { margin-top: 6px; }
+.sc-summary {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px; min-height: 44px;
+  cursor: pointer; list-style: none;
+}
+.sc-summary::-webkit-details-marker { display: none; }
+.sc-summary:hover { background: #EEF6FC; }
+.sc-card[open] > .sc-summary { background: #EEF6FC; border-bottom: 1px solid #CFE5F5; }
+.sc-no { flex: 0 0 22px; font-family: var(--serif-en); font-style: italic; font-size: .96rem; color: #A67F42; }
+.sc-name {
+  flex: 1 1 auto; min-width: 0; font-family: var(--serif-ko); font-weight: 500; font-size: .98rem;
+  color: var(--ink); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sc-count {
+  flex: 0 0 auto; min-width: 22px; text-align: center; font-family: var(--serif-en); font-style: italic;
+  font-size: .84rem; color: #1D4B73; background: #E6F3FC; border: 1px solid #CFE5F5; border-radius: 999px;
+  padding: 0 6px; line-height: 1.55;
+}
+.sc-chevron { flex: 0 0 auto; width: 14px; height: 14px; color: #4A93CB; transition: transform .2s ease; }
+.sc-card[open] .sc-chevron { transform: rotate(180deg); }
+.sc-body { padding: 10px 12px 14px; }
+@media (min-width: 641px) {
+  .sc-summary { padding: 13px 16px; }
+  .sc-name { font-size: 1.04rem; }
+  .sc-body { padding: 12px 16px 16px; }
+}
+.sc-guide { margin: 0; font-size: .88rem; color: #4A6580; line-height: 1.6; }
+.sc-months { margin: 6px 0 0; font-size: 12px; color: #2F6E9F; letter-spacing: .02em; line-height: 1.5; }
+.sc-month + .sc-month { margin-top: 12px; }
+.sc-month-label { margin: 0 0 6px; font-family: var(--serif-en); font-style: italic; font-weight: 600; font-size: .96rem; color: #A67F42; line-height: 1.3; }
+.sc-month-list { display: grid; gap: 10px; }
+.sc-entry { border: 1px solid #CFE5F5; background: #F9FCFF; padding: 10px 12px; }
+.sc-entry-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sc-entry-tag { font-size: 11.5px; color: #2F6E9F; background: #E6F3FC; border: 1px solid #CFE5F5; border-radius: 999px; padding: 1px 9px; line-height: 1.6; }
+.sc-entry-date { margin-left: auto; font-family: var(--serif-en); font-style: italic; font-size: .9rem; color: #5B7189; white-space: nowrap; }
+.sc-entry-title { margin: 2px 0 0; font-family: var(--serif-ko); font-weight: 600; font-size: 1rem; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.sc-entry-photo { margin: 8px 0 0; overflow: hidden; border: 1px solid #CFE5F5; background: #EFF6FC; }
+.sc-entry-photo img { width: 100%; max-height: 360px; object-fit: cover; display: block; }
+
+/* 내 서재 페이지 */
+.lib-list { display: grid; gap: 12px; }
+.lib-card { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; border: 1px solid #CFE5F5; background: #FFFFFF; padding: 12px; }
+@media (min-width: 641px) { .lib-card { grid-template-columns: 132px minmax(0, 1fr); gap: 22px; padding: 16px 18px; } }
+.lib-cover img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border: 1px solid #CFE5F5; display: block; }
+.lib-cover-empty { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; background: #EEF6FC; border: 1px solid #CFE5F5; color: #5EA2D6; }
+.lib-cover-empty .icon { width: 26px; height: 26px; }
+.lib-date { margin: 0; font-family: var(--serif-en); font-style: italic; font-size: .92rem; color: #A67F42; line-height: 1.4; }
+.lib-title { margin: 2px 0 0; font-family: var(--serif-ko); font-weight: 600; font-size: 1.05rem; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.lib-author { margin: 2px 0 0; font-size: .82rem; color: #4A6580; line-height: 1.5; }
+.lib-body .prose { margin-top: 6px; }
+
+/* 영화 페이지 */
+.mv-list { display: grid; gap: 12px; }
+.mv-card { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; border: 1px solid #CFE5F5; background: #FFFFFF; padding: 11px; }
+@media (min-width: 641px) { .mv-card { grid-template-columns: 120px minmax(0, 1fr); gap: 20px; padding: 15px 18px; } }
+.mv-poster img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: 1px solid #CFE5F5; display: block; }
+.mv-poster-empty { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 2 / 3; background: #EEF6FC; border: 1px solid #CFE5F5; color: #5EA2D6; }
+.mv-poster-empty .icon { width: 24px; height: 24px; }
+.mv-title { margin: 0; font-family: var(--serif-ko); font-weight: 600; font-size: 1.02rem; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.mv-year { font-family: var(--serif-en); font-style: italic; font-weight: 500; color: #A67F42; font-size: .95em; }
+.mv-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 3px 0 0; font-size: .8rem; color: #4A6580; line-height: 1.4; }
+.mv-date { font-family: var(--serif-en); font-style: italic; color: #5B7189; margin-left: auto; white-space: nowrap; }
+.mv-body .prose { margin-top: 6px; }
+
+/* 일기 페이지 — 접힌 줄은 날짜 1줄, 펼치면 장문 다단락 + 사진 + 선생님 한마디 */
+.diary-notice { margin: 0 0 10px; font-size: 12px; color: #4A6580; line-height: 1.5; }
+.diary-list { border-top: 1px solid #CFE5F5; }
+.diary-item { border-bottom: 1px solid #CFE5F5; background: #FFFFFF; }
+.diary-sum { display: flex; align-items: center; gap: 8px; padding: 13px 6px; min-height: 46px; cursor: pointer; list-style: none; }
+.diary-sum::-webkit-details-marker { display: none; }
+.diary-sum:hover { background: #F4FAFF; }
+.diary-date {
+  flex: 0 1 auto; min-width: 0; font-family: var(--serif-ko); font-weight: 500; font-size: .98rem;
+  color: var(--ink); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.diary-badge {
+  flex: 0 0 auto; font-size: 11px; color: #1D4B73; background: #E6F3FC; border: 1px solid #CFE5F5;
+  border-radius: 999px; padding: 1px 9px; line-height: 1.6; white-space: nowrap;
+}
+.diary-chevron { flex: 0 0 auto; margin-left: auto; width: 14px; height: 14px; color: #4A93CB; transition: transform .2s ease; }
+.diary-item[open] .diary-chevron { transform: rotate(180deg); }
+.diary-item[open] .diary-sum { background: #F4FAFF; }
+.diary-body { padding: 4px 6px 18px; }
+.diary-title { margin: 0 0 8px; font-family: var(--serif-ko); font-weight: 600; font-size: 1.06rem; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.diary-photo { margin: 0 0 10px; border: 1px solid #CFE5F5; overflow: hidden; background: #EFF6FC; }
+.diary-photo img { width: 100%; height: auto; max-height: 520px; object-fit: cover; display: block; }
+.diary-body .prose { margin-top: 0; font-family: var(--serif-ko); font-size: .98rem; line-height: 1.85; color: var(--ink); }
+.diary-teacher { margin: 14px 0 0; padding: 10px 12px; border: 1px solid #CFE5F5; border-left: 3px solid #5EA2D6; background: #EEF6FC; }
+.diary-teacher-who { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #2F6E9F; line-height: 1.4; }
+.diary-teacher .prose { margin: 0; font-family: var(--sans); font-size: .9rem; line-height: 1.7; color: var(--ink-2); }
+
+/* 가족 관리 모달 — v2 추가 칸 */
+.family-check { display: flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--ink); line-height: 1.5; cursor: pointer; }
+.family-check input { width: 18px; height: 18px; accent-color: #1D4B73; flex: 0 0 auto; margin: 0; }
+#familyBodyText { min-height: 180px; resize: vertical; line-height: 1.7; }
+.family-field textarea { resize: vertical; }
+
+/* =========================================================
+   홈 소개 정밀 정리 (2027-01-01 지시)
+   · 하늘색 합격 박스 제거 · 01/02/03 + 36px 원형 아이콘 일직선 정렬
+   · Seoyul at a glance → 성장 타임라인 → 자격증 & 도전 구분선 여백 2배
+   ========================================================= */
+#sec-about .lb-about-aside { padding: 16px 14px 6px; border-top: 1px solid var(--ink); }
+.lb-glance li {
+  display: grid; grid-template-columns: 26px 36px minmax(0, 1fr);
+  align-items: start; column-gap: 12px; padding: 12px 0;
+}
+.lb-glance .g-no {
+  width: 26px; margin: 0; align-self: center; text-align: left;
+  font-family: var(--serif-en); font-style: italic; font-size: 1rem; line-height: 1; color: #A67F42;
+}
+.lb-glance .g-icon {
+  width: 36px; height: 36px; margin: 0; flex: 0 0 auto; align-self: center;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #CFE5F5; border-radius: 50%; background: #FFFFFF; color: #2F6E9F;
+}
+.lb-glance .g-icon .icon { width: 17px; height: 17px; }
+.lb-glance .g-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-top: 2px; }
+
+#sec-about .lb-about-merged { margin-top: 28px; padding-top: 20px; gap: 0; }
+#sec-about .lb-merged-block + .lb-merged-block { margin-top: 28px; padding-top: 20px; border-top: 1px solid #CFE5F5; }
+
+@media (min-width: 861px) {
+  .lb-about-aside { padding: 16px 8px 8px 20px; }
+}
+@media (max-width: 640px) {
+  #sec-about .lb-about-aside { padding: 14px 12px 4px; }
+  #sec-about .lb-glance li { padding: 10px 0; column-gap: 10px; grid-template-columns: 24px 36px minmax(0, 1fr); }
+  #sec-about .lb-glance .g-no { width: 24px; font-size: .95rem; }
+  #sec-about .lb-about-merged { margin-top: 26px; padding-top: 18px; gap: 0; }
+  #sec-about .lb-merged-block + .lb-merged-block { margin-top: 28px; padding-top: 20px; }
+}
+
+/* =========================================================
+   대학·유학 「비교하며 알아볼 내용」(01~04) 초슬림 — 높이 1/3 (2027-01-01 지시)
+   ========================================================= */
+.lb-schools .lb-form-guide { margin-top: 22px; }
+.lb-schools .lb-form-guide .lb-mini-label { margin-bottom: 8px; font-size: .9rem; }
+.lb-schools .lb-form-guide .form-grid { border-top: 1px solid #CFE5F5; }
+.lb-schools .lb-form-guide .form-card { padding: 9px 0; gap: 10px; align-items: baseline; }
+.lb-schools .lb-form-guide .form-card:nth-child(even) { padding-left: 0; border-left: 0; }
+.lb-schools .lb-form-guide .form-no { flex: 0 0 24px; min-width: 24px; font-size: .95rem; line-height: 1.35; color: #A67F42; }
+.lb-schools .lb-form-guide .form-card h3 { margin: 0 0 1px; font-size: 13.5px; line-height: 1.4; font-weight: 600; }
+.lb-schools .lb-form-guide .form-card p { font-size: 11px; line-height: 1.45; color: #4A6580; }
+.lb-schools .lb-form-guide .form-card .m-br { display: none; }
+@media (min-width: 641px) {
+  .lb-schools .lb-form-guide .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 26px; }
+  .lb-schools .lb-form-guide .form-card:nth-child(even) { padding-left: 26px; border-left: 1px solid #CFE5F5; }
+  .lb-schools .lb-form-guide .form-card h3 { font-size: .84rem; }
+  .lb-schools .lb-form-guide .form-card p { font-size: 11.5px; }
+}
+
+/* 슬림 안내 한 줄 박스 여백·글씨 미세 조정 */
+.hlib-empty, .pm-empty { font-size: 11.5px; padding: 9px 12px; }

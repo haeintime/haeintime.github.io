@@ -56,6 +56,12 @@
           <span class="footer-dot" aria-hidden="true">·</span>
           <span>2026</span>
         </div>
+        <div class="footer-social">
+          <a class="ig-btn ig-btn--footer" href="https://www.instagram.com/seoyul_1118/" target="_blank" rel="noopener noreferrer" aria-label="한서율 인스타그램 @seoyul_1118" title="인스타그램 @seoyul_1118">
+            <svg class="ig-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17.2" cy="6.8" r="1.15" fill="currentColor"/></svg>
+          </a>
+          <span class="footer-social-handle">@seoyul_1118</span>
+        </div>
         <button type="button" class="family-admin-link" id="familyAdminOpen">가족 관리</button>
       </div>
     </div>
@@ -112,12 +118,57 @@
             <legend class="family-label">어디에 올릴까요</legend>
             <div class="family-section-pick" id="familySectionPick" role="group" aria-label="섹션 선택"></div>
           </fieldset>
-          <div class="family-field">
-            <label class="family-label" for="familyTitle">제목</label>
-            <input id="familyTitle" type="text" maxlength="200" placeholder="예: 한식조리기능사" autocomplete="off" required>
+          <div class="family-field" id="familySchoolField" hidden>
+            <div class="family-row">
+              <div class="family-field">
+                <label class="family-label" for="familySemester">학기</label>
+                <select id="familySemester"></select>
+              </div>
+              <div class="family-field">
+                <label class="family-label" for="familySub">세부 항목</label>
+                <select id="familySub"></select>
+              </div>
+            </div>
+          </div>
+          <div class="family-field" id="familyYearField" hidden>
+            <label class="family-label" for="familyYear">개봉연도</label>
+            <input id="familyYear" type="text" maxlength="60" placeholder="예: 2024" autocomplete="off">
+          </div>
+          <div class="family-field" id="familyTeacherField" hidden>
+            <div class="family-row">
+              <div class="family-field">
+                <label class="family-label" for="familyTeacherWho">한마디 선생님</label>
+                <select id="familyTeacherWho">
+                  <option value="">없음</option>
+                  <option value="담임쌤">담임쌤</option>
+                  <option value="진로쌤">진로쌤</option>
+                </select>
+              </div>
+              <div class="family-field">
+                <label class="family-label" for="familyTeacher">한마디 (선택)</label>
+                <input id="familyTeacher" type="text" maxlength="300" placeholder="예: 오늘 하루도 수고했어" autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <div class="family-field family-featured-field" id="familyFeaturedField" hidden>
+            <label class="family-check"><input type="checkbox" id="familyFeatured"> <span>대표 포트폴리오 (홈 사진 흐름 맨 앞에)</span></label>
+            <div class="family-row">
+              <div class="family-field">
+                <label class="family-label" for="familyTrack">분류 (홈 탭)</label>
+                <select id="familyTrack">
+                  <option value="작품">작품</option>
+                  <option value="한식실습">한식실습</option>
+                  <option value="제과실습">제과실습</option>
+                </select>
+              </div>
+            </div>
           </div>
           <div class="family-field">
-            <label class="family-label" for="familySubtitle">부제 · 기관</label>
+            <label class="family-label" for="familyTitle" id="familyTitleLabel">제목</label>
+            <input id="familyTitle" type="text" maxlength="200" placeholder="예: 한식조리기능사" autocomplete="off" required>
+          </div>
+          <div class="family-field" id="familySubtitleField">
+            <label class="family-label" for="familySubtitle" id="familySubtitleLabel">부제 · 기관</label>
             <input id="familySubtitle" type="text" maxlength="300" placeholder="예: 한국산업인력공단 / 기관명" autocomplete="off">
           </div>
           <div class="family-row">
@@ -130,13 +181,13 @@
               </select>
             </div>
             <div class="family-field">
-              <label class="family-label" for="familyDate">날짜</label>
+              <label class="family-label" for="familyDate" id="familyDateLabel">날짜</label>
               <input id="familyDate" type="text" maxlength="40" placeholder="예: 2027.01.15" autocomplete="off">
             </div>
           </div>
           <div class="family-field">
-            <label class="family-label" for="familyBodyText">내용</label>
-            <textarea id="familyBodyText" rows="4" maxlength="5000" placeholder="서율이의 기록을 남겨 주세요"></textarea>
+            <label class="family-label" for="familyBodyText" id="familyBodyLabel">내용</label>
+            <textarea id="familyBodyText" rows="8" placeholder="서율이의 기록을 남겨 주세요"></textarea>
           </div>
           <div class="family-field family-photo-field">
             <span class="family-label" id="familyPhotoLabel">사진 (선택)</span>
