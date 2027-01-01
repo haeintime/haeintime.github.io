@@ -406,8 +406,8 @@
 
   function footerHtmlReal() {
     return '<footer class="app-footer">' +
-      '<span class="live-badge"><i></i>실데이터 · Supabase RLS</span>' +
-      '<p class="footer-note">로그인한 계정의 역할·권한에 따라 서버에서 행이 제한됩니다.<br>NH 충청GA 통합 현장 허브 · 충청GA지점</p>' +
+      '<img class="footer-logo" src="nhfire-logo.png" alt="NH농협손해보험" width="744" height="116">' +
+      '<p class="footer-note">NH 충청GA 통합 현장 허브 · 충청GA지점</p>' +
     '</footer>';
   }
 

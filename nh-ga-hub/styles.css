@@ -390,7 +390,8 @@ ul, ol { padding: 0; list-style: none; }
 .off-chip:active { border-color: #BBD8F3; }
 
 /* ---------- 푸터 ---------- */
-.app-footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+.app-footer { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; }
+.footer-logo { display: block; height: 20px; width: auto; margin: 0 auto 8px; }
 .footer-badge {
   display: inline-flex; align-items: center; gap: 5px;
   background: #FFF8E1; border: 1px solid #FBE3A0; color: var(--amber);
