@@ -1546,3 +1546,94 @@ ul, ol { padding: 0; list-style: none; }
    ===================================================================== */
 .branch-more { width: 100%; display: flex; align-items: center; justify-content: center; gap: 2px; border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep); border-radius: 12px; padding: 10px 0; margin-top: 8px; font-size: 12.5px; font-weight: 800; letter-spacing: -.02em; }
 .branch-more:active { background: #E4F1FE; }
+
+/* =====================================================================
+   v27 — 홈 기본 개인화·전환 · 뒤로가기(<) · 홈 일정 월/주/일 · 지사 카드 보정
+          사용인 표기 · 가동 배지 이름 옆 고정 · 실적 아래 전월 대비 · 수정/삭제 버튼
+   ===================================================================== */
+
+/* ---------- 상단 이전으로 가기 < 버튼 (모달·시트·하위 탭에서만 표시) ---------- */
+.hdr-back-btn {
+  flex: none; width: 24px; height: 24px; padding: 0; margin-right: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid #BBD8F3; background: var(--sky-soft); color: var(--blue-deep);
+  border-radius: 999px;
+}
+.hdr-back-btn[hidden] { display: none; }
+.hdr-back-btn svg { width: 12px; height: 12px; display: block; }
+.hdr-back-btn:active { background: var(--sky); }
+
+/* ---------- 홈 오늘 일정: 제목 옆 월별·주별·일별 인플레이스 전환 ---------- */
+.home-sched-head { flex-wrap: wrap; row-gap: 2px; align-items: center; }
+.home-sched-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.hs-view-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); background: var(--soft); border-radius: 999px; flex: none; }
+.hs-vbtn {
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 11px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2;
+  padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+}
+.hs-vbtn.on { background: var(--blue-deep); color: #fff; box-shadow: 0 1px 4px rgba(0, 74, 146, .22); }
+.hs-vbtn:active { filter: brightness(.96); }
+.home-sched-head .section-sub { font-size: 10.5px; }
+
+/* ---------- 지사 카드 v27: 가동/미가동 이름 옆 고정 · 사용인 · 실적 아래 전월 대비 ---------- */
+.branch-card .bc-main { gap: 7px; }
+.branch-card .agency-top { flex-wrap: wrap; row-gap: 3px; align-items: center; }
+.branch-card .agency-name-line { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.branch-card .agency-name-line .agency-name { min-width: 0; flex: 0 1 auto; }
+.branch-card .agency-name-line .badge { flex: none; white-space: nowrap; font-size: 9.5px; padding: 1px 6px; }
+.branch-card .branch-sub-line { min-width: 0; gap: 4px; }
+.branch-card .branch-sub-line .hq-chip { max-width: 42%; }
+.branch-card .branch-sub-line .agency-sub { flex: 1 1 auto; min-width: 0; font-size: 10px; letter-spacing: -.03em; }
+.branch-card .agency-amt { gap: 0; }
+.branch-card .agency-amt .amt-delta { display: flex; flex-direction: column; align-items: flex-end; gap: 0; font-weight: 800; line-height: 1.2; white-space: nowrap; margin-top: 1px; }
+.branch-card .agency-amt .amt-delta .ad-v { font-size: 10px; font-weight: 800; }
+.branch-card .agency-amt .amt-delta .ad-r { font-size: 9px; font-weight: 700; opacity: .92; }
+.branch-card .agency-amt .amt-delta.up { color: var(--up); }
+.branch-card .agency-amt .amt-delta.down { color: var(--down); }
+.branch-card .agency-amt .amt-delta.flat { color: var(--muted); }
+@media (max-width: 380px) {
+  .branch-card .bc-main { gap: 5px; }
+  .branch-card .agency-name { font-size: 13.5px; }
+  .branch-card .chev { width: 13px; height: 13px; }
+  .branch-card .agency-amt b { font-size: 14px; }
+}
+
+/* ---------- 홈 오늘 방문 대리점 아래 + 요청일지 작성 버튼 ---------- */
+.vc-req-add { border-style: solid; border-color: var(--blue); background: var(--blue); color: #fff; }
+.vc-req-add:active { background: var(--blue-deep); }
+
+/* ---------- 오늘 방문 대리점 행: 이름(탭=상세) + 수정 · 삭제 텍스트 버튼 ---------- */
+.vc-chips { flex-direction: column; gap: 5px; }
+.vc-row { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; }
+.vc-row .vc-chip { flex: 1 1 auto; min-width: 0; }
+.vc-row .vc-chip-name { flex: 1 1 auto; max-width: none; }
+.vc-row-acts { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.vc-row-btn {
+  border: 1px solid var(--line); background: #fff; color: var(--blue-deep);
+  border-radius: 8px; padding: 4px 8px; font-size: 10.5px; font-weight: 800;
+  line-height: 1.3; letter-spacing: -.01em; white-space: nowrap;
+}
+.vc-row-btn.del { color: var(--down); border-color: #F3C1BC; background: var(--down-bg); }
+.vc-row-btn:active { filter: brightness(.96); }
+.vc-detail-acts { display: flex; gap: 6px; margin-top: 12px; }
+.vc-detail-acts .vc-edit {
+  flex: none; border: 1px solid var(--line); background: #fff; color: var(--blue-deep);
+  border-radius: 14px; padding: 12px 14px; font-size: 13.5px; font-weight: 800; letter-spacing: -.02em;
+}
+.vc-detail-acts .vc-cancel { flex: 1 1 auto; margin-top: 0; }
+
+/* ---------- 요청일지 행: 수정 · 삭제 텍스트 버튼 (× 아이콘 제거) ---------- */
+.req-row-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.req-act-btn {
+  border: 1px solid var(--line); background: #fff; color: var(--blue-deep);
+  border-radius: 8px; padding: 3px 8px; font-size: 10.5px; font-weight: 800;
+  line-height: 1.3; letter-spacing: -.01em; white-space: nowrap;
+}
+.req-act-btn.del { color: var(--down); border-color: #F3C1BC; background: var(--down-bg); }
+.req-act-btn:active { filter: brightness(.96); }
+
+/* ---------- 범위 바: 내 담당 | 전체 보기 (교육·설계매니저) ---------- */
+.scope-mine-bar .admin-scope-btn { padding: 3px 14px; font-size: 11.5px; }
+/* 오늘 방문 대리점 상세: 2칸 균등 요약(본점 | 오늘 방문) */
+.drill-stats.two { grid-template-columns: repeat(2, 1fr); }

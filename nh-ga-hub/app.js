@@ -52,10 +52,16 @@
   function defaultScopeForProfile(p) {
     p = p || {};
     if (p.role === 'branch_manager') return 'all';
+    if (p.role === 'edu_manager' || p.role === 'sales_manager') return 'mine';
     var rc = String(p.region_id || p.region_code || '').trim();
     if (rc === 'sejong') return 'chungbuk';
     if (rc === 'chungnam' || rc === 'daejeon' || rc === 'chungbuk') return rc;
     return 'all';
+  }
+  function scopeLabelOf(scope) {
+    if (scope === 'mine') return '내 담당';
+    if (scope === 'all') return '전체';
+    return adminScopeLabel(scope);
   }
 
   /* 일정 탭 기본 지점 필터 (v23 #26696) — 로그인한 사람의 소속 지점 '전체'로 시작, 지점장은 전체.
@@ -293,6 +299,11 @@
     showAllBranchesRank: false,
     isAdmin: false,
     adminScope: 'all',
+    scope: 'all',          // 현재 열람 범위: all | chungnam | daejeon | chungbuk | mine (v27)
+    homeSchedView: 'day',  // 홈 오늘 일정 인플레이스 보기: month | week | day (기본 day = 오늘)
+    editingId: null,       // 요청일지/방문 대리점 수정 중인 visit_logs id (v27)
+    editingIsVisitCheck: false,
+    editingPlace: '',
     raw: null,
     branches: [],
     branchQuery: '',
@@ -667,17 +678,24 @@
     return null;
   }
   function visitCheckChipHtml(v) {
-    return '<button type="button" class="vc-chip" data-action="open-visitcheck" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 방문 상세와 취소">' ) +
-      '<span class="vc-chip-dot"></span><span class="vc-chip-name">' + esc(v.place || '지사 미지정') + '</span><span class="vc-chip-x" aria-hidden="true">×</span></button>';
+    var acts = '';
+    if (canEditVisit(v)) acts += '<button type="button" class="vc-row-btn" data-action="edit-visit" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 수정') + '">수정</button>';
+    if (canDeleteReq(v)) acts += '<button type="button" class="vc-row-btn del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 삭제') + '">삭제</button>';
+    return '<span class="vc-row" data-vc-id="' + esc(v.id) + '">' +
+      '<button type="button" class="vc-chip" data-action="open-visitcheck" data-id="' + esc(v.id) + '" aria-label="' + esc((v.place || '') + ' 방문 상세') + '">' +
+        '<span class="vc-chip-dot"></span><span class="vc-chip-name">' + esc(v.place || '지사 미지정') + '</span></button>' +
+      (acts ? '<span class="vc-row-acts">' + acts + '</span>' : '') +
+    '</span>';
   }
-  function visitCheckCardHtml() {
+  function visitCheckCardHtml(showReq) {
     if (state.mode !== 'real') return '';
     var list = todayVisitChecks();
     return '<section class="section vc-sec">' +
-      '<div class="section-head"><h2 class="section-title">📍 ' + VISIT_CHECK_TITLE + ' ' + list.length + '곳</h2><span class="section-sub">' + (list.length ? '탭해서 상세 · 취소' : '한 번에 한 곳씩') + '</span></div>' +
+      '<div class="section-head"><h2 class="section-title">📍 ' + VISIT_CHECK_TITLE + ' ' + list.length + '곳</h2><span class="section-sub">' + (list.length ? '탭해서 상세 · 수정 · 삭제' : '한 번에 한 곳씩') + '</span></div>' +
       '<div class="vc-card">' +
         (list.length ? '<div class="vc-chips">' + list.map(visitCheckChipHtml).join('') + '</div>' : '<p class="vc-empty">오늘 다녀온 대리점을 톡 눌러 남겨보세요.</p>') +
         '<button type="button" class="vc-add" data-action="open-visitcheck-sheet">＋ 오늘 방문 대리점 추가</button>' +
+        (showReq ? '<button type="button" class="vc-add vc-req-add" data-action="open-request-sheet">＋ 요청일지 작성</button>' : '') +
       '</div>' +
     '</section>';
   }
@@ -735,28 +753,30 @@
     for (var i = 0; i < state.branches.length; i++) if (state.branches[i].id === v.branchId) { b = state.branches[i]; break; }
     var sheet = document.getElementById('agency-sheet');
     var h = '<div class="sheet-handle"></div>' +
-      '<div class="sheet-head"><div><span class="sheet-kicker">' + VISIT_CHECK_TITLE + ' · ' + esc(fmtDateKr(new Date(v.ts))) + ' ' + esc(hhmm(v.ts)) + '</span><h3 class="sheet-title">' + esc(v.place || '지사 미지정') + '</h3></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">' + VISIT_CHECK_TITLE + ' · ' + esc(fmtDateKr(new Date(v.ts))) + '</span><h3 class="sheet-title">' + esc(v.place || '지사 미지정') + '</h3></div>' +
         '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
       '<div class="sheet-badges"><span class="badge badge-blue">방문</span>' + (b && b.regionName ? '<span class="hq-chip">' + esc(b.regionName) + '</span>' : '') + '</div>' +
-      '<div class="drill-stats">' +
-        '<div><span>기록 시각</span><b>' + esc(hhmm(v.ts)) + '</b></div>' +
+      '<div class="drill-stats two">' +
         '<div><span>본점</span><b>' + esc((b && b.hqName) || '–') + '</b></div>' +
         '<div><span>오늘 방문</span><b>' + todayVisitChecks().length + '곳</b></div>' +
       '</div>' +
-      (b && b.amount ? '<div class="drill-stats"><div><span>11월 순실적</span><b>' + esc(won(b.amount)) + '</b></div><div><span>양수 가동</span><b>' + (b.activePeople != null ? b.activePeople + '명' : '–') + '</b></div><div><span>10만원 이상</span><b>' + (b.active10 != null ? b.active10 + '명' : '–') + '</b></div></div>' : '') +
+      (b && b.amount ? '<div class="drill-stats"><div><span>11월 순실적</span><b>' + esc(won(b.amount)) + '</b></div><div><span>사용인 가동</span><b>' + (b.activePeople != null ? b.activePeople + '명' : '–') + '</b></div><div><span>10만원 이상</span><b>' + (b.active10 != null ? b.active10 + '명' : '–') + '</b></div></div>' : '') +
       '<p class="sheet-note">' + VISIT_CHECK_TITLE + ' · 내 계정 기록</p>';
-    if (canDeleteReq(v)) h += '<button type="button" class="vc-cancel" data-action="vc-delete" data-id="' + esc(v.id) + '">방문 기록 취소</button>';
+    if (canEditVisit(v) || canDeleteReq(v)) h += '<div class="vc-detail-acts">' +
+      (canEditVisit(v) ? '<button type="button" class="vc-edit" data-action="edit-visit" data-id="' + esc(v.id) + '">수정</button>' : '') +
+      (canDeleteReq(v) ? '<button type="button" class="vc-cancel" data-action="vc-delete" data-id="' + esc(v.id) + '">삭제</button>' : '') + '</div>';
     sheet.innerHTML = h;
     openSheet(sheet);
     sheet.scrollTop = 0;
   }
   function deleteVisitCheck(id) {
     if (state.mode !== 'real') return;
+    if (!window.confirm('정말 삭제할까요?')) return;
     REAL.deleteVisit(id).then(function () { return reloadRealVisits(); }).then(function () {
       closeSheets();
       rerenderKeepScroll();
-      toast('방문 기록을 취소했습니다');
-    }).catch(function (err) { toast('취소 실패: ' + (err.message || err)); });
+      toast('방문 기록을 삭제했습니다');
+    }).catch(function (err) { toast('삭제 실패: ' + (err.message || err)); });
   }
 
   /* =====================================================================
@@ -1069,7 +1089,12 @@
   function reqBranchOptionsHtml() {
     var q = String(state.reqForm.q || '').trim();
     var list = state.branches.filter(function (b) { return branchMatchesQuery(b, q); });
-    return '<option value="">지사 선택</option>' + list.map(function (b) {
+    var opts = '<option value="">지사 선택</option>';
+    /* 수정 중인 기존 지사가 현재 범위(내 담당 등) 밖이어도 선택값이 사라지지 않게 유지 */
+    if (state.reqForm.branchId && !list.some(function (b) { return b.id === state.reqForm.branchId; })) {
+      opts += '<option value="' + esc(state.reqForm.branchId) + '" selected>' + esc(state.editingPlace || '기존 지사') + ' (기존)</option>';
+    }
+    return opts + list.map(function (b) {
       return '<option value="' + esc(b.id) + '"' + (state.reqForm.branchId === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(b.hqName || '') + '</option>';
     }).join('');
   }
@@ -1080,7 +1105,7 @@
     var hasAbs = f.absenceType && f.absenceType !== 'none';
     sheet.innerHTML =
       '<div class="sheet-handle"></div>' +
-      '<div class="sheet-head"><div><span class="sheet-kicker">요청일지 · 10초 입력</span><h3 class="sheet-title">요청일지 작성</h3></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">' + (state.editingId ? '요청일지 · 수정' : '요청일지 · 10초 입력') + '</span><h3 class="sheet-title">' + (state.editingId ? '요청일지 수정' : '요청일지 작성') + '</h3></div>' +
         '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>' +
       '<div class="vs-field"><label class="field-label" for="rf-search">지사명 검색</label>' +
         '<input id="rf-search" class="field-input" type="search" placeholder="지사명 · 본점명 · 지사코드" value="' + esc(f.q) + '" autocomplete="off"></div>' +
@@ -1124,11 +1149,14 @@
 
       '<div class="vs-field"><label class="field-label" for="rf-memo">한 줄 메모 (선택)</label>' +
         '<input id="rf-memo" class="field-input" type="text" maxlength="80" placeholder="예: 오늘 신담보 교육 20명 · 반응 좋음" value="' + esc(f.memo) + '" autocomplete="off"></div>' +
-      '<button type="button" class="vs-submit" data-action="rf-submit">요청일지 저장</button>' +
-      '<p class="sheet-note">저장 · 요청일지 · 내 계정</p>';
+      '<button type="button" class="vs-submit" data-action="rf-submit">' + (state.editingId ? '수정 저장' : '요청일지 저장') + '</button>' +
+      '<p class="sheet-note">' + (state.editingId ? '수정 저장 · 요청일지 · 내 계정' : '저장 · 요청일지 · 내 계정') + '</p>';
   }
   function openRequestSheet() {
     if (state.mode !== 'real' || !state.profile) { toast('로그인 후 사용할 수 있어요'); return; }
+    state.editingId = null;
+    state.editingIsVisitCheck = false;
+    state.editingPlace = '';
     state.reqForm = newReqForm();
     renderRequestSheet();
     openSheet(document.getElementById('agency-sheet'));
@@ -1137,12 +1165,13 @@
     var f = state.reqForm || {};
     var b = null;
     for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === f.branchId) { b = state.branches[i]; break; } }
-    if (!b) { toast('지사를 먼저 선택해 주세요'); return; }
+    var editingId = state.editingId; var editingVisitCheck = state.editingIsVisitCheck;
+    if (!b && !editingId) { toast('지사를 먼저 선택해 주세요'); return; }
     if (state.mode !== 'real') { toast('로그인 후 저장할 수 있어요'); return; }
     var isEdu = f.type === 'edu';
     var hasAbs = f.absenceType && f.absenceType !== 'none';
     var payload = {
-      type: f.type, place: b.name, memo: (f.memo || '').trim(), regionId: state.profile.region_id || null, branchId: b.id, nextVisit: false,
+      type: f.type, place: b ? b.name : (state.editingPlace || ''), memo: (f.memo || '').trim(), regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false,
       date: f.date || dateKey(new Date()),
       eduAttendees: (isEdu && f.eduAttendees !== '' && f.eduAttendees != null) ? Number(f.eduAttendees) : null,
       eduMood: isEdu ? (f.eduMood || null) : null,
@@ -1155,11 +1184,21 @@
       agentNames: f.hasNewActivity ? ((f.agentNames || '').trim() || null) : null,
       needsEducation: !!f.needsEducation
     };
-    REAL.insertVisit(payload).then(function () { return reloadRealVisits(); }).then(function () {
+    if (editingVisitCheck) payload.memo = VISIT_CHECK_MEMO;   /* 오늘 방문 대리점 행은 수정해도 그 성격 유지 */
+    if (editingId) {
+      var orig = null;
+      for (var k = 0; k < state.visits.length; k++) if (state.visits[k].id === editingId) { orig = state.visits[k]; break; }
+      payload.prevDate = orig ? orig.date : '';
+    }
+    var task = editingId ? REAL.updateVisit(editingId, payload) : REAL.insertVisit(payload);
+    task.then(function () {
+      state.editingId = null; state.editingIsVisitCheck = false; state.editingPlace = '';
+      return reloadRealVisits();
+    }).then(function () {
       closeSheets();
       rerenderKeepScroll();
-      toast('요청일지 저장 완료 · ' + b.name);
-    }).catch(function (err) { toast('저장 실패: ' + (err.message || err)); });
+      toast((editingId ? '요청일지 수정 완료 · ' : '요청일지 저장 완료 · ') + payload.place);
+    }).catch(function (err) { toast((editingId ? '수정 실패: ' : '저장 실패: ') + (err.message || err)); });
   }
   function setReqStatus(id, status) {
     if (state.mode !== 'real') { toast('로그인 후 사용할 수 있어요'); return; }
@@ -1203,6 +1242,7 @@
     document.body.classList.add('sheet-open');
     var m = document.getElementById('resource-modal');
     if (m) m.scrollTop = 0;
+    scheduleHistorySync();
   }
   function fmtFileSize(bytes) {
     var n = Number(bytes || 0);
@@ -1456,6 +1496,11 @@
     if (state.mode !== 'real' || !state.profile) return true;
     return v.authorId === state.profile.id || state.profile.role === 'branch_manager' || !!state.isAdmin;
   }
+  /* 수정 권한 (v27 #27767) — 본인 작성 행 또는 지점장·관리자 (DB RLS visit_logs_update_* 와 동일 범위) */
+  function canEditVisit(v) {
+    if (state.mode !== 'real' || !state.profile || !v) return false;
+    return v.authorId === state.profile.id || state.profile.role === 'branch_manager' || !!state.isAdmin;
+  }
   function reqBadgeButtonsHtml(c, action) {
     return REQ_FILTERS.map(function (f) {
       var on = action === 'set-req-filter' && state.reqFilter === f.id;
@@ -1495,11 +1540,14 @@
     }
     if (v.needsEducation) chips.push('<span class="rc rc-edureq">🙋 교육 잡아주세요</span>');
 
+    var acts = '';
+    if (canEditVisit(v)) acts += '<button type="button" class="req-act-btn" data-action="edit-visit" data-id="' + esc(v.id) + '" aria-label="요청 수정">수정</button>';
+    if (canDeleteReq(v)) acts += '<button type="button" class="req-act-btn del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="요청 삭제">삭제</button>';
     var h = '<div class="req-item st-' + esc(st) + '" data-req-id="' + esc(v.id) + '">';
     h += '<div class="req-item-top"><span class="req-when">' + esc(timeLbl) + '</span>' +
       '<span class="badge ' + t.badge + '">' + esc(t.label) + '</span>' +
       (v.authorName ? '<span class="req-author">' + esc(v.authorName) + '</span>' : '') +
-      (canDeleteReq(v) ? '<button type="button" class="tl-del" data-action="delete-visit" data-id="' + esc(v.id) + '" aria-label="요청 삭제">×</button>' : '') +
+      (acts ? '<span class="req-row-acts">' + acts + '</span>' : '') +
       '</div>';
     h += '<b class="req-place">' + esc(v.place || '지사 미지정') + '</b>';
     if (chips.length) h += '<div class="req-chips">' + chips.join('') + '</div>';
@@ -1524,6 +1572,38 @@
       hasNewActivity: false, agentNames: '', needsEducation: false,
       memo: ''
     };
+  }
+  /* 기존 visit_logs 행 → 요청일지 작성 시트 초기값 (v27 수정 #27767) */
+  function visitToReqForm(v) {
+    var f = newReqForm();
+    f.branchId = v.branchId || '';
+    f.date = v.date || dateKey(new Date());
+    f.type = v.type || 'visit';
+    f.eduAttendees = (v.eduAttendees == null) ? '' : String(v.eduAttendees);
+    f.eduMood = v.eduMood || '';
+    f.absenceType = v.absenceType || 'none';
+    f.absenceStart = v.absenceStart || '';
+    f.absenceEnd = v.absenceEnd || '';
+    f.supportTypes = (v.supportTypes || []).slice();
+    f.supportNote = v.supportNote || '';
+    f.hasNewActivity = !!v.hasNewActivity;
+    f.agentNames = v.agentNames || '';
+    f.needsEducation = !!v.needsEducation;
+    f.memo = state.editingIsVisitCheck ? '' : (v.memo || '');
+    return f;
+  }
+  function openEditVisit(id) {
+    var v = null;
+    for (var i = 0; i < state.visits.length; i++) if (state.visits[i].id === id) { v = state.visits[i]; break; }
+    if (!v) { toast('기록을 찾지 못했어요'); return; }
+    if (!canEditVisit(v)) { toast('작성자 · 지점장 · 관리자만 수정할 수 있어요'); return; }
+    state.editingId = v.id;
+    state.editingIsVisitCheck = isVisitCheck(v);
+    state.editingPlace = v.place || '';
+    state.reqForm = visitToReqForm(v);
+    state.reqForm.q = '';
+    renderRequestSheet();
+    openSheet(document.getElementById('agency-sheet'));
   }
 
   /* =====================================================================
@@ -1921,6 +2001,7 @@
       state.tab = 'disease';
       renderNav();
       renderMain(true);
+      scheduleHistorySync();
     } else {
       renderMain();
     }
@@ -2512,7 +2593,7 @@
     state.loading = true;
     state.email = user && user.email ? user.email : '';
     renderHeader(); renderNav(); renderMain();
-    return REAL.fetchProfile(user.id).then(function (profile) {
+      return REAL.fetchProfile(user.id).then(function (profile) {
       if (!profile) {
         state.mode = 'noprofile';
         state.profile = null;
@@ -2520,6 +2601,7 @@
         render();
         return;
       }
+      profile.email = state.email || '';   /* 내 사번 매칭용 (v27 · a0207873@nhga.internal → A0207873) */
       return loadRealData(profile);
     }).catch(function (err) {
       state.mode = 'login';
@@ -2533,10 +2615,12 @@
     return REAL.fetchAll().then(function (raw) {
       var defScope = defaultScopeForProfile(profile);
       var model = REAL.buildScopedModel(raw, profile, defScope);
+      applyEduScopeFilter(model, defScope, profile);
       state.profile = profile;
       state.raw = raw;
       state.isAdmin = !!profile.is_admin;
-      state.adminScope = defScope;
+      state.scope = defScope;
+      state.adminScope = (defScope === 'mine') ? 'all' : defScope;
       state.branchQuery = '';
       state.sessionNotice = '';
       state.profileMap = model.profileMap;
@@ -2552,17 +2636,23 @@
       state.viewAll = !!profile.view_all;
       state.mode = 'real';
       state.loading = false;
+      state.homeSchedView = 'day';
+      state.editingId = null; state.editingIsVisitCheck = false; state.editingPlace = '';
       state.tab = 'home';
+      state.showAllBranchesRank = false;
       state.resQuery = ''; state.resCat = 'all'; state.resMonth = null; state.naFilter = 'all';
       state.agencyTabFilter = 'all'; state.salesFilter = 'all'; state.schedFilter = 'all';
-      state.schedRegion = defaultSchedRegionFor(profile); state.schedAssignee = 'all'; state.schedType = 'all';
+      state.schedRegion = (defScope === 'mine') ? 'all' : defaultSchedRegionFor(profile); state.schedAssignee = 'all'; state.schedType = 'all';
+      state.schedAnchor = null; state.schedWeekSel = null;
       state.reqFilter = 'all'; state.reqForm = null;
       state.codeQuery = ''; state.codeResult = null;
       resetCalcState();
       lastActiveWrite = Date.now();
       writeLastActive(lastActiveWrite);
+      try { history.replaceState({ __nh: 1, d: 0, tab: 'home', overlay: null }, '', location.href); } catch (e) { /* 무시 */ }
       render();
       window.scrollTo(0, 0);
+      scheduleHistorySync();
     });
   }
 
@@ -2578,6 +2668,9 @@
     state.raw = null;
     state.isAdmin = false;
     state.adminScope = 'all';
+    state.scope = 'all';
+    state.homeSchedView = 'day';
+    state.editingId = null; state.editingIsVisitCheck = false; state.editingPlace = '';
     state.branchQuery = '';
     state.calendar = [];
     state.resources = [];
@@ -2604,10 +2697,12 @@
 
   function doLogout() {
     REAL.signOut().then(function () {
+      var cur = nhState();
       resetSessionState();
       state.sessionNotice = '';
       render();
       window.scrollTo(0, 0);
+      if (cur && cur.d > 0) { try { history.go(-cur.d); } catch (e) { /* 무시 */ } }
       toast('로그아웃했습니다');
     });
   }
@@ -2727,7 +2822,7 @@
     if (!rows.length) return '';
     var h = '<section class="section"><div class="section-head"><h2 class="section-title">충청GA지점 월별 요약</h2><span class="section-sub">' + esc(String(rows[0].label).replace('-', '.')) + ' ~ ' + esc(String(rows[rows.length - 1].label).replace('-', '.')) + ((state.isAdmin && state.adminScope !== 'all') ? ' · 지점 전체 기준' : '') + '</span></div>';
     h += '<div class="card sum-card">' +
-      '<div class="sum-row sum-head"><span>월</span><span>순실적</span><span>전월 대비</span><span>양수 가동</span><span>10만↑</span></div>';
+      '<div class="sum-row sum-head"><span>월</span><span>순실적</span><span>전월 대비</span><span>사용인 가동</span><span>10만↑</span></div>';
     rows.forEach(function (s) {
       var dc = s.deltaRate != null ? (s.deltaRate > 0 ? 'up' : s.deltaRate < 0 ? 'down' : 'flat') : deltaCls(s.delta);
       var dTxt = s.deltaRate != null ? fmtRate(s.deltaRate) : (s.delta ? deltaLabel(s.delta) : '–');
@@ -3496,7 +3591,7 @@
         '<div class="bp-m"><span>11월</span><b>' + esc(won0(amount11)) + '</b><em class="' + (rate11 == null ? (amount11 - amount10 >= 0 ? 'up' : 'down') : (rate11 > 0 ? 'up' : rate11 < 0 ? 'down' : 'flat')) + '">' + esc(rate11 != null ? pct(rate11) : (b.deltaNote || '–')) + '</em></div>' +
       '</div>' +
       '<div class="drill-stats">' +
-        '<div><span>11월 양수 가동</span><b>' + (b.activePeople == null ? '–' : b.activePeople + '명') + '</b></div>' +
+        '<div><span>11월 사용인 가동</span><b>' + (b.activePeople == null ? '–' : b.activePeople + '명') + '</b></div>' +
         '<div><span>10만원 이상</span><b>' + (b.active10 == null ? '–' : b.active10 + '명') + '</b></div>' +
         '<div><span>P/F (11월)</span><b>' + (b.pf == null ? '–' : (b.pf * 100).toFixed(2) + '%') + '</b></div>' +
       '</div>' +
@@ -3514,7 +3609,7 @@
 
   /* =====================================================================
      홈 (실데이터) — v23 아침 출근 3초 황금 배치
-     ① 슬림 인사 카드 + 핵심 숫자 3개(26.11 순실적 · 전월 대비 · 사용인 양수 가동)
+     ① 슬림 인사 카드 + 핵심 숫자 3개(26.11 순실적 · 전월 대비 · 사용인 가동)
      ② 🔔 요청일지 알림 (4배지)
      ③ 📅 오늘 일정 + 📍 오늘 방문 대리점
      ④ 🏆 시상 근접자 (미리보기 3명 + 전체 10명 보기)
@@ -3531,7 +3626,7 @@
       stats = '<div class="home-hero-stats">' +
         '<div><b>' + esc(manwon(latest.amount)) + '</b><span>' + esc(latest.label.slice(2).replace('-', '.') + ' 순실적') + '</span></div>' +
         '<div><b class="' + deltaCls(latest.delta) + '">' + esc(rateTxt) + '</b><span>전월 대비</span></div>' +
-        '<div><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>사용인 양수 가동</span></div>' +
+        '<div><b>' + (latest.active != null ? latest.active + '명' : '–') + '</b><span>사용인 가동</span></div>' +
       '</div>';
     } else {
       var tot = sum(state.agencies, 'amount');
@@ -3551,23 +3646,44 @@
     /* ② 🔔 요청일지 알림 (지원요청 · 부재예정 · 신규체결 · 교육요청) */
     h += reqSummaryBarHtml();
 
-    /* ③ 📅 오늘 일정 + 📍 오늘 방문 대리점 */
-    var cal = sortedSchedules();
-    var todayCount = cal.filter(function (c) { return c.offset === 0; }).length;
+    /* ③ 📅 오늘 일정 (v27: 제목 옆 월별·주별·일별 — 탭 이동 없이 홈 안에서 인플레이스 전환 · 기본 일별=오늘) + 📍 오늘 방문 대리점 */
+    var hsView = state.homeSchedView || 'day';
+    var hsAnchor = schedAnchorDate();
+    var hsF = filteredSchedules();
+    var hsCountTxt;
+    if (hsView === 'month') {
+      var hsk = hsAnchor.getFullYear() + '-' + pad2(hsAnchor.getMonth() + 1);
+      hsCountTxt = '이번 달 ' + hsF.filter(function (c) { return c.date.slice(0, 7) === hsk || (c.date < hsk + '-32' && schedEndDate(c) >= hsk + '-01'); }).length + '건';
+    } else if (hsView === 'week') {
+      var hsw = schedWeekInfo(hsAnchor).week;
+      hsCountTxt = '이번 주 ' + hsF.filter(function (c) { return schedEndDate(c) >= hsw.startKey && c.date <= hsw.endKey; }).length + '건';
+    } else {
+      hsCountTxt = '오늘 ' + schedDayItems(dateKey(new Date())).length + '건';
+    }
     h += '<section class="section home-today-sec">' +
-      '<div class="section-head"><h2 class="section-title">📅 오늘 일정</h2><span class="section-sub">4개 직급 공통 · 오늘 ' + todayCount + '건</span></div>' +
-      realScheduleCardHtml(cal) +
+      '<div class="section-head home-sched-head">' +
+        '<div class="home-sched-title"><h2 class="section-title">📅 오늘 일정</h2>' +
+          '<div class="hs-view-toggle" role="tablist" aria-label="홈 일정 보기 전환">' +
+            [['month', '월별'], ['week', '주별'], ['day', '일별']].map(function (v) {
+              var on = hsView === v[0];
+              return '<button type="button" class="hs-vbtn' + (on ? ' on' : '') + '" data-action="home-sched-view" data-value="' + v[0] + '" role="tab" aria-selected="' + (on ? 'true' : 'false') + '">' + v[1] + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<span class="section-sub">4개 직급 공통 · ' + esc(hsCountTxt) + '</span>' +
+      '</div>' +
+      (hsView === 'week' ? schedWeekHtml(hsAnchor) : (hsView === 'month' ? schedMonthHtml(hsAnchor) : schedDayHtml(hsAnchor))) +
     '</section>';
-    h += visitCheckCardHtml();
+    h += visitCheckCardHtml(true);
 
-    /* ④ 🏆 지사 순위 (기본 상위 10곳 · 전체 보기 펼치기/접기) */
+    /* ④ 🏆 지사 순위 (기본 상위 10곳 · 전체 보기 펼치기/접기 · 내 담당 범위면 본인 맵핑 지사 전체) */
     var ranks = rankMapOf(state.branches);
-    var isSales = p.role === 'sales_manager';
+    var mineView = state.scope === 'mine';
     var activeAll = state.branches.filter(function (b) { return b.active; });
-    var showAllRank = !isSales && state.showAllBranchesRank && activeAll.length > 10;
-    var top = (isSales || showAllRank) ? activeAll : activeAll.slice(0, 10);
-    var rankTitle = isSales ? '내 담당 지사' : (showAllRank ? '지사 순위 · 전체 ' + activeAll.length + '곳' : '지사 순위 · 상위 ' + top.length + '곳');
-    var rankToggle = (!isSales && activeAll.length > 10)
+    var showAllRank = !mineView && state.showAllBranchesRank && activeAll.length > 10;
+    var top = (mineView || showAllRank) ? activeAll : activeAll.slice(0, 10);
+    var rankTitle = mineView ? '내 담당 지사' : (showAllRank ? '지사 순위 · 전체 ' + activeAll.length + '곳' : '지사 순위 · 상위 ' + top.length + '곳');
+    var rankToggle = (!mineView && activeAll.length > 10)
       ? '<button type="button" class="branch-more" data-action="toggle-all-branch-rank" aria-expanded="' + (showAllRank ? 'true' : 'false') + '">' + (showAllRank ? '상위 10곳만 보기 ∧' : '전체 보기 (' + activeAll.length + '곳) ∨') + '</button>'
       : '';
     h += '<section class="section">' +
@@ -3604,13 +3720,13 @@
       '<button type="button" class="bc-main" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '">' +
         '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
         '<span class="agency-main">' +
-          '<span class="agency-top"><b class="agency-name">' + esc(b.name) + '</b>' +
-            '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span>' + awardChip + '</span>' +
+          '<span class="agency-top"><span class="agency-name-line"><b class="agency-name">' + esc(b.name) + '</b>' +
+            '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' + awardChip + '</span>' +
           '<span class="branch-sub-line"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
-            '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 양수 ' + b.activePeople + '명' + (b.active10 ? ' · 10만↑ ' + b.active10 + '명' : '') + '</span></span>' +
-          '<span class="agency-delta ' + cls + '">' + esc(deltaLabel(b.delta)) + (b.deltaRate != null ? ' (' + esc(fmtRate(b.deltaRate)) + ')' : '') + '</span>' +
+            '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 사용인 ' + b.activePeople + '명' + (b.active10 ? ' · 10만↑ ' + b.active10 + '명' : '') + '</span></span>' +
         '</span>' +
-        '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small></span>' +
+        '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small>' +
+          '<span class="agency-delta amt-delta ' + cls + '"><span class="ad-v">' + esc(deltaLabel(b.delta)) + '</span>' + (b.deltaRate != null ? '<span class="ad-r">(' + esc(fmtRate(b.deltaRate)) + ')</span>' : '') + '</span></span>' +
         CHEV +
       '</button>' +
       '<div class="bc-acts">' + mapBtn +
@@ -3659,16 +3775,15 @@
 
   function viewRealAgencies() {
     var p = state.profile || {};
-    var isSales = p.role === 'sales_manager';
-    var isVice = p.role === 'vice_branch_manager';
+    var mineView = state.scope === 'mine';
     var scopeTxt = '';
-    if (state.isAdmin && state.adminScope !== 'all') scopeTxt = adminScopeLabel(state.adminScope);
-    else if (isVice && !state.isAdmin) scopeTxt = profileScopeLabel(p);
+    if (mineView) scopeTxt = '내 담당';
+    else if (state.scope && state.scope !== 'all') scopeTxt = adminScopeLabel(state.scope);
     var f = state.agencyTabFilter;
     var activeCount = state.branches.filter(function (b) { return b.active; }).length;
     var latest = state.summary.length ? state.summary[state.summary.length - 1] : null;
-    var title = isSales ? '내 담당 지사 ' + state.branches.length + '곳' : (scopeTxt ? scopeTxt + ' 지사 현황' : '전체 지사 현황');
-    var sub = (scopeTxt ? scopeTxt + ' 구역 · ' : '충청GA · ') + '지사 ' + state.branches.length + '곳 (가동 ' + activeCount + ' · 미가동 ' + (state.branches.length - activeCount) + ')' + (latest ? ' · ' + latest.label.replace('-', '.') + ' 기준' : '');
+    var title = mineView ? '내 담당 지사 ' + state.branches.length + '곳' : (scopeTxt ? scopeTxt + ' 지사 현황' : '전체 지사 현황');
+    var sub = (mineView ? '내 담당 맵핑 · ' : (scopeTxt ? scopeTxt + ' 구역 · ' : '충청GA · ')) + '지사 ' + state.branches.length + '곳 (가동 ' + activeCount + ' · 미가동 ' + (state.branches.length - activeCount) + ')' + (latest ? ' · ' + latest.label.replace('-', '.') + ' 기준' : '');
     var h = pageHead(title, sub);
     h += visitCheckCardHtml();
     h += '<div class="search-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.2 16.2"/></svg>' +
@@ -3710,7 +3825,7 @@
         var rate = b.deltaRate != null ? fmtRate(b.deltaRate) : (b.deltaNote || '–');
         return '<li class="perf-row' + (b.amount > 0 ? '' : ' is-off') + '">' +
           '<span class="perf-rank">' + (idx + 1) + '</span>' +
-          '<div class="perf-main"><b>' + esc(b.name) + '</b><span>' + esc(b.code) + ' · 양수 ' + b.activePeople + '명 · 10만↑ ' + b.active10 + '명</span></div>' +
+          '<div class="perf-main"><b>' + esc(b.name) + '</b><span>' + esc(b.code) + ' · 사용인 ' + b.activePeople + '명 · 10만↑ ' + b.active10 + '명</span></div>' +
           '<div class="perf-right"><b>' + esc(won(b.amount)) + '</b><span class="' + (b.deltaRate != null ? (b.deltaRate > 0 ? 'up' : b.deltaRate < 0 ? 'down' : 'flat') : bcls) + '">' + esc(rate) + '</span></div>' +
           '<span class="badge ' + (b.amount > 0 ? 'badge-on' : 'badge-off') + '">' + (b.amount > 0 ? '가동' : '미가동') + '</span>' +
         '</li>';
@@ -3728,26 +3843,59 @@
   /* =====================================================================
      렌더링
      ===================================================================== */
-  /* ---------- 개발자(is_admin) 전용 구역 전환 필터 ---------- */
-  function adminScopeBarHtml() {
-    if (!state.isAdmin) return '';
-    return '<div class="admin-scope-bar" role="group" aria-label="구역 전환 필터">' +
-      '<span class="admin-scope-tag">개발자 · 구역</span>' +
-      ADMIN_SCOPES.map(function (o) {
-        var on = state.adminScope === o.id;
-        return '<button type="button" class="admin-scope-btn' + (on ? ' on' : '') + '" data-action="set-admin-scope" data-scope="' + o.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(o.label) + '</button>';
-      }).join('') +
-    '</div>';
+  /* ---------- 범위 전환 바 (v27) ----------
+     · 부지점장(관리자 포함): 전체 · 충남 · 대전 · 충북·세종 구역 칩
+     · 교육·설계매니저: 내 담당 | 전체 보기 2단 토글
+     · 지점장: 전체 고정(바 없음) */
+  function scopeBarHtml() {
+    var p = state.profile || {};
+    var role = p.role || '';
+    if (state.mode !== 'real') return '';
+    if (role === 'vice_branch_manager' || state.isAdmin) {
+      return '<div class="admin-scope-bar" role="group" aria-label="구역 전환 필터">' +
+        '<span class="admin-scope-tag">' + (state.isAdmin ? '개발자 · 구역' : '구역') + '</span>' +
+        ADMIN_SCOPES.map(function (o) {
+          var on = state.scope === o.id;
+          return '<button type="button" class="admin-scope-btn' + (on ? ' on' : '') + '" data-action="set-admin-scope" data-scope="' + o.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(o.label) + '</button>';
+        }).join('') +
+      '</div>';
+    }
+    if (role === 'edu_manager' || role === 'sales_manager') {
+      var mine = state.scope === 'mine';
+      return '<div class="admin-scope-bar scope-mine-bar" role="group" aria-label="담당 범위 전환">' +
+        '<button type="button" class="admin-scope-btn' + (mine ? ' on' : '') + '" data-action="set-admin-scope" data-scope="mine" aria-pressed="' + (mine ? 'true' : 'false') + '">내 담당</button>' +
+        '<button type="button" class="admin-scope-btn' + (!mine ? ' on' : '') + '" data-action="set-admin-scope" data-scope="all" aria-pressed="' + (!mine ? 'true' : 'false') + '">전체 보기</button>' +
+      '</div>';
+    }
+    return '';
+  }
+
+  /* 교육매니저 '내 담당' 범위: 본인 교육(+전 지점 공통) 일정만 남긴다 (v27) */
+  function applyEduScopeFilter(model, scope, profile) {
+    if (scope !== 'mine' || !profile || profile.role !== 'edu_manager') return model;
+    var myName = personName(profile);
+    if (!myName) return model;
+    model.schedules = (model.schedules || []).filter(function (c) {
+      var info = schedMatchInfo(c);
+      return info.staff.indexOf(myName) > -1 || schedIsCommon(info);
+    });
+    return model;
   }
 
   function applyAdminScope(scope) {
-    if (!state.isAdmin || !state.raw || !state.profile) return;
-    if (scope !== 'all' && scope !== 'chungnam' && scope !== 'daejeon' && scope !== 'chungbuk') scope = 'all';
-    state.adminScope = scope;
-    state.schedRegion = scope;          /* 개발자 · 구역을 바꾸면 일정 지점 필터도 같은 구역으로 바뀐다 */
+    if (!state.raw || !state.profile) return;
+    var p = state.profile;
+    var role = p.role;
+    var valid = (role === 'edu_manager' || role === 'sales_manager') ? ['mine', 'all'] : ['all', 'chungnam', 'daejeon', 'chungbuk'];
+    if (valid.indexOf(scope) < 0) scope = valid[0];
+    state.scope = scope;
+    state.adminScope = (scope === 'mine') ? 'all' : scope;
+    state.schedRegion = (scope === 'mine') ? 'all' : scope;   /* 구역·전체를 바꾸면 일정 지점 필터도 같은 범위 */
     state.schedAssignee = 'all';
     state.branchQuery = '';
-    var model = REAL.buildScopedModel(state.raw, state.profile, scope);
+    state.showAllBranchesRank = false;
+    var model = REAL.buildScopedModel(state.raw, p, scope);
+    applyEduScopeFilter(model, scope, p);
     state.summary = model.summary;
     state.agencies = model.agencies;
     state.branches = model.branches || [];
@@ -3757,7 +3905,7 @@
     if (model.awards) state.awards = model.awards;
     renderHeader();
     rerenderKeepScroll();
-    toast(scope === 'all' ? '구역 필터 · 전체 보기' : '구역 필터 · ' + adminScopeLabel(scope));
+    toast(scope === 'mine' ? '내 담당 보기' : (scope === 'all' ? '전체 보기' : '구역 · ' + adminScopeLabel(scope)));
   }
 
   function renderHeader() {
@@ -3774,6 +3922,7 @@
       header.innerHTML =
         '<div class="header-top">' +
           '<div class="brand">' +
+            '<button type="button" class="hdr-back-btn" id="hdr-back" data-action="nav-back" aria-label="이전으로" title="이전으로"' + (canGoBack() ? '' : ' hidden') + '>' + ICONS.arrowL + '</button>' +
             '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
             '<span class="brand-div"></span>' +
             '<span class="brand-title">충청GA 현장 허브</span>' +
@@ -3788,9 +3937,8 @@
           (scopeTxt ? '<span class="region-pill">' + esc(scopeTxt) + '</span>' : '') +
           (state.isAdmin ? '<span class="admin-badge">개발자 전체 보기</span>' : '') +
           (state.isAdmin ? '<button type="button" class="activity-btn" data-action="open-login-activity" aria-label="접속 현황">' + ICONS.clock + '<span>접속 현황</span></button>' : '') +
-          (p.role === 'vice_branch_manager' && !state.isAdmin ? '<button type="button" class="viewall-btn' + (state.viewAll ? ' on' : '') + '" data-action="toggle-view-all" aria-pressed="' + (state.viewAll ? 'true' : 'false') + '">' + ICONS.refresh + '<span>' + (state.viewAll ? '전체 보기' : '내 권역' + (scopeTxt ? '(' + esc(scopeTxt) + ')' : '')) + '</span></button>' : '') +
         '</div>' +
-        adminScopeBarHtml() +
+        scopeBarHtml() +
         '<div class="header-accent"></div>';
       return;
     }
@@ -3798,6 +3946,7 @@
     header.innerHTML =
       '<div class="header-top">' +
         '<div class="brand">' +
+          '<button type="button" class="hdr-back-btn" id="hdr-back" data-action="nav-back" aria-label="이전으로" title="이전으로"' + (canGoBack() ? '' : ' hidden') + '>' + ICONS.arrowL + '</button>' +
           '<img class="brand-logo" src="nhfire-logo.png" alt="NH농협손해보험">' +
           '<span class="brand-div"></span>' +
           '<span class="brand-title">충청GA 현장 허브</span>' +
@@ -3908,6 +4057,7 @@
     document.getElementById('backdrop').classList.add('open');
     sheetEl.classList.add('open');
     document.body.classList.add('sheet-open');
+    scheduleHistorySync();
   }
 
   function closeSheets(keepLock) {
@@ -3915,8 +4065,11 @@
       document.getElementById(id).classList.remove('open');
     });
     document.getElementById('backdrop').classList.remove('open');
-    if (!keepLock && !document.getElementById('modal-backdrop').classList.contains('open')) {
-      document.body.classList.remove('sheet-open');
+    if (!keepLock) {
+      if (!document.getElementById('modal-backdrop').classList.contains('open')) {
+        document.body.classList.remove('sheet-open');
+      }
+      scheduleHistorySync();
     }
   }
 
@@ -4043,6 +4196,7 @@
         '<p class="modal-note">' + (isTerm ? '로그인한 직원만 열 수 있어요 · 60초 동안 유효한 링크' : '구글 드라이브에서 열기' + (r.date ? ' · ' + esc(r.date) : '')) + '</p>';
       document.getElementById('modal-backdrop').classList.add('open');
       document.body.classList.add('sheet-open');
+      scheduleHistorySync();
       return;
     }
     modal.innerHTML =
@@ -4058,6 +4212,7 @@
       '<p class="modal-note">' + esc(r.date) + ' · ' + r.pages + '페이지 · 샘플 미리보기 (실제 원문은 로그인 후 제공)</p>';
     document.getElementById('modal-backdrop').classList.add('open');
     document.body.classList.add('sheet-open');
+    scheduleHistorySync();
   }
 
   /* =====================================================================
@@ -4114,6 +4269,7 @@
       '<p class="modal-note">비밀번호는 저장·표시되지 않습니다</p>';
     document.getElementById('modal-backdrop').classList.add('open');
     document.body.classList.add('sheet-open');
+    scheduleHistorySync();
     REAL.adminListLoginActivity().then(function (rows) {
       renderLoginActivity(rows);
     }).catch(function (err) {
@@ -4125,6 +4281,82 @@
   function closeModal() {
     document.getElementById('modal-backdrop').classList.remove('open');
     if (!document.querySelector('.sheet.open')) document.body.classList.remove('sheet-open');
+    scheduleHistorySync();
+  }
+
+  /* =====================================================================
+     뒤로가기(<) · history.pushState / popstate (v27 · #27725)
+     — 모달·시트·하위 탭 진입 시 상단 < 버튼을 보여 주고,
+       안드로이드 뒤로가기는 앱을 끄지 않고 모달 닫기 → 이전 탭 → 홈으로 돌아간다.
+     ===================================================================== */
+  function currentOverlayId() {
+    if (document.getElementById('modal-backdrop').classList.contains('open')) return 'modal';
+    if (document.getElementById('agency-sheet').classList.contains('open')) return 'agency-sheet';
+    if (document.getElementById('role-sheet').classList.contains('open')) return 'role-sheet';
+    return null;
+  }
+  function overlayOpen() { return !!currentOverlayId(); }
+  function canGoBack() {
+    if (state.mode !== 'real' && state.mode !== 'sample') return false;
+    return overlayOpen() || state.tab !== 'home';
+  }
+  function syncBackBtn() {
+    var b = document.getElementById('hdr-back');
+    if (!b) return;
+    if (canGoBack()) b.removeAttribute('hidden'); else b.setAttribute('hidden', '');
+  }
+  function nhState() {
+    var s = history.state;
+    return (s && s.__nh) ? s : null;
+  }
+  function closeOverlaySilent() {
+    ['role-sheet', 'agency-sheet'].forEach(function (id) { document.getElementById(id).classList.remove('open'); });
+    document.getElementById('backdrop').classList.remove('open');
+    document.getElementById('modal-backdrop').classList.remove('open');
+    document.body.classList.remove('sheet-open');
+  }
+  var histSyncTimer = null;
+  function scheduleHistorySync() {
+    if (histSyncTimer) clearTimeout(histSyncTimer);
+    histSyncTimer = setTimeout(function () { histSyncTimer = null; syncHistory(); }, 0);
+  }
+  function syncHistory() {
+    if (state.mode !== 'real' && state.mode !== 'sample') { syncBackBtn(); return; }
+    var cur = nhState();
+    var curD = cur ? (cur.d || 0) : 0;
+    var curTab = cur ? (cur.tab || 'home') : 'home';
+    var curOv = cur ? (cur.overlay || null) : null;
+    var vTab = state.tab || 'home';
+    var vOv = currentOverlayId();
+    if (vOv) {
+      if (curOv === vOv && curTab === vTab) { syncBackBtn(); return; }
+      if (curOv || (cur && curTab !== vTab && curD > 0)) {
+        /* 시트→모달, 시트 닫고 탭 이동 같은 전환은 깊이를 유지하고 교체 */
+        try { history.replaceState({ __nh: 1, d: curD, tab: vTab, overlay: vOv }, '', location.href); } catch (e) { /* 무시 */ }
+      } else {
+        try { history.pushState({ __nh: 1, d: curD + 1, tab: vTab, overlay: vOv }, '', location.href); } catch (e) { /* 무시 */ }
+      }
+    } else if (curOv) {
+      if (curTab !== vTab) {
+        try { history.replaceState({ __nh: 1, d: curD, tab: vTab, overlay: null }, '', location.href); } catch (e) { /* 무시 */ }
+      } else {
+        history.back(); return;   /* UI 로 모달 닫음 → 앞서 쌓은 history 한 칸 소비 */
+      }
+    } else if (curTab !== vTab || !cur) {
+      if (vTab === 'home') {
+        if (cur && curD > 0) { history.go(-curD); return; }
+        if (!cur) { try { history.replaceState({ __nh: 1, d: 0, tab: 'home', overlay: null }, '', location.href); } catch (e) { /* 무시 */ } }
+      } else {
+        try { history.pushState({ __nh: 1, d: curD + 1, tab: vTab, overlay: null }, '', location.href); } catch (e) { /* 무시 */ }
+      }
+    }
+    syncBackBtn();
+  }
+  function navBack() {
+    var cur = nhState();
+    if (cur && cur.d > 0) { history.back(); return; }
+    if (overlayOpen()) { closeOverlaySilent(); scheduleHistorySync(); syncBackBtn(); return; }
+    if (state.tab !== 'home') { state.tab = 'home'; renderNav(); renderMain(true); scheduleHistorySync(); }
   }
 
   /* =====================================================================
@@ -4149,6 +4381,7 @@
     if (tab === 'calc' && state.mode === 'real') ensureCalcLoaded();
     renderNav();
     renderMain(true);
+    scheduleHistorySync();
   }
 
   function switchRole(role) {
@@ -4173,6 +4406,7 @@
   }
 
   function deleteVisit(id) {
+    if (!window.confirm('정말 삭제할까요?')) return;
     if (state.mode === 'real') {
       REAL.deleteVisit(id).then(function () {
         return reloadRealVisits();
@@ -4209,6 +4443,14 @@
       case 'toggle-view-all': toggleViewAll(); break;
       case 'toggle-all-branch-rank': state.showAllBranchesRank = !state.showAllBranchesRank; rerenderKeepScroll(); break;
       case 'set-admin-scope': applyAdminScope(el.getAttribute('data-scope')); break;
+      case 'home-sched-view':
+        var hsv = el.getAttribute('data-value') || 'day';
+        if (hsv !== 'month' && hsv !== 'week' && hsv !== 'day') hsv = 'day';
+        state.homeSchedView = hsv;
+        rerenderKeepScroll();
+        break;
+      case 'nav-back': navBack(); break;
+      case 'edit-visit': openEditVisit(el.getAttribute('data-id')); break;
       case 'open-role-sheet': openRoleSheet(); break;
       case 'close-sheet': closeSheets(); break;
       case 'select-role': switchRole(el.getAttribute('data-role')); break;
@@ -4274,6 +4516,7 @@
         state.reqFilter = el.getAttribute('data-value') || 'all';
         state.tab = 'visit';
         renderNav(); renderMain(true);
+        scheduleHistorySync();
         break;
       case 'set-req-status': setReqStatus(el.getAttribute('data-id'), el.getAttribute('data-status')); break;
       case 'copy-req-guide': copyReqGuide(); break;
@@ -4285,7 +4528,7 @@
       case 'calc-retry': state.calc.error = ''; state.calc.loaded = false; ensureCalcLoaded(); renderMain(); break;
       case 'integ-cat': state.integCat = el.getAttribute('data-value'); renderIntegResults(); break;
       case 'integ-goto': integGoto(el.getAttribute('data-cat')); break;
-      case 'jump-schedule': closeSheets(); state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); break;
+      case 'jump-schedule': closeSheets(); state.schedAnchor = el.getAttribute('data-date'); state.schedWeekSel = state.schedAnchor; state.tab = 'schedule'; renderNav(); renderMain(true); scheduleHistorySync(); break;
       case 'open-visit-sheet': openRequestSheet(); break;
       case 'sched-view':
         var sv = el.getAttribute('data-value');
@@ -4430,6 +4673,29 @@
   document.getElementById('backdrop').addEventListener('click', function () { closeSheets(); });
   document.getElementById('modal-backdrop').addEventListener('click', function (e) {
     if (e.target === this) closeModal();
+  });
+
+  /* 안드로이드 하드웨어 뒤로가기 · 브라우저 뒤로가기 → 모달/시트 닫기 → 이전 탭 → 홈 (v27) */
+  window.addEventListener('popstate', function () {
+    if (state.mode !== 'real' && state.mode !== 'sample') { syncBackBtn(); return; }
+    var s = nhState();
+    var tab = s && s.tab ? s.tab : 'home';
+    var ov = s ? (s.overlay || null) : null;
+    var curOv = currentOverlayId();
+    if (curOv && curOv !== ov) {
+      closeOverlaySilent();
+      if (ov && s) {
+        /* 앞으로 가기로 오버레이 상태에 도착한 경우: 재개하지 않고 오버레이 표시만 지운다 */
+        try { history.replaceState({ __nh: 1, d: (s.d || 1), tab: tab, overlay: null }, '', location.href); } catch (e) { /* 무시 */ }
+      }
+    }
+    if (state.tab !== tab) {
+      state.tab = tab || 'home';
+      if (state.tab === 'calc' && state.mode === 'real') ensureCalcLoaded();
+      renderNav();
+      renderMain(true);
+    }
+    syncBackBtn();
   });
 
   /* =====================================================================

@@ -882,7 +882,7 @@ window.GA_SUPABASE = {
       c.from('disease_codes').select('code, ko, en, category').order('code', { ascending: true }).limit(1000),
       c.from('profiles').select('id, role, region_id, manager_name, display_name, is_admin'),
       c.from('regions').select('id, name, sort_order').order('sort_order', { ascending: true }),
-      c.from('branch_mappings').select('branch_code, address'),
+      c.from('branch_mappings').select('branch_code, address, employee_code, aux_employee_code, manager_name, aux_manager_name'),
       c.from('agency_awards').select('id, period_key, period_label, award_key, display_name, agency_id, is_common, page_no, page_title, storage_bucket, storage_path, mime_type, file_size_bytes, width_px, height_px, note').order('period_key', { ascending: false }).order('page_no', { ascending: true })
     ]).then(function (res) {
       return {
@@ -930,6 +930,39 @@ window.GA_SUPABASE = {
     if (payload.agentNames !== undefined) row.agent_names = payload.agentNames || null;
     if (payload.needsEducation !== undefined) row.needs_education = !!payload.needsEducation;
     return sb().from('visit_logs').insert(row).select('id').single().then(function (r) { return unwrap(r, 'visit_logs.insert'); });
+  }
+  /* 요청일지 수정 (v27 · #27767) — 본인 작성 행(또는 지점장·관리자)만 RLS 로 허용된다 */
+  function updateVisit(id, payload) {
+    var row = {
+      log_type: payload.type,
+      place: payload.place || null,
+      memo: payload.memo || null,
+      region_id: payload.regionId || null,
+      branch_id: payload.branchId || null,
+      next_visit: !!payload.nextVisit
+    };
+    /* 날짜를 바꾼 경우에만 logged_at 이동 (같은 날짜 수정은 기록 시각 유지) */
+    if (payload.date && payload.date !== payload.prevDate) {
+      var nowT = hhmm(new Date());
+      var d = new Date(payload.date + 'T' + nowT + ':00');
+      if (!isNaN(d.getTime())) row.logged_at = d.toISOString();
+    }
+    if (payload.eduAttendees !== undefined) row.edu_attendees = (payload.eduAttendees == null || payload.eduAttendees === '') ? null : Number(payload.eduAttendees);
+    if (payload.eduMood !== undefined) row.edu_mood = payload.eduMood || null;
+    if (payload.absenceType !== undefined) row.absence_type = payload.absenceType || 'none';
+    if (payload.absenceStart !== undefined) row.absence_start = payload.absenceStart || null;
+    if (payload.absenceEnd !== undefined) row.absence_end = payload.absenceEnd || null;
+    if (payload.supportTypes !== undefined) row.support_types = payload.supportTypes || [];
+    if (payload.supportNote !== undefined) row.support_note = payload.supportNote || null;
+    if (payload.hasNewActivity !== undefined) row.has_new_activity = !!payload.hasNewActivity;
+    if (payload.agentNames !== undefined) row.agent_names = payload.agentNames || null;
+    if (payload.needsEducation !== undefined) row.needs_education = !!payload.needsEducation;
+    if (payload.requestStatus && payload.requestStatus !== 'received') row.request_status = payload.requestStatus;
+    return sb().from('visit_logs').update(row).eq('id', id).select('id').maybeSingle().then(function (r) {
+      var d = unwrap(r, 'visit_logs.update');
+      if (!d) throw new Error('수정할 권한이 없어요');
+      return d;
+    });
   }
   /* 요청일지 처리 상태 변경 (접수→확인→완료). handled_by/handled_at 은 DB 트리거가 자동 기록 */
   function updateVisitStatus(id, status) {
@@ -1102,13 +1135,52 @@ window.GA_SUPABASE = {
     return q.then(function (r) { return unwrap(r, 'branch_mappings') || []; });
   }
 
-  /* ---------- 개발자(is_admin) 구역 전환 필터용: 받아온 전체 raw 를 구역으로 잘라 다시 모델을 만든다 ---------- */
+  /* ---------- 열람 범위(scope)별 모델 재구성 (v27) ----------
+     scope = 'all'            : 전체
+             'chungnam'/'daejeon'/'chungbuk' : 구역(충북은 세종 포함)
+             'mine'           : 본인 담당 맵핑(교육·설계매니저) — branch_mappings.employee_code = 내 사번
+     · 내 사번은 profiles.employee_code(있으면) 또는 로그인 이메일 앞부분(예: a0207873@nhga.internal → A0207873).
+     · 이메일로 못 찾으면 본인 이름(manager_name)으로 맵핑 주담당/보조담당을 찾는다. */
   function scopeRegionIds(scope) {
     if (!scope || scope === 'all') return null;
     if (scope === 'chungbuk') return ['chungbuk', 'sejong'];
     return [scope];
   }
+  function myEmpCode(profile) {
+    var p = profile || {};
+    var v = String(p.employee_code || '').trim();
+    if (!v && p.email) v = String(p.email).split('@')[0];
+    if (!v && p.authEmail) v = String(p.authEmail).split('@')[0];
+    return v.toUpperCase();
+  }
+  function ownBranchCodeMap(raw, profile) {
+    var code = myEmpCode(profile);
+    var name = String((profile && profile.manager_name) || '').trim();
+    var byCode = {}, byName = {};
+    (raw.mappings || []).forEach(function (m) {
+      if (!m || !m.branch_code) return;
+      var ec = String(m.employee_code || '').toUpperCase();
+      var ac = String(m.aux_employee_code || '').toUpperCase();
+      if (code && (ec === code || ac === code)) byCode[m.branch_code] = 1;
+      if (name && (String(m.manager_name || '').trim() === name || String(m.aux_manager_name || '').trim() === name)) byName[m.branch_code] = 1;
+    });
+    return Object.keys(byCode).length ? byCode : byName;
+  }
+  function buildMineModel(raw, profile) {
+    var codes = ownBranchCodeMap(raw, profile);
+    if (!Object.keys(codes).length) return buildModel(raw, profile);
+    var branches = (raw.branches || []).filter(function (b) { return !!codes[b.branch_code]; });
+    var agIds = {};
+    branches.forEach(function (b) { agIds[b.agency_id] = 1; });
+    var agencies = (raw.agencies || []).filter(function (a) { return !!agIds[a.id]; });
+    return buildModel({
+      summary: raw.summary, agencies: agencies, branches: branches, schedules: raw.schedules,
+      visits: raw.visits, resources: raw.resources, awards: raw.awards, diseases: raw.diseases,
+      profiles: raw.profiles, regions: raw.regions, mappings: raw.mappings
+    }, profile);
+  }
   function buildScopedModel(raw, profile, scope) {
+    if (scope === 'mine') return buildMineModel(raw, profile);
     var ids = scopeRegionIds(scope);
     if (!ids) return buildModel(raw, profile);
     var branches = (raw.branches || []).filter(function (b) { return ids.indexOf(b.region_id) > -1; });
@@ -1134,6 +1206,7 @@ window.GA_SUPABASE = {
     signIn: signIn,
     signOut: signOut,
     fetchProfile: fetchProfile,
+    myEmpCode: myEmpCode,
     updateViewAll: updateViewAll,
     checkEmpInviteStatus: checkEmpInviteStatus,
     completeFirstLoginSetup: completeFirstLoginSetup,
@@ -1144,6 +1217,7 @@ window.GA_SUPABASE = {
     fetchVisitLogs: fetchVisitLogs,
     mapVisits: mapVisits,
     insertVisit: insertVisit,
+    updateVisit: updateVisit,
     deleteVisit: deleteVisit,
     updateVisitStatus: updateVisitStatus,
     signTerm: signTerm,
