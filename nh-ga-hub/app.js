@@ -4198,7 +4198,8 @@
       '<div class="sheet-badges"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
         (b.active ? '<span class="badge badge-on">가동</span>' : '<span class="badge badge-off">미가동</span>') +
       '</div>' +
-      (b.address ? '<p class="bp-addr">' + esc(b.address) + '</p>' : '') +
+      (b.address ? '<div class="bp-addr-row"><p class="bp-addr">' + esc(branchAddressClean(b.address)) + '</p>' +
+        (branchMapUrl(b.address) ? '<a class="bp-map-link" href="' + esc(branchMapUrl(b.address)) + '" target="_blank" rel="noopener noreferrer">🗺️ 지도 열기</a>' : '') + '</div>' : '') +
       '<div class="sheet-section-title">최근 3개월 순실적 <small>2026년 9~11월</small></div>' +
       '<div class="bp-months">' +
         '<div class="bp-m"><span>9월</span><b>' + esc(won0(amount09)) + '</b></div>' +
@@ -4325,37 +4326,123 @@
     return '<div class="home-v23">' + h + '</div>';
   }
 
-  /* ---------- 실데이터 지사 카드 (2027-01-01: 지사명 메인 · 본점명은 작은 배지 · [지도][상세][실적]) ---------- */
+  /* ---------- 도로명 주소 정리 · 네이버 지도 검색 URL (v29 · 2027-01-01 #28194) ----------
+     "(31109) 충청남도 천안시 … (성정동, 세화프라자)" → "충청남도 천안시 …"
+     — 우편번호(5자리 괄호)와 뒤의 괄호 주석(동명·건물명, 중첩 괄호 포함)을 똑 떼고, "10 , 201호" 는 "10, 201호" 로.
+     네이버 지도 검색은 우편번호·괄호가 있으면 결과를 못 찾는다(2027-01-01 실기기 확인). */
+  function branchAddressClean(addr) {
+    var s = String(addr == null ? '' : addr);
+    s = s.replace(/^\(\d{5}\)\s*/, '');
+    for (var i = 0; i < 3 && /[()]/.test(s); i++) {
+      var next = s.replace(/\s*\([^()]*\)\s*/g, ' ');
+      if (next === s) break;
+      s = next;
+    }
+    s = s.replace(/[()]/g, ' ');
+    s = s.replace(/\s+,/g, ',');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  function branchMapUrl(addr) {
+    var clean = branchAddressClean(addr);
+    return clean ? ('https://map.naver.com/p/search/' + encodeURIComponent(clean)) : '';
+  }
+  /* 담당 부지점장 — 지사가 속한 구역(권역)의 부지점장 프로필(profiles.region_id) 이름.
+     profiles 에 부지점장이 없으면 agency.assigned_manager_id 에서 온 b.agencyManager 로 대체. */
+  var VICE_TAG_COLOR = { chungnam: '#6D4AC4', daejeon: '#0E7C6A', chungbuk: '#B25E00', sejong: '#B25E00', etc: '#4B5C6E' };
+  function viceManagerNameFor(b) {
+    var rid = String((b && b.regionId) || '');
+    var alt = (rid === 'sejong') ? 'chungbuk' : (rid === 'chungbuk' ? 'sejong' : '');
+    var pm = state.profileMap || {};
+    var names = [];
+    Object.keys(pm).forEach(function (k) {
+      var p = pm[k];
+      if (!p || p.role !== 'vice_branch_manager') return;
+      var pr = String(p.region_id || '');
+      if (!(pr === rid || (alt && pr === alt))) return;
+      var nm = String(p.display_name || p.manager_name || '').trim();
+      if (nm && names.indexOf(nm) < 0) names.push(nm);
+    });
+    if (names.length) return names.join(' · ');
+    return String((b && b.agencyManager) || '').trim();
+  }
+  function cloneTextClipboard(txt, onDone) {
+    var s = String(txt || '');
+    if (!s) return;
+    function done(ok) { if (onDone) onDone(ok); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = s; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        done(ok);
+      } catch (e) { done(false); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(function () { done(true); }).catch(fallback);
+    } else fallback();
+  }
+
+  /* ---------- 지사 카드 (v29 #28194: 중간 줄 제거 → 색 배지 3개 — 본점(상호) · 담당 부지점장 · 담당 매니저 / [📍 주소] 소형 시트) ---------- */
   function realBranchCardHtml(b, rank) {
     var cls = deltaCls(b.delta);
     var rankCls = rank && rank <= 3 ? ' rank-' + rank : '';
-    var mapUrl = b.address ? ('https://map.naver.com/p/search/' + encodeURIComponent(b.address)) : '';
-    var mapBtn = mapUrl
-      ? '<a class="bc-act bc-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.pin + '지도</a>'
-      : '<button type="button" class="bc-act bc-map is-off" data-action="no-map" data-name="' + esc(b.name) + '">' + ICONS.pin + '지도</button>';
+    var addrBtn = b.address
+      ? '<button type="button" class="bc-act bc-addr-btn" data-action="open-branch-address" data-branch="' + esc(b.id) + '">' + ICONS.pin + '주소</button>'
+      : '<button type="button" class="bc-act bc-map is-off" data-action="no-map" data-name="' + esc(b.name) + '">' + ICONS.pin + '주소</button>';
     var aw = awardForAgency(b.agencyId);
     var awardChip = aw
       ? '<span class="award-chip' + (aw.isCommon ? ' is-common' : '') + '" role="button" tabindex="0" data-action="open-award" data-award="' + esc(aw.key) + '" aria-label="' + esc((aw.isCommon ? '공통 ' : aw.displayName + ' ') + '시상안 보기') + '">🏆 ' + (aw.isCommon ? '공통' : '시상안') + '</span>'
       : '';
+    var viceNm = viceManagerNameFor(b);
+    var tags = '<span class="bc-tag bc-tag-hq">본점(' + esc(b.hqName || '') + ')</span>' +
+      (viceNm ? '<span class="bc-tag bc-tag-vice" style="--tc:' + esc(VICE_TAG_COLOR[b.regionId] || VICE_TAG_COLOR.etc) + '" title="담당 부지점장">' + esc(viceNm) + '</span>' : '') +
+      (b.managerName ? '<span class="bc-tag bc-tag-mgr" style="--as:' + esc(assigneeColor(b.managerName)) + '" title="담당 매니저">' + esc(b.managerName) + '</span>' : '');
     return '<div class="agency-card branch-card' + (b.active ? '' : ' is-off') + '">' +
       '<button type="button" class="bc-main" data-action="open-agency" data-id="' + esc(b.agencyId) + '" data-branch="' + esc(b.id) + '">' +
         '<span class="rank' + rankCls + '">' + (rank || '–') + '</span>' +
         '<span class="agency-main">' +
           '<span class="agency-top"><span class="agency-name-line"><b class="agency-name">' + esc(b.name) + '</b>' +
             '<span class="badge ' + (b.active ? 'badge-on' : 'badge-off') + '">' + (b.active ? '가동' : '미가동') + '</span></span>' + awardChip + '</span>' +
-          '<span class="branch-sub-line"><span class="hq-chip">' + esc(b.hqName || '') + '</span>' +
-            '<span class="agency-sub">' + esc(b.regionName || '권역 미배정') + ' · 유실적 사용인 ' + b.activePeople + '명' + (b.active10 ? ' · <span class="nw">10만↑ ' + b.active10 + '명</span>' : '') + '</span></span>' +
+          '<span class="bc-tags">' + tags + '</span>' +
         '</span>' +
         '<span class="agency-amt"><b>' + esc(manwon(b.amount)) + '</b><small>' + esc(won(b.amount)) + '</small>' +
           '<span class="agency-delta amt-delta ' + cls + '"><span class="ad-v">' + esc(deltaLabel(b.delta)) + '</span>' + (b.deltaRate != null ? '<span class="ad-r">(' + esc(fmtRate(b.deltaRate)) + ')</span>' : '') + '</span></span>' +
         CHEV +
       '</button>' +
-      '<div class="bc-acts">' + mapBtn +
+      '<div class="bc-acts">' + addrBtn +
         '<button type="button" class="bc-act" data-action="open-agency" data-id="' + esc(b.agencyId) + '">' + ICONS.store + '상세</button>' +
         '<button type="button" class="bc-act bc-perf" data-action="open-branch-perf" data-branch="' + esc(b.id) + '">' + ICONS.chart + '실적</button>' +
-        (b.address ? '<span class="bc-addr">' + esc(b.address) + '</span>' : '<span class="bc-addr is-off">도로명 주소 없음</span>') +
       '</div>' +
     '</div>';
+  }
+
+  /* ---------- 📍 주소 시트 (v29 #28194) — 우편번호·괄호 뗀 도로명 주소 + 복사 + 🗺️ 지도 열기 ---------- */
+  function openBranchAddress(branchId) {
+    var b = null;
+    for (var i = 0; i < state.branches.length; i++) { if (state.branches[i].id === branchId) { b = state.branches[i]; break; } }
+    if (!b) { toast('지사 정보를 찾지 못했어요'); return; }
+    var clean = branchAddressClean(b.address);
+    var mapUrl = branchMapUrl(b.address);
+    var sheet = document.getElementById('agency-sheet');
+    var h = '<div class="sheet-handle"></div>' +
+      '<div class="sheet-head"><div><span class="sheet-kicker">📍 도로명 주소' + (b.hqName ? ' · 본점 ' + esc(b.hqName) : '') + '</span><h3 class="sheet-title">' + esc(b.name) + '</h3></div>' +
+      '<button type="button" class="icon-close" data-action="close-sheet" aria-label="닫기">×</button></div>';
+    if (!clean) {
+      h += '<div class="empty" style="margin-top:10px;">등록된 도로명 주소가 없어요.</div>';
+    } else {
+      h += '<div class="addr-box"><span class="addr-ico" aria-hidden="true">📍</span><p class="addr-text">' + esc(clean) + '</p></div>' +
+        '<div class="addr-acts">' +
+          '<button type="button" class="addr-btn addr-copy" data-action="copy-branch-addr" data-copy="' + esc(clean) + '">복사</button>' +
+          (mapUrl ? '<a class="addr-btn addr-map" href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer">🗺️ 지도 열기</a>' : '') +
+        '</div>' +
+        '<p class="sheet-note">우편번호를 뺀 도로명 주소로 네이버 지도를 엽니다 · 복사는 도로명 주소만</p>';
+    }
+    sheet.innerHTML = h;
+    openSheet(sheet);
+    sheet.scrollTop = 0;
   }
 
   function branchMatchesQuery(b, q) {
@@ -5221,6 +5308,10 @@
         renderMain(true);
         break;
       case 'open-branch-perf': openBranchPerf(el.getAttribute('data-branch')); break;
+      case 'open-branch-address': openBranchAddress(el.getAttribute('data-branch')); break;
+      case 'copy-branch-addr':
+        cloneTextClipboard(el.getAttribute('data-copy') || '', function (ok) { toast(ok ? '주소를 복사했어요' : '복사하지 못했어요'); });
+        break;
       case 'no-map': toast((el.getAttribute('data-name') || '이 지사') + '는 등록된 도로명 주소가 없어요'); break;
       default: break;
     }

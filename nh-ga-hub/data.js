@@ -693,7 +693,14 @@ window.GA_SUPABASE = {
     (raw.regions || []).forEach(function (r) { regionNameById[r.id] = r.name; });
 
     var addressByCode = {};
-    (raw.mappings || []).forEach(function (m) { if (m.branch_code) addressByCode[m.branch_code] = m.address || ''; });
+    var managerByCode = {};   /* v29 #28194: 지사 카드 담당 매니저 색 배지 — branch_mappings.branch_code 매칭 */
+    (raw.mappings || []).forEach(function (m) {
+      if (!m.branch_code) return;
+      addressByCode[m.branch_code] = m.address || '';
+      var mn = String(m.manager_name || '').trim(), an = String(m.aux_manager_name || '').trim();
+      if (mn) managerByCode[m.branch_code] = mn;
+      else if (an) managerByCode[m.branch_code] = an;
+    });
 
     var branchesByAgency = {};
     (raw.branches || []).forEach(function (b) {
@@ -721,6 +728,7 @@ window.GA_SUPABASE = {
           code: b.branch_code,
           name: b.branch_name,
           address: addressByCode[b.branch_code] || '',
+          managerName: managerByCode[b.branch_code] || '',
           agencyId: a.id,
           hqName: a.agency_name,
           hqCode: a.agency_code,
