@@ -1125,6 +1125,37 @@
   };
   var CAL_ORDER = ['cook', 'reading', 'movie', 'school', 'diary'];
 
+  /* 가족이 직접 등록하는 일정 색상 칩 — 기본 하늘색 #5EA2D6 */
+  var SCHED_DEFAULT_COLOR = '#5EA2D6';
+  var SCHED_COLORS = [
+    { key: 'sky', label: '하늘색', color: '#5EA2D6', legend: '일정' },
+    { key: 'lavender', label: '연보라', color: '#B38BDC', legend: '일정·연보라' },
+    { key: 'coral', label: '코랄·요리', color: '#E85D75', legend: '일정·코랄' },
+    { key: 'gold', label: '골드', color: '#C59B57', legend: '일정·골드' },
+    { key: 'mint', label: '민트', color: '#4BA392', legend: '일정·민트' }
+  ];
+  SCHED_COLORS.forEach(function (sc) { CAL_CATS['sched_' + sc.key] = { label: '일정', color: sc.color, sched: true }; });
+
+  function schedColorMeta(color) {
+    var c = String(color || '').toUpperCase();
+    for (var i = 0; i < SCHED_COLORS.length; i++) if (SCHED_COLORS[i].color.toUpperCase() === c) return SCHED_COLORS[i];
+    return SCHED_COLORS[0];
+  }
+  function schedEndKey(e) {
+    var s = parseDateKey(e && e.entry_date);
+    if (!s) return '';
+    var end = parseDateKey(e && e.meta && e.meta.endDate);
+    return (end && end >= s) ? end : s;
+  }
+  function schedColorOf(e) {
+    return schedColorMeta(e && e.meta && e.meta.color).color;
+  }
+  function schedRangeLabel(startKey, endKey) {
+    if (!startKey || !endKey || endKey === startKey) return '';
+    var sk = krDateFromKey(startKey), ek = krDateFromKey(endKey);
+    return sk.m + '/' + sk.day + '~' + (ek.y !== sk.y ? ek.y + '/' : '') + ek.m + '/' + ek.day;
+  }
+
   /* 매년 양력 반복 가족 생일 — 월·일만 표기 (출생연도·나이 비공개) */
   function familyBirthdays() {
     var list = D.FAMILY_BIRTHDAYS || window.FAMILY_BIRTHDAYS || [];
@@ -1207,11 +1238,38 @@
         });
       }
     });
+    /* 가족이 직접 등록한 일정: entry_date ~ meta.endDate(하루면 같은 날)까지 펼쳐 표시 */
+    familyEntriesOf('schedule').forEach(function (e) {
+      var startKey = parseDateKey(e.entry_date);
+      if (!startKey) return;
+      var endKey = schedEndKey(e);
+      var sc = schedColorMeta(e.meta && e.meta.color);
+      var rangeLabel = schedRangeLabel(startKey, endKey);
+      var memo = String(e.body || '').trim();
+      var sp = startKey.split('-');
+      for (var n = 0; n < 367; n++) {
+        var dk = calKeyFromDate(new Date(+sp[0], +sp[1] - 1, +sp[2] + n));
+        if (dk > endKey) break;
+        (map[dk] = map[dk] || []).push({
+          cat: 'sched_' + sc.key, title: e.title || '일정',
+          target: { page: 'home', scroll: 'sec-calendar' }, id: 'sched-' + e.id + '-' + dk,
+          isSchedule: true, schedColor: sc.color, schedKey: sc.key, schedRange: rangeLabel, memo: memo
+        });
+      }
+    });
+    function calItemRank(it) {
+      if (it.isBirthday) return 0;
+      if (it.isTimetree) return 1;
+      if (it.isSchedule) return 2;
+      var i = CAL_ORDER.indexOf(it.cat);
+      return i === -1 ? 99 : 3 + i;
+    }
     Object.keys(map).forEach(function (k) {
       map[k].sort(function (a, b) {
-        if (!!a.isBirthday !== !!b.isBirthday) return a.isBirthday ? -1 : 1;
-        if (!!a.isTimetree !== !!b.isTimetree) return a.isTimetree ? -1 : 1;
-        return CAL_ORDER.indexOf(a.cat) - CAL_ORDER.indexOf(b.cat);
+        var ra = calItemRank(a), rb = calItemRank(b);
+        if (ra !== rb) return ra - rb;
+        if (a.isSchedule && b.isSchedule) return String(a.title).localeCompare(String(b.title));
+        return 0;
       });
     });
     return map;
@@ -1242,6 +1300,17 @@
     }).join('') + '</span>';
   }
   function calEntryLiHtml(it) {
+    if (it.isSchedule) {
+      var scMeta = CAL_CATS[it.cat] || { color: it.schedColor || SCHED_DEFAULT_COLOR };
+      return '<li><div class="cal-entry cal-entry--sched" style="--sc:' + scMeta.color + '">' +
+        '<i class="cal-bullet" style="--c:' + scMeta.color + '"></i>' +
+        (it.dateLabel ? '<span class="cal-entry-date">' + esc(it.dateLabel) + '</span>' : (it.schedRange ? '<span class="cal-entry-date">' + esc(it.schedRange) + '</span>' : '')) +
+        '<span class="cal-entry-cat cal-entry-cat--sched">일정</span>' +
+        '<span class="cal-entry-body"><span class="cal-entry-title">' + esc(it.title) + '</span>' +
+          (it.memo ? '<span class="cal-entry-memo">' + esc(it.memo) + '</span>' : '') +
+        '</span>' +
+      '</div></li>';
+    }
     if (it.isBirthday) {
       return '<li><div class="cal-entry cal-entry--bday">' +
         (it.dateLabel ? '<span class="cal-entry-date">' + esc(it.dateLabel) + '</span>' : '') +
@@ -1270,13 +1339,25 @@
   function calEntryListHtml(items) {
     return '<ul class="cal-detail-list">' + items.map(calEntryLiHtml).join('') + '</ul>';
   }
+  function calSchedLegendHtml() {
+    var used = [];
+    familyEntriesOf('schedule').forEach(function (e) {
+      if (!parseDateKey(e.entry_date)) return;
+      var sc = schedColorMeta(e.meta && e.meta.color);
+      if (used.indexOf(sc.key) === -1) used.push(sc.key);
+    });
+    return used.map(function (k) {
+      var sc = schedColorMeta(SCHED_COLORS.filter(function (x) { return x.key === k; })[0].color);
+      return '<li class="cal-legend-sched"><i style="--c:' + sc.color + '"></i>' + esc(sc.legend) + '</li>';
+    }).join('');
+  }
   function calLegendHtml() {
     var extra = familyTimetreeEvents().length
       ? '<li class="cal-legend-tt"><i style="--c:' + CAL_CATS.timetree.color + '"></i>' + CAL_CATS.timetree.label + '</li>'
       : '';
     return '<ul class="cal-legend" aria-label="색깔 안내">' + CAL_ORDER.map(function (k) {
       return '<li><i style="--c:' + CAL_CATS[k].color + '"></i>' + CAL_CATS[k].label + '</li>';
-    }).join('') + extra + '</ul>';
+    }).join('') + extra + calSchedLegendHtml() + '</ul>';
   }
   function calTabsHtml() {
     var v = viewState.calView || 'month';
@@ -1359,7 +1440,7 @@
         calDotsHtml(cats) +
       '</button>';
       items.forEach(function (it) {
-        weekItems.push({ cat: it.cat, title: it.title, target: it.target, id: it.id, isBirthday: !!it.isBirthday, isTimetree: !!it.isTimetree, label: it.label, dateLabel: (dt.getMonth() + 1) + '/' + dt.getDate() });
+        weekItems.push({ cat: it.cat, title: it.title, target: it.target, id: it.id, isBirthday: !!it.isBirthday, isTimetree: !!it.isTimetree, label: it.label, dateLabel: (dt.getMonth() + 1) + '/' + dt.getDate(), isSchedule: !!it.isSchedule, schedColor: it.schedColor || '', schedRange: it.isSchedule ? '' : (it.schedRange || ''), memo: it.memo || '' });
       });
     }
     var chipHtml = '';
@@ -2332,6 +2413,7 @@
     pw: null,
     tab: 'form',
     editingId: null,
+    schedEditingId: null,
     photo: { file: null, previewUrl: null, existingUrl: '', removedExisting: false, note: '' },
     cheers: [],
     cheersLoading: false,
@@ -2349,7 +2431,7 @@
     { key: 'story', label: '서율소개', hint: '예: 요리를 시작한 계기' },
     { key: 'tour', label: '베이커리 탐방', hint: '예: 성심당 본점' }
   ];
-  var FAMILY_SECTION_LABELS = { certs: '자격증', awards: '대회·수상', works: '포트폴리오', school: '학교생활', reading: '내 서재(독서)', movie: '영화', diary: '일기', story: '서율소개', journal: '실습', bakery: '베이커리 탐방', tour: '베이커리 탐방' };
+  var FAMILY_SECTION_LABELS = { certs: '자격증', awards: '대회·수상', works: '포트폴리오', school: '학교생활', reading: '내 서재(독서)', movie: '영화', diary: '일기', story: '서율소개', journal: '실습', bakery: '베이커리 탐방', tour: '베이커리 탐방', schedule: '일정' };
   var FAMILY_SECTION_ORDER = ['certs', 'awards', 'works', 'school', 'reading', 'movie', 'diary', 'story', 'tour', 'journal', 'bakery'];
 
   /* 기록 유형마다 달라지는 칸 이름 · 안내문 */
@@ -2418,7 +2500,11 @@
       invalid_image_url: '사진 주소가 올바르지 않아요. 사진을 다시 올려 주세요.',
       invalid_sort_order: '순서 값이 올바르지 않아요.',
       not_found: '기록을 찾을 수 없어요. 이미 삭제되었을 수 있어요.',
-      invalid_hidden_flag: '숨김 값을 확인하지 못했어요.'
+      invalid_hidden_flag: '숨김 값을 확인하지 못했어요.',
+      invalid_schedule_date: '시작일을 2027-01-15 같은 날짜로 골라 주세요.',
+      invalid_schedule_end: '종료일은 시작일과 같거나 뒤여야 해요. (최대 1년)',
+      invalid_schedule_color: '색상을 다시 골라 주세요.',
+      invalid_meta: '일정 정보를 확인하지 못했어요. 다시 시도해 주세요.'
     };
     if (map[code]) return map[code];
     if (/invalid_credentials|invalid login credentials|invalid_grant/i.test(code)) return '비밀번호가 맞지 않아요.';
@@ -2603,7 +2689,7 @@
       FAMILY.loading = false;
       FAMILY.loadingPromise = null;
       applyFamilyDisplay();
-      if (FAMILY.pw) renderFamilyRecordList();
+      if (FAMILY.pw) { renderFamilyRecordList(); renderFamilyScheduleList(); }
       return FAMILY.entries;
     }).catch(function () {
       FAMILY.loading = false;
@@ -2627,6 +2713,7 @@
     FAMILY.tab = tab;
     var tabs = [
       ['form', 'familyTabBtnForm', 'familyPanelForm'],
+      ['schedule', 'familyTabBtnSchedule', 'familyPanelSchedule'],
       ['list', 'familyTabBtnList', 'familyPanelList'],
       ['cheers', 'familyTabBtnCheers', 'familyPanelCheers']
     ];
@@ -2641,6 +2728,7 @@
       }
       if (panel) panel.hidden = !on;
     });
+    if (tab === 'schedule') renderFamilyScheduleList();
     if (tab === 'list') renderFamilyRecordList();
     if (tab === 'cheers' && FAMILY.pw) loadFamilyCheers();
   }
@@ -2655,6 +2743,7 @@
       renderFamilySectionPicker();
       selectFamilySection(currentFamilySection());
       renderFamilyRecordList();
+      renderFamilyScheduleList();
     }
   }
 
@@ -2695,6 +2784,7 @@
     FAMILY.cheers = [];
     FAMILY.cheersLoading = false;
     resetFamilyForm();
+    resetFamilyScheduleForm();
     var pw = familyEl('familyPw');
     if (pw) pw.value = '';
     setFamilyMsg('familyGateError', '');
@@ -2702,8 +2792,12 @@
     setFamilyMsg('familyFormError', '');
     setFamilyMsg('familyListMsg', '');
     setFamilyMsg('familyCheersMsg', '');
+    setFamilyMsg('familyScheduleMsg', '');
+    setFamilyMsg('familyScheduleError', '');
     if (familyEl('familyCheerList')) familyEl('familyCheerList').innerHTML = '';
     if (familyEl('familyRecordList')) familyEl('familyRecordList').innerHTML = '';
+    if (familyEl('familySchedList')) familyEl('familySchedList').innerHTML = '';
+    if (familyEl('familySchedAuto')) familyEl('familySchedAuto').innerHTML = '';
     setFamilyTab('form');
   }
 
@@ -3070,7 +3164,7 @@
   function renderFamilyRecordList() {
     var box = familyEl('familyRecordList');
     if (!box) return;
-    var list = (FAMILY.entries || []).slice().sort(function (a, b) {
+    var list = (FAMILY.entries || []).filter(function (e) { return e.section !== 'schedule'; }).slice().sort(function (a, b) {
       var sa = FAMILY_SECTION_ORDER.indexOf(a.section);
       var sb = FAMILY_SECTION_ORDER.indexOf(b.section);
       if (sa !== sb) return sa - sb;
@@ -3237,6 +3331,225 @@
     });
   }
 
+  /* ───────────── 가족 일정 (등록 · 수정 · 삭제) ───────────── */
+  function renderFamilySchedColors() {
+    var wrap = familyEl('familySchedColors');
+    if (!wrap) return;
+    wrap.innerHTML = SCHED_COLORS.map(function (sc) {
+      var on = sc.color === SCHED_DEFAULT_COLOR;
+      return '<button type="button" class="family-color-chip' + (on ? ' is-active' : '') + '" style="--c:' + sc.color + '" data-sched-color="' + sc.color + '" aria-pressed="' + on + '"><i style="--c:' + sc.color + '" aria-hidden="true"></i>' + esc(sc.label) + '</button>';
+    }).join('');
+  }
+
+  function currentSchedColor() {
+    var wrap = familyEl('familySchedColors');
+    var active = wrap ? wrap.querySelector('.family-color-chip.is-active') : null;
+    return active ? active.getAttribute('data-sched-color') : SCHED_DEFAULT_COLOR;
+  }
+
+  function setSchedColor(color) {
+    var sc = schedColorMeta(color);
+    var wrap = familyEl('familySchedColors');
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.querySelectorAll('.family-color-chip'), function (b) {
+      var on = b.getAttribute('data-sched-color') === sc.color;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function schedDateLabel(e) {
+    var s = parseDateKey(e && e.entry_date);
+    if (!s) return (e && e.entry_date) || '날짜 미정';
+    var end = schedEndKey(e);
+    var sk = krDateFromKey(s), ek = krDateFromKey(end);
+    var head = sk.y + '.' + pad2(sk.m) + '.' + pad2(sk.day) + ' (' + sk.wd + ')';
+    if (end === s) return head;
+    return head + ' ~ ' + (ek.y !== sk.y ? ek.y + '.' : '') + pad2(ek.m) + '.' + pad2(ek.day) + ' (' + ek.wd + ')';
+  }
+
+  function renderFamilyScheduleList() {
+    var box = familyEl('familySchedList');
+    if (box) {
+      var list = familyEntriesOf('schedule').slice().sort(function (a, b) {
+        var ka = parseDateKey(a.entry_date) || '9999-12-31';
+        var kb = parseDateKey(b.entry_date) || '9999-12-31';
+        return ka.localeCompare(kb) || String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      });
+      if (!list.length) {
+        box.innerHTML = '<p class="family-empty">아직 직접 등록한 일정이 없어요. 위에서 첫 일정을 등록해 보세요.</p>';
+      } else {
+        box.innerHTML = list.map(function (e) {
+          var sc = schedColorMeta(e.meta && e.meta.color);
+          var memo = String(e.body || '').trim();
+          return '<article class="family-sched-item" data-id="' + esc(e.id) + '" style="--sc:' + sc.color + '">' +
+            '<div class="family-sched-item-top">' +
+              '<i class="family-sched-dot" aria-hidden="true"></i>' +
+              '<span class="family-sched-date">' + esc(schedDateLabel(e)) + '</span>' +
+              '<span class="family-sched-color">' + esc(sc.label) + '</span>' +
+            '</div>' +
+            '<h3 class="family-sched-title">' + esc(e.title || '일정') + '</h3>' +
+            (memo ? '<p class="family-sched-memo">' + esc(memo) + '</p>' : '') +
+            '<div class="family-sched-actions">' +
+              '<button type="button" class="family-mini-btn" data-sched-edit="' + esc(e.id) + '">수정</button>' +
+              '<button type="button" class="family-mini-btn is-danger" data-sched-del="' + esc(e.id) + '">삭제</button>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+      }
+    }
+    var auto = familyEl('familySchedAuto');
+    if (auto) {
+      var evs = familyTimetreeEvents();
+      if (!evs.length) {
+        auto.innerHTML = '<p class="family-empty">연동된 타임트리 일정이 없어요.</p>';
+      } else {
+        auto.innerHTML = evs.map(function (ev) {
+          var s = parseDateKey(ev.date || ev.start || '');
+          var en = parseDateKey(ev.endDate || ev.end_date || ev.date || '') || s;
+          var label = '';
+          if (s) {
+            var sk = krDateFromKey(s), ek = en ? krDateFromKey(en) : sk;
+            label = schedRangeLabel(s, en) ? sk.m + '/' + sk.day + ' ~ ' + ek.m + '/' + ek.day
+              : sk.m + '/' + sk.day + ' (' + sk.wd + ')';
+          }
+          return '<article class="family-sched-item is-auto">' +
+            '<div class="family-sched-item-top">' +
+              '<i class="family-sched-dot" style="--sc:' + esc(ev.color || CAL_CATS.timetree.color) + '" aria-hidden="true"></i>' +
+              '<span class="family-sched-date">' + esc(label || ev.date || '') + '</span>' +
+              '<span class="family-sched-badge">자동</span>' +
+            '</div>' +
+            '<h3 class="family-sched-title">' + esc(ev.title || '일정') + '</h3>' +
+            '<p class="family-sched-auto-desc">' + esc(ev.label || CAL_CATS.timetree.label) + ' · 타임트리 연동 (읽기 전용)</p>' +
+          '</article>';
+        }).join('');
+      }
+    }
+  }
+
+  function resetFamilyScheduleForm() {
+    FAMILY.schedEditingId = null;
+    if (familyEl('familySchedId')) familyEl('familySchedId').value = '';
+    if (familyEl('familySchedTitle')) familyEl('familySchedTitle').value = '';
+    var t = todayKst();
+    if (familyEl('familySchedStart')) familyEl('familySchedStart').value = calKeyOf(t.y, t.m, t.d);
+    if (familyEl('familySchedEnd')) familyEl('familySchedEnd').value = '';
+    if (familyEl('familySchedMemo')) familyEl('familySchedMemo').value = '';
+    setSchedColor(SCHED_DEFAULT_COLOR);
+    var cancelBtn = familyEl('familySchedCancel');
+    if (cancelBtn) cancelBtn.hidden = true;
+    var saveBtn = familyEl('familySchedSave');
+    if (saveBtn && !saveBtn.disabled) saveBtn.textContent = '일정 등록';
+  }
+
+  function onScheduleSubmit(ev) {
+    ev.preventDefault();
+    if (!FAMILY.pw) return;
+    setFamilyMsg('familyScheduleError', '');
+    var title = (familyEl('familySchedTitle').value || '').trim();
+    var startRaw = (familyEl('familySchedStart').value || '').trim();
+    var endRaw = (familyEl('familySchedEnd').value || '').trim();
+    var memo = (familyEl('familySchedMemo').value || '').replace(/\r\n/g, '\n').trim();
+    var color = currentSchedColor();
+    var startKey = /^\d{4}-\d{2}-\d{2}$/.test(startRaw) ? startRaw : '';
+    var endKey = endRaw ? (/^\d{4}-\d{2}-\d{2}$/.test(endRaw) ? endRaw : '') : '';
+    if (!title) { setFamilyMsg('familyScheduleError', '제목을 적어 주세요. (예: 베이커리 체험)', 'error'); if (familyEl('familySchedTitle')) familyEl('familySchedTitle').focus(); return; }
+    if (title.length > 200) { setFamilyMsg('familyScheduleError', '제목은 200자까지 쓸 수 있어요.', 'error'); if (familyEl('familySchedTitle')) familyEl('familySchedTitle').focus(); return; }
+    if (!startKey) { setFamilyMsg('familyScheduleError', '시작일을 골라 주세요.', 'error'); if (familyEl('familySchedStart')) familyEl('familySchedStart').focus(); return; }
+    if (endRaw && !endKey) { setFamilyMsg('familyScheduleError', '종료일을 다시 골라 주세요.', 'error'); if (familyEl('familySchedEnd')) familyEl('familySchedEnd').focus(); return; }
+    if (endKey && endKey < startKey) { setFamilyMsg('familyScheduleError', '종료일은 시작일과 같거나 뒤여야 해요.', 'error'); if (familyEl('familySchedEnd')) familyEl('familySchedEnd').focus(); return; }
+    if (memo.length > 120) { setFamilyMsg('familyScheduleError', '메모는 120자까지 쓸 수 있어요.', 'error'); if (familyEl('familySchedMemo')) familyEl('familySchedMemo').focus(); return; }
+
+    var editing = FAMILY.schedEditingId;
+    var existing = editing ? (FAMILY.entries || []).filter(function (e) { return e.id === editing; })[0] : null;
+    var meta = { color: color };
+    if (endKey && endKey !== startKey) meta.endDate = endKey;
+    var saveBtn = familyEl('familySchedSave');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '저장 중…'; }
+    setFamilyMsg('familyScheduleMsg', '저장 중…', '');
+
+    familyRequest(FAMILY.rest, '/rpc/upsert_seoyul_entry', {
+      method: 'POST',
+      headers: familyHeaders(),
+      body: JSON.stringify({
+        p_pw: FAMILY.pw,
+        p_id: editing || null,
+        p_section: 'schedule',
+        p_title: title,
+        p_subtitle: '',
+        p_status: '',
+        p_entry_date: startKey,
+        p_body: memo,
+        p_image_url: '',
+        p_sort_order: (existing && typeof existing.sort_order === 'number') ? existing.sort_order : 0,
+        p_meta: meta
+      })
+    }).then(function () {
+      resetFamilyScheduleForm();
+      var sk = krDateFromKey(startKey);
+      viewState.calY = sk.y; viewState.calM = sk.m; viewState.calSel = startKey; viewState.calDay = startKey; viewState.calWeek = null;
+      return loadFamilyEntries().then(function () {
+        renderFamilyRecordList(); renderFamilyScheduleList();
+        setFamilyMsg('familyScheduleMsg', editing ? '일정을 고쳤어요!' : '일정을 등록했어요!', 'ok');
+      });
+    }).catch(function (err) {
+      setFamilyMsg('familyScheduleMsg', '');
+      setFamilyMsg('familyScheduleError', mapFamilyError(err), 'error');
+    }).then(function () {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = FAMILY.schedEditingId ? '수정 저장' : '일정 등록'; }
+      var cancelBtn = familyEl('familySchedCancel');
+      if (cancelBtn) cancelBtn.hidden = !FAMILY.schedEditingId;
+    });
+  }
+
+  function startScheduleEdit(id) {
+    var e = (FAMILY.entries || []).filter(function (x) { return x.id === id; })[0];
+    if (!e || e.section !== 'schedule') {
+      setFamilyMsg('familyScheduleMsg', '일정을 찾을 수 없어요. 다시 불러와 주세요.', 'error');
+      return;
+    }
+    FAMILY.schedEditingId = e.id;
+    if (familyEl('familySchedId')) familyEl('familySchedId').value = e.id;
+    if (familyEl('familySchedTitle')) familyEl('familySchedTitle').value = e.title || '';
+    var startKey = parseDateKey(e.entry_date) || '';
+    if (familyEl('familySchedStart')) familyEl('familySchedStart').value = startKey;
+    var endKey = schedEndKey(e);
+    if (familyEl('familySchedEnd')) familyEl('familySchedEnd').value = (endKey && endKey !== startKey) ? endKey : '';
+    if (familyEl('familySchedMemo')) familyEl('familySchedMemo').value = String(e.body || '').trim();
+    setSchedColor(schedColorOf(e));
+    var cancelBtn = familyEl('familySchedCancel');
+    if (cancelBtn) cancelBtn.hidden = false;
+    var saveBtn = familyEl('familySchedSave');
+    if (saveBtn) saveBtn.textContent = '수정 저장';
+    setFamilyMsg('familyScheduleMsg', '일정을 고치는 중이에요. 고친 뒤 「수정 저장」을 눌러 주세요.', 'ok');
+    setFamilyMsg('familyScheduleError', '');
+    var sheet = document.querySelector('.family-sheet');
+    if (sheet) sheet.scrollTop = 0;
+    if (familyEl('familySchedTitle')) familyEl('familySchedTitle').focus();
+  }
+
+  function confirmScheduleDelete(id, card) {
+    if (!FAMILY.pw) return;
+    setFamilyMsg('familyScheduleMsg', '삭제하는 중…', '');
+    if (card) Array.prototype.forEach.call(card.querySelectorAll('button'), function (b) { b.disabled = true; });
+    familyRequest(FAMILY.rest, '/rpc/delete_seoyul_entry', {
+      method: 'POST',
+      headers: familyHeaders(),
+      body: JSON.stringify({ p_pw: FAMILY.pw, p_id: id })
+    }).then(function (ok) {
+      var deleted = ok === true;
+      if (deleted && FAMILY.schedEditingId === id) resetFamilyScheduleForm();
+      return loadFamilyEntries().then(function () {
+        renderFamilyRecordList(); renderFamilyScheduleList();
+        if (deleted) setFamilyMsg('familyScheduleMsg', '일정을 삭제했어요.', 'ok');
+        else setFamilyMsg('familyScheduleMsg', '이미 삭제된 일정이에요.', '');
+      });
+    }).catch(function (err) {
+      setFamilyMsg('familyScheduleMsg', mapFamilyError(err), 'error');
+      renderFamilyScheduleList();
+    });
+  }
+
   /* ───────────── 응원 관리 ───────────── */
   function loadFamilyCheers() {
     if (!FAMILY.pw) return;
@@ -3351,7 +3664,9 @@
 
   function initFamilyAdmin() {
     renderFamilySectionPicker();
+    renderFamilySchedColors();
     resetFamilyForm();
+    resetFamilyScheduleForm();
 
     var openBtn = familyEl('familyAdminOpen');
     if (openBtn) openBtn.addEventListener('click', function () { openFamilyModal(); });
@@ -3378,6 +3693,7 @@
 
     var tabMap = [
       ['familyTabBtnForm', 'form'],
+      ['familyTabBtnSchedule', 'schedule'],
       ['familyTabBtnList', 'list'],
       ['familyTabBtnCheers', 'cheers']
     ];
@@ -3470,6 +3786,60 @@
         no.className = 'family-mini-btn';
         no.textContent = '취소';
         no.addEventListener('click', function () { renderFamilyRecordList(); });
+        acts.appendChild(ask);
+        acts.appendChild(yes);
+        acts.appendChild(no);
+      });
+    }
+
+    /* ── 일정 탭: 색상 칩 · 폼 · 목록(수정/삭제) ── */
+    var colorWrap = familyEl('familySchedColors');
+    if (colorWrap) {
+      colorWrap.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button[data-sched-color]');
+        if (!btn) return;
+        setSchedColor(btn.getAttribute('data-sched-color'));
+      });
+    }
+    var schedForm = familyEl('familyScheduleForm');
+    if (schedForm) schedForm.addEventListener('submit', onScheduleSubmit);
+    var schedCancel = familyEl('familySchedCancel');
+    if (schedCancel) {
+      schedCancel.addEventListener('click', function () {
+        resetFamilyScheduleForm();
+        setFamilyMsg('familyScheduleMsg', '');
+        setFamilyMsg('familyScheduleError', '');
+      });
+    }
+    var schedList = familyEl('familySchedList');
+    if (schedList) {
+      schedList.addEventListener('click', function (ev) {
+        var editBtn = ev.target.closest('button[data-sched-edit]');
+        if (editBtn) { startScheduleEdit(editBtn.getAttribute('data-sched-edit')); return; }
+        var delBtn = ev.target.closest('button[data-sched-del]');
+        if (!delBtn) return;
+        var sid = delBtn.getAttribute('data-sched-del');
+        if (delBtn.getAttribute('data-confirm') === '1') {
+          confirmScheduleDelete(sid, delBtn.closest('.family-sched-item'));
+          return;
+        }
+        var acts = delBtn.parentNode;
+        if (!acts) return;
+        acts.innerHTML = '';
+        var ask = document.createElement('span');
+        ask.className = 'family-confirm-text';
+        ask.textContent = '이 일정을 삭제할까요?';
+        var yes = document.createElement('button');
+        yes.type = 'button';
+        yes.className = 'family-mini-btn is-danger';
+        yes.textContent = '네, 삭제';
+        yes.setAttribute('data-sched-del', sid);
+        yes.setAttribute('data-confirm', '1');
+        var no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'family-mini-btn';
+        no.textContent = '취소';
+        no.addEventListener('click', function () { renderFamilyScheduleList(); });
         acts.appendChild(ask);
         acts.appendChild(yes);
         acts.appendChild(no);

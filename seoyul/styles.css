@@ -2104,6 +2104,7 @@ body.family-open { overflow: hidden; }
 .family-photo-remove:hover, .family-photo-remove:focus-visible { border-color: #5EA2D6; background: #FFFFFF; }
 .family-form-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .family-form-actions .btn { padding: 12px 22px; font-size: .84rem; letter-spacing: .06em; border-radius: 0; }
+.family-form-actions .btn[hidden] { display: none; }
 
 .family-empty { margin: 0; padding: 22px 12px; text-align: center; font-size: .88rem; color: #5B7189; border: 1px dashed #CFE5F5; background: #FFFFFF; }
 .family-record-list, .family-cheer-list { display: grid; gap: 10px; }
@@ -2516,7 +2517,7 @@ body.family-open { overflow: hidden; }
 .cal-nav svg { width: 14px; height: 14px; }
 .cal-legend {
   list-style: none; margin: 0 0 8px; padding: 0;
-  display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px 10px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px;
   font-size: 11px; color: #4A6580; line-height: 1.4;
 }
 .cal-legend li { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -2880,3 +2881,58 @@ body.family-open { overflow: hidden; }
 .cal-entry--tt .cal-bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #B38BDC); flex: 0 0 auto; }
 .cal-entry-cat--tt { padding: 1px 7px; border-radius: 999px; background: rgba(179, 139, 220, .18); color: #6B4A96; font-weight: 600; font-size: 11px; }
 .cal-legend-tt { color: #6B4A96; }
+
+/* =========================================================
+   2027-01-01 추가 — 가족 관리 「일정」 탭(등록·수정·삭제) + 홈 캘린더 일정 표시
+   ========================================================= */
+.family-req { color: #C59B57; font-weight: 700; }
+.family-opt { color: #7A94AC; font-weight: 500; }
+.family-field input[type="date"] {
+  width: 100%; min-width: 0; height: 42px; border: 1px solid #CFE5F5; border-radius: 0; background: #F7FBFF;
+  color: var(--ink); font-family: var(--sans); font-size: .92rem; line-height: 1.5; padding: 8px 10px;
+  -webkit-appearance: none; appearance: none;
+}
+.family-field input[type="date"]:focus { outline: none; border-color: #4A93CB; background-color: #FFFFFF; box-shadow: 0 0 0 3px rgba(94, 162, 214, .22); }
+.family-sched-colors { display: flex; flex-wrap: wrap; gap: 6px; }
+.family-color-chip {
+  appearance: none; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid #CFE5F5; background: #FFFFFF; color: #254361; border-radius: 999px;
+  padding: 6px 12px; font-family: var(--sans); font-size: .78rem; line-height: 1.3; cursor: pointer;
+  transition: border-color .2s ease, background .2s ease, color .2s ease;
+}
+.family-color-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #5EA2D6); flex: 0 0 auto; }
+.family-color-chip:hover { border-color: var(--c, #5EA2D6); background: #F4FAFF; }
+.family-color-chip.is-active, .family-color-chip[aria-pressed="true"] {
+  border-color: var(--c, #5EA2D6); background: #EEF6FC; color: #162E47; font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--c, #5EA2D6);
+}
+.family-sched-hint { font-size: .72rem; color: #6B84A0; line-height: 1.4; }
+.family-sched-heading { margin: 0 0 8px; font-family: var(--serif-ko); font-weight: 600; font-size: .98rem; color: var(--ink); display: flex; align-items: center; gap: 8px; line-height: 1.4; }
+.family-sched-heading:first-child { margin-top: 0; }
+.family-sched-readonly { font-family: var(--sans); font-size: .68rem; font-weight: 500; color: #5B7189; border: 1px solid #CFE5F5; border-radius: 999px; padding: 1px 8px; line-height: 1.6; }
+.family-sched-sub { margin-top: 18px; padding-top: 14px; border-top: 1px solid #CFE5F5; }
+.family-sched-list, .family-sched-auto { display: grid; gap: 8px; }
+.family-sched-item { border: 1px solid #CFE5F5; border-left: 3px solid var(--sc, #5EA2D6); background: #FFFFFF; padding: 10px 12px; }
+.family-sched-item.is-auto { --sc: #B38BDC; background: #F8F4FD; border-color: #DFD0F0; border-left-color: #B38BDC; }
+.family-sched-item-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.family-sched-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc, #5EA2D6); flex: 0 0 auto; display: inline-block; }
+.family-sched-date { font-family: var(--serif-en); font-style: italic; font-size: .9rem; color: #5B7189; }
+.family-sched-color { margin-left: auto; font-family: var(--sans); font-size: .68rem; color: #4A6580; }
+.family-sched-badge { margin-left: auto; font-family: var(--sans); font-size: .68rem; font-weight: 600; color: #6B4A96; background: rgba(179, 139, 220, .18); border-radius: 999px; padding: 1px 8px; line-height: 1.6; }
+.family-sched-title { margin: 3px 0 0; font-family: var(--serif-ko); font-weight: 600; font-size: .98rem; color: var(--ink); line-height: 1.45; overflow-wrap: anywhere; }
+.family-sched-memo { margin: 3px 0 0; font-size: .82rem; color: #5B7189; line-height: 1.5; overflow-wrap: anywhere; }
+.family-sched-auto-desc { margin: 3px 0 0; font-size: .74rem; color: #6B4A96; line-height: 1.5; overflow-wrap: anywhere; }
+.family-sched-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; align-items: center; margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(207, 229, 245, .8); }
+
+/* 홈 캘린더 — 가족이 직접 등록한 일정 (색상 칩 컬러 · 모서리 왼쪽 색상 선) */
+.cal-entry--sched {
+  --sc: #5EA2D6;
+  background: color-mix(in srgb, var(--sc) 6%, #FFFFFF); border-color: #CFE5F5; border-left: 3px solid var(--sc); cursor: default;
+}
+.cal-entry--sched:hover { background: color-mix(in srgb, var(--sc) 6%, #FFFFFF); border-color: #CFE5F5; border-left-color: var(--sc); }
+.cal-entry--sched .cal-bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--sc); flex: 0 0 auto; }
+.cal-entry-cat--sched { padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--sc) 18%, #FFFFFF); color: #254361; font-weight: 600; font-size: 11px; }
+.cal-entry-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cal-entry-body .cal-entry-title { display: block; }
+.cal-entry-memo { display: block; font-family: var(--sans); font-size: 11px; color: #5B7189; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-legend-sched { color: #254361; }
