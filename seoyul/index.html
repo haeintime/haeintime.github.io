@@ -50,10 +50,13 @@
         <span class="footer-title">한서율 · 파티셰를 향한 성장 포트폴리오</span>
         <span class="footer-line">차곡차곡 쌓이는 배움, 나만의 디저트 이야기</span>
       </div>
-      <div class="footer-meta">
-        <span>서율의 파티세리 여정</span>
-        <span class="footer-dot" aria-hidden="true">·</span>
-        <span>2026</span>
+      <div class="footer-side">
+        <div class="footer-meta">
+          <span>서율의 파티세리 여정</span>
+          <span class="footer-dot" aria-hidden="true">·</span>
+          <span>2026</span>
+        </div>
+        <button type="button" class="family-admin-link" id="familyAdminOpen">가족 관리</button>
       </div>
     </div>
   </div>
@@ -68,6 +71,105 @@
     </picture>
   </figure>
 </template>
+
+<!-- 가족 수정 모드 (가족만 기록 추가·수정 · 비밀번호는 서버에서만 확인) -->
+<div class="family-modal" id="familyModal" hidden>
+  <div class="family-backdrop" data-family-close aria-hidden="true"></div>
+  <section class="family-sheet" role="dialog" aria-modal="true" aria-labelledby="familySheetTitle" tabindex="-1">
+    <header class="family-sheet-head">
+      <div>
+        <p class="family-sheet-en">Family Edit Mode</p>
+        <h2 class="family-sheet-title" id="familySheetTitle">가족 관리</h2>
+      </div>
+      <button type="button" class="family-close" id="familyClose" aria-label="가족 관리 닫기">&times;</button>
+    </header>
+
+    <div class="family-gate" id="familyGate">
+      <p class="family-gate-desc">가족만 서율이의 기록을 추가하고 고칠 수 있어요.<br>비밀번호를 넣어 주세요.</p>
+      <form class="family-gate-form" id="familyGateForm" novalidate>
+        <label class="sr-only" for="familyPw">가족 관리 비밀번호</label>
+        <input id="familyPw" type="password" autocomplete="off" placeholder="비밀번호" maxlength="100" required>
+        <button type="submit" class="btn btn-primary" id="familyGateSubmit">들어가기</button>
+      </form>
+      <p class="family-msg is-error" id="familyGateError" role="alert"></p>
+    </div>
+
+    <div class="family-body" id="familyBody" hidden>
+      <div class="family-body-top">
+        <div class="family-tabs" role="tablist" aria-label="가족 관리 메뉴">
+          <button type="button" class="family-tab is-active" role="tab" id="familyTabBtnForm" aria-controls="familyPanelForm" aria-selected="true">기록 추가/수정</button>
+          <button type="button" class="family-tab" role="tab" id="familyTabBtnList" aria-controls="familyPanelList" aria-selected="false" tabindex="-1">올린 기록</button>
+          <button type="button" class="family-tab" role="tab" id="familyTabBtnCheers" aria-controls="familyPanelCheers" aria-selected="false" tabindex="-1">응원 관리</button>
+        </div>
+        <button type="button" class="family-lock" id="familyLock">잠금(로그아웃)</button>
+      </div>
+
+      <section class="family-panel" id="familyPanelForm" role="tabpanel" aria-labelledby="familyTabBtnForm">
+        <p class="family-msg" id="familyFormMsg" role="status" aria-live="polite"></p>
+        <form class="family-form" id="familyForm" novalidate>
+          <input type="hidden" id="familyEditId" value="">
+          <fieldset class="family-field family-section-field">
+            <legend class="family-label">어디에 올릴까요</legend>
+            <div class="family-section-pick" id="familySectionPick" role="group" aria-label="섹션 선택"></div>
+          </fieldset>
+          <div class="family-field">
+            <label class="family-label" for="familyTitle">제목</label>
+            <input id="familyTitle" type="text" maxlength="200" placeholder="예: 한식조리기능사" autocomplete="off" required>
+          </div>
+          <div class="family-field">
+            <label class="family-label" for="familySubtitle">부제 · 기관</label>
+            <input id="familySubtitle" type="text" maxlength="300" placeholder="예: 한국산업인력공단 / 기관명" autocomplete="off">
+          </div>
+          <div class="family-row">
+            <div class="family-field" id="familyStatusField">
+              <label class="family-label" for="familyStatus">상태</label>
+              <select id="familyStatus">
+                <option value="준비 중">준비 중</option>
+                <option value="합격">합격</option>
+                <option value="취득">취득</option>
+              </select>
+            </div>
+            <div class="family-field">
+              <label class="family-label" for="familyDate">날짜</label>
+              <input id="familyDate" type="text" maxlength="40" placeholder="예: 2027.01.15" autocomplete="off">
+            </div>
+          </div>
+          <div class="family-field">
+            <label class="family-label" for="familyBodyText">내용</label>
+            <textarea id="familyBodyText" rows="4" maxlength="5000" placeholder="서율이의 기록을 남겨 주세요"></textarea>
+          </div>
+          <div class="family-field family-photo-field">
+            <span class="family-label" id="familyPhotoLabel">사진 (선택)</span>
+            <div class="family-photo-row">
+              <label class="btn btn-ghost family-photo-btn" for="familyPhotoInput">사진 고르기</label>
+              <span class="family-photo-hint" id="familyPhotoHint">JPG · PNG · WEBP · GIF · 5MB까지</span>
+            </div>
+            <input type="file" id="familyPhotoInput" class="family-file-input" accept="image/jpeg,image/png,image/webp,image/gif" aria-labelledby="familyPhotoLabel">
+            <div class="family-photo-preview" id="familyPhotoPreview" hidden>
+              <img id="familyPhotoImg" alt="선택한 사진 미리보기">
+              <button type="button" class="family-photo-remove" id="familyPhotoRemove">사진 빼기</button>
+            </div>
+          </div>
+          <p class="family-msg is-error" id="familyFormError" role="alert"></p>
+          <div class="family-form-actions">
+            <button type="submit" class="btn btn-primary" id="familySave">저장하기</button>
+            <button type="button" class="btn btn-ghost" id="familyCancelEdit" hidden>수정 취소</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="family-panel" id="familyPanelList" role="tabpanel" aria-labelledby="familyTabBtnList" hidden>
+        <p class="family-msg" id="familyListMsg" role="status" aria-live="polite"></p>
+        <div class="family-record-list" id="familyRecordList"></div>
+      </section>
+
+      <section class="family-panel" id="familyPanelCheers" role="tabpanel" aria-labelledby="familyTabBtnCheers" hidden>
+        <p class="family-msg" id="familyCheersMsg" role="status" aria-live="polite"></p>
+        <div class="family-cheer-list" id="familyCheerList"></div>
+      </section>
+    </div>
+  </section>
+</div>
 
 <script src="data.js"></script>
 <script src="app.js"></script>
