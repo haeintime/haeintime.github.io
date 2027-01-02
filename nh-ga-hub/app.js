@@ -197,17 +197,23 @@
     { id: 'other', label: '기타' }
   ];
   var ABSENCE_OPTS = ABSENCE_TYPES.filter(function (a) { return a.id !== 'none'; });
-  /* 지원요청 7항목 — cost:true(물품·다과·판촉물·A4·회식비)는 지점장·관리자·작성자 본인에게만 보인다 (#27930) */
+  /* v37 (#29692) — 교육자료·교육요청 칩을 📦 지원요청 → 🎓 교육 블록으로 이동.
+     저장은 v28 봉투(env.s 하나의 배열) 그대로 — 옛 행이 지원요청 쪽에 저장해 둔 'material'·'edu_request' 도
+     reqIsEduItem 으로 교육 항목으로 읽는다(지원요청 항목 아님 · 비용 항목 아님). */
+  var EDU_ITEMS = [
+    { id: 'material', label: '교육자료' },
+    { id: 'edu_request', label: '교육요청' }
+  ];
+  var EDU_ITEM_IDS = ['material', 'edu_request'];
+  /* 지원요청 5항목 — cost:true(물품·다과·판촉물·A4·회식비)는 지점장·관리자·작성자 본인에게만 보인다 (#27930) */
   var SUPPORT_ITEMS = [
-    { id: 'material', label: '교육자료', cost: false },
-    { id: 'edu_request', label: '교육요청', cost: false },
     { id: 'supplies', label: '물품·다과', cost: true },
     { id: 'promo', label: '판촉물', cost: true },
     { id: 'a4', label: 'A4', cost: true },
     { id: 'dinner', label: '회식비', cost: true },
     { id: 'etc', label: '기타', cost: false }
   ];
-  /* DB support_types CHECK 허용값 (스키마 무변경) — 나머지 항목은 memo 봉투에만 저장 */
+  /* DB support_types CHECK 허용값 (스키마 무변경) — 나머지 항목은 memo 봉투에만 저장 · material(교육자료)은 지금도 DB 허용값 */
   var SUPPORT_DB_IDS = ['operating_cost', 'material', 'supplies', 'promo'];
   var SUPPORT_COST_IDS = ['supplies', 'promo', 'a4', 'dinner', 'operating_cost'];
   var LEGACY_SUPPORT_LABELS = { operating_cost: '운영비' };
@@ -1590,7 +1596,15 @@
     if (onEdu) {
       h += '<div class="rf-block is-focus" data-card="edu">' +
         '<div class="rf-block-head">🎓 교육</div>' +
-        '<label class="field-label" for="rf-attendees">참석 인원</label>' +
+        /* v37 (#29692): 교육자료·교육요청 칩 — 원래 📦 지원요청에 있던 것을 🎓 교육 맨 위로 옮겼다 */
+        '<div class="rf-edu-items" data-role="edu-items">' +
+          '<label class="field-label" for="rf-edu-items-pills">교육자료 · 교육요청 <small>해당되면 선택</small></label>' +
+          '<div class="pills rf-pills rf-multi rf-wrap" id="rf-edu-items-pills" role="group" aria-label="교육자료 · 교육요청">' + EDU_ITEMS.map(function (s) {
+            var on = (f.supportItems || []).indexOf(s.id) > -1;
+            return '<button type="button" class="pill rf-edu-item' + (on ? ' active' : '') + '" data-action="rf-support-item" data-value="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + '</button>';
+          }).join('') + '</div>' +
+        '</div>' +
+        '<label class="field-label rf-edu-first" for="rf-attendees">참석 인원</label>' +
         '<div class="rf-unit rf-half"><input id="rf-attendees" class="field-input" type="number" inputmode="numeric" min="0" max="10000" placeholder="0" value="' + esc(f.attendees === '' || f.attendees == null ? '' : String(f.attendees)) + '"><span>명</span></div>' +
         '<label class="field-label rf-mt" for="rf-edu-memo">교육 반응 · 메모</label>' +
         '<textarea id="rf-edu-memo" class="field-input rf-textarea" rows="2" placeholder="예: 상품 비교 질문 많았음, 반응 좋음">' + esc(f.eduMemo || '') + '</textarea>' +
@@ -1673,7 +1687,11 @@
       payload = { type: 'visit', place: vcPlace, memo: VISIT_CHECK_MEMO, regionId: state.profile.region_id || null, branchId: f.branchId || null, nextVisit: false, date: start };
     } else {
       var isEdu = types.indexOf('edu') > -1, isAbs = types.indexOf('absence') > -1, isSup = types.indexOf('support') > -1, isOther = types.indexOf('other') > -1;
-      var items = isSup ? (f.supportItems || []).filter(function (x) { return !!x; }).slice().sort(function (x, y) { return reqSupportOrder(x) - reqSupportOrder(y); }) : [];
+      /* v37 (#29692): 교육자료·교육요청은 🎓 교육 블록 소속(교육 유형이 켜져 있을 때만 저장) · 물품·다과 등은 📦 지원요청 소속 */
+      var picked = (f.supportItems || []).filter(function (x) { return !!x; });
+      var eduPicked = isEdu ? picked.filter(reqIsEduItem) : [];
+      var supPicked = isSup ? picked.filter(function (x) { return !reqIsEduItem(x); }) : [];
+      var items = eduPicked.concat(supPicked).sort(function (x, y) { return reqSupportOrder(x) - reqSupportOrder(y); });
       var supportNote = isSup ? String(f.supportNote || '').trim() : '';
       var otherMemo = isOther ? String(f.memo || '').trim() : '';
       var eduMemo = isEdu ? String(f.eduMemo || '').trim() : '';
@@ -1766,11 +1784,20 @@
     if (n >= 1024) return Math.round(n / 1024) + 'KB';
     return n + 'B';
   }
+  /* v37 — 자료실 파일 저장소는 두 비공개 버킷: 약관(category='약관') → nh-terms, 그 밖의 자료 → nh-resources.
+     storagePath 로 state.resources 행을 찾아 버킷을 정한다 (못 찾으면 예전 그대로 약관 버킷). */
+  function resBucketForPath(path) {
+    var list = state.resources || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].storagePath === path) return list[i].category === '약관' ? 'nh-terms' : 'nh-resources';
+    }
+    return 'nh-terms';
+  }
   function signedTermUrl(path, download) {
     var key = 'term|' + path + '|' + (download || '');
     var c = SIGN_CACHE[key];
     if (c && c.exp > Date.now()) return Promise.resolve(c.url);
-    return REAL.signTerm(path, download || undefined).then(function (url) {
+    return REAL.signResource(path, resBucketForPath(path), download || undefined, 60).then(function (url) {
       SIGN_CACHE[key] = { url: url, exp: Date.now() + 52000 };
       return url;
     });
@@ -1791,9 +1818,20 @@
     }
     return null;
   }
+  function resFileExt(path) {
+    var m = String(path || '').toLowerCase().match(/\.([a-z0-9]+)(?:$|\?)/);
+    return m ? m[1] : '';
+  }
+  /* 저장할 때 브라우저가 받는 파일 이름 — 제목 + 원래 확장자 (금지문자 치환) */
+  function safeDownloadName(title, path, fallbackExt) {
+    var base = String(title || '').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!base) base = String(path || '자료').replace(/\.[a-z0-9]+$/i, '').replace(/^.*\//, '');
+    var ext = resFileExt(path) || fallbackExt || 'file';
+    return base + '.' + ext;
+  }
   function termDownloadName(path) {
     var info = termInfo(path);
-    return (info && info.title ? info.title : String(path || '약관').replace(/\.pdf$/i, '')) + '.pdf';
+    return safeDownloadName(info && info.title ? info.title : '', path, 'pdf');
   }
   function triggerDownload(url, filename) {
     var a = document.createElement('a');
@@ -1832,14 +1870,14 @@
   }
   function saveTerm(path) {
     if (!path) return;
-    if (state.mode !== 'real') { toast('로그인 후 약관을 저장할 수 있어요'); return; }
+    if (state.mode !== 'real') { toast('로그인 후 저장할 수 있어요'); return; }
     var dlName = termDownloadName(path);
-    toast('약관 저장 준비 중…');
+    toast('저장 준비 중…');
     signedTermUrl(path, dlName).then(function (url) {
       triggerDownload(url, dlName);
-      toast('약관 저장을 시작했어요');
+      toast('저장을 시작했어요');
     }).catch(function (err) {
-      toast('약관 저장 실패: ' + ((err && err.message) || err));
+      toast('저장 실패: ' + ((err && err.message) || err));
     });
   }
 
@@ -2013,13 +2051,16 @@
     for (var i = 0; i < REQ_TYPES.length; i++) if (REQ_TYPES[i].id === id) return REQ_TYPES[i];
     return { id: id, label: id, badge: 'badge-gray' };
   }
+  function reqIsEduItem(id) { return EDU_ITEM_IDS.indexOf(id) > -1; }
   function reqSupportLabel(id) {
+    for (var i = 0; i < EDU_ITEMS.length; i++) if (EDU_ITEMS[i].id === id) return EDU_ITEMS[i].label;
     for (var i = 0; i < SUPPORT_ITEMS.length; i++) if (SUPPORT_ITEMS[i].id === id) return SUPPORT_ITEMS[i].label;
     return LEGACY_SUPPORT_LABELS[id] || id;
   }
   function reqSupportOrder(id) {
-    for (var i = 0; i < SUPPORT_ITEMS.length; i++) if (SUPPORT_ITEMS[i].id === id) return i;
-    return SUPPORT_ITEMS.length;
+    for (var i = 0; i < EDU_ITEMS.length; i++) if (EDU_ITEMS[i].id === id) return i;
+    for (var i = 0; i < SUPPORT_ITEMS.length; i++) if (SUPPORT_ITEMS[i].id === id) return EDU_ITEMS.length + i;
+    return EDU_ITEMS.length + SUPPORT_ITEMS.length;
   }
   function reqIsCostItem(id) { return SUPPORT_COST_IDS.indexOf(id) > -1; }
 
@@ -2049,6 +2090,16 @@
       if (items.length || v.supportNote) types.push('support');
       if (otherMemo) types.push('other');
     }
+    /* v37 (#29692): 교육자료·교육요청(재료·요청)은 🎓 교육 항목이다.
+       · 옛 행이 📦 지원요청 쪽에만 저장해 env.t 에 'support' 만 있어도 → 교육 유형을 채워 배지·필터가 교육으로 센다.
+       · 지원요청 항목(물품·다과 등)도 지원 메모도 없이 교육 항목만 있는데 env.t 에 'support' 가 남아 있으면 그 support 는 뺀다.
+         (지점장이 아닌 사람에게 비용 항목이 가려져 support 가 빠지는 #27930 마스킹은 reqProject 에서 그대로 유지) */
+    var hasEduItem = false, hasSupItem = false;
+    for (var ii = 0; ii < items.length; ii++) { if (reqIsEduItem(items[ii])) hasEduItem = true; else hasSupItem = true; }
+    if (hasEduItem) types.push('edu');
+    if (hasEduItem && !hasSupItem && !v.supportNote && types.indexOf('support') > -1) {
+      types = types.filter(function (id) { return id !== 'support'; });
+    }
     types = REQ_TYPES.map(function (t) { return t.id; }).filter(function (id) { return types.indexOf(id) > -1; });
     var start = v.absenceStart || v.date || '';
     var end = v.absenceEnd || start;
@@ -2067,19 +2118,22 @@
   }
 
   /* 지금 로그인한 사람 기준으로 보이는 만큼만 투영 — 목록·홈 알림·카운트가 모두 이걸 쓴다.
-     비용 항목이 숨겨져 보이는 내용이 하나도 없으면 visible=false (목록·카운트에서 제외). */
+     비용 항목이 숨겨져 보이는 내용이 하나도 없으면 visible=false (목록·카운트에서 제외).
+     v37: eduItems(교육자료·교육요청 · 비용 항목 아님 · 모두에게 보임)와 visItems(지원요청 항목)를 나눠 센다. */
   function reqProject(v) {
     var m = reqModel(v);
     var seeCost = canSeeReqCost(v);
-    var visItems = m.items.filter(function (id) { return seeCost || !reqIsCostItem(id); });
-    var costHidden = visItems.length < m.items.length;
+    var eduItems = [], supItems = [];
+    for (var i = 0; i < m.items.length; i++) { if (reqIsEduItem(m.items[i])) eduItems.push(m.items[i]); else supItems.push(m.items[i]); }
+    var visItems = supItems.filter(function (id) { return seeCost || !reqIsCostItem(id); });
+    var costHidden = visItems.length < supItems.length;
     var showNote = !!m.supportNote && (!costHidden || visItems.length > 0);
     var types = m.types.filter(function (t) { return t !== 'support' || visItems.length > 0 || showNote; });
     var hasNew = !!v.hasNewActivity;
     var eduInfo = (v.eduAttendees != null) || !!m.eduMemo;
     var visible = types.length > 0 || hasNew || eduInfo || (!m.isV28 && !costHidden);
     return {
-      model: m, isV28: m.isV28, seeCost: seeCost, visItems: visItems, costHidden: costHidden, showNote: showNote,
+      model: m, isV28: m.isV28, seeCost: seeCost, visItems: visItems, eduItems: eduItems, costHidden: costHidden, showNote: showNote,
       types: types, hasNew: hasNew, absenceType: m.absenceType, hasEduReq: !!v.needsEducation, visible: visible
     };
   }
@@ -2155,10 +2209,14 @@
       badges = '<span class="badge ' + t.badge + '">' + esc(t.label) + '</span>';
     }
     var chips = [];
-    if (v.eduAttendees != null || v.eduMood) {
-      var moodTxt = v.eduMood ? ' · 반응 ' + optLabel(EDU_MOODS, v.eduMood) : '';
-      var cntTxt = v.eduAttendees != null ? '참석 ' + v.eduAttendees + '명' : '교육';
-      chips.push('<span class="rc rc-edu">🎓 ' + esc(cntTxt + moodTxt) + '</span>');
+    /* v37: 🎓 교육 칩 = 참석 · 반응 · 교육자료/교육요청(교육 항목) — 값이 없으면 기존과 같이 '교육' */
+    if (v.eduAttendees != null || v.eduMood || p.eduItems.length) {
+      var eduParts = [];
+      if (v.eduAttendees != null) eduParts.push('참석 ' + v.eduAttendees + '명');
+      if (v.eduMood) eduParts.push('반응 ' + optLabel(EDU_MOODS, v.eduMood));
+      if (v.eduAttendees == null && v.eduMood && !p.eduItems.length) eduParts.unshift('교육');
+      if (p.eduItems.length) eduParts.push(p.eduItems.map(reqSupportLabel).join(' · '));
+      chips.push('<span class="rc rc-edu">🎓 ' + esc(eduParts.join(' · ') || '교육') + '</span>');
     }
     if (p.absenceType) {
       var rng = reqRangeLabel(m.start, m.end);
@@ -2662,7 +2720,7 @@
     if (!force && PV.signUrl && PV.signExp > Date.now() + 15000) return Promise.resolve(PV.signUrl);
     if (!force && PV.signPend) return PV.signPend;
     PV.signUrl = ''; PV.signExp = 0;
-    var pend = REAL.signTerm(PV.path, '', PV_SIGN_TTL).then(function (url) {
+    var pend = REAL.signResource(PV.path, resBucketForPath(PV.path), '', PV_SIGN_TTL).then(function (url) {
       if (PV.signPend === pend) { PV.signUrl = url; PV.signExp = Date.now() + (PV_SIGN_TTL - 15) * 1000; PV.signPend = null; }
       return url;
     }, function (err) {
@@ -2763,6 +2821,8 @@
     }).then(function (doc) {
       if (PV.path !== path) { try { doc.destroy(); } catch (e) { /* 무시 */ } throw new Error('closed'); }
       PV.doc = doc; PV.docPromise = null;
+      /* v37: 약관 메타(list_term_products)에 없는 자료실 PDF 도 쪽수는 원본 PDF 에서 바로 읽는다 */
+      if (doc && doc.numPages) { PV.total = doc.numPages; pvUpdateHead(); pvUpdateBar(); }
       return doc;
     }, function (err) {
       if (PV.docPath === path) { PV.docPromise = null; PV.docPath = ''; }
@@ -2818,7 +2878,7 @@
 
   function pvUpdateHead() {
     var t = document.getElementById('pv-title');
-    if (t) t.textContent = PV.title || PV.product || '약관';
+    if (t) t.textContent = PV.title || PV.product || '자료실 문서';
     var pi = document.getElementById('pv-pageinfo');
     if (pi) pi.textContent = 'p.' + pvFmtNum(PV.page) + (PV.total ? ' / ' + pvFmtNum(PV.total) : '');
   }
@@ -3092,7 +3152,7 @@
     if (state.mode !== 'real') { toast('로그인 후 약관을 저장할 수 있어요'); return; }
     var dlName = termDownloadName(PV.path);
     toast('원본 PDF 서명 링크 발급 중…');
-    REAL.signTerm(PV.path, dlName, PV_SIGN_TTL).then(function (url) {
+    REAL.signResource(PV.path, resBucketForPath(PV.path), dlName, PV_SIGN_TTL).then(function (url) {
       triggerDownload(url, dlName);
       toast('원본 PDF 저장을 시작했어요');
     }).catch(function (err) {
@@ -3103,7 +3163,7 @@
   /* ---------- 열기 · 닫기 ---------- */
   function openPdfViewer(path, pageNo, query) {
     if (!path) return;
-    if (state.mode !== 'real') { toast('로그인 후 약관을 열 수 있어요'); return; }
+    if (state.mode !== 'real') { toast('로그인 후 문서를 열 수 있어요'); return; }
     var pg = Math.max(1, Math.floor(Number(pageNo) || 0) || 1);
     pvDestroyDoc();
     PV.forceFull = false;
@@ -3112,6 +3172,9 @@
     PV.page = pg;
     PV.total = 0; PV.versionTag = '';
     PV.title = ''; PV.product = '';
+    /* v37: 약관이 아닌 PDF(자료실 가이드·매뉴얼·인수기준)도 열 수 있다 — 제목은 자료 제목으로 시작 */
+    var info0 = termInfo(PV.path);
+    if (info0 && info0.title) PV.title = info0.title;
     PV.query = termNormalizeQuery(query == null ? '' : query);
     PV.tab = 'pdf';
     PV.zoom = 1;
@@ -3249,11 +3312,23 @@
     el.innerHTML = h;
   }
 
+  /* ---------- 본사앱(GA Share Box) 바로가기 링크 (v37 · 해인님 #29645) ----------
+     자료실 맨 위 · 최신 약관·담보 찾기 카드 바로 위에 놓는 컴팩트 외부 링크 (새 창) */
+  var HQ_APP_URL = 'https://share.nhga.today';
+  function hqAppLinkHtml() {
+    return '<a class="hq-link" href="' + HQ_APP_URL + '" target="_blank" rel="noopener noreferrer" aria-label="본사앱 GA Share Box 바로가기 — 새 창으로 열기">' +
+      '<span class="hq-link-ico" aria-hidden="true">🏢</span>' +
+      '<span class="hq-link-txt"><b>본사앱 (GA Share Box)</b><small>본사 자료 · 프로모션 · 문서 공유</small></span>' +
+      '<span class="hq-link-go">바로가기 <span aria-hidden="true">↗</span></span>' +
+    '</a>';
+  }
+
   function viewResources() {
     var isReal = state.mode === 'real';
     var h = pageHead('자료실', isReal ? '주요상품 라인업 · 약관 · 인수기준 · 분류표 · 매뉴얼 · 가이드 · 공지' : '교안 · 약관 · 리플렛 · 소식지 · 시상표 검색');
     if (isReal) {
       ensureTermProducts();
+      h += hqAppLinkHtml();
       h += termSearchCardHtml();
     }
     h += calcCtaHtml();
@@ -3304,8 +3379,8 @@
   function resGridCardHtml(r) {
     var warn = warnBadgesHtml(r.tags);
     var dateTxt = r.date ? String(r.date).slice(5).replace('-', '.') : '';
-    var isTerm = r.category === '약관' && r.storagePath;
-    return '<button type="button" class="res-gcard' + (isTerm ? ' is-term' : '') + '" data-action="open-resource" data-id="' + esc(r.id) + '">' +
+    var hasStorage = !!r.storagePath;   /* v37: 약관 외 자료도 Storage 에서 바로 열린다 */
+    return '<button type="button" class="res-gcard' + (hasStorage ? ' is-stored' : '') + '" data-action="open-resource" data-id="' + esc(r.id) + '">' +
       '<span class="res-gthumb rg-' + esc(r.category) + '">' +
         '<span class="res-gico" aria-hidden="true">' + resCatIcon(r.category) + '</span>' +
         '<span class="res-gcat">' + esc(r.category) + '</span>' +
@@ -6113,6 +6188,68 @@
     sheet.scrollTop = 0;
   }
 
+  /* =====================================================================
+     v37 — 자료실 파일 바로 열기 (2027-01-02 · 해인님 #29602/#29620)
+     · 전에는 약관만 nh-terms 에서 열고 나머지 26건은 구글 드라이브 링크로 새 창을 띄워
+       안드로이드 크롬에서 '계정 선택'이 떴다 → 26건도 비공개 버킷 nh-resources 로 옮겼다.
+     · storage_path 가 있으면(약관 포함) 앱 안에서 연다 — 구글 드라이브는 storage_path 가 없을 때만 폴백.
+       - PDF  : v30 PDF.js 인앱 뷰어 (📄 바로 열기) + 저장
+       - 이미지: 모달 안 미리보기 (탭하면 새 창에서 크게 보기) + 저장
+       - 그 밖(엑셀 등): 서명 URL 열기 + 저장
+     ===================================================================== */
+  var RES_MODAL_SEQ = 0;
+  function resKindOf(r) {
+    var ext = resFileExt((r && (r.storagePath || r.fileUrl)) || '');
+    if (ext === 'pdf') return 'pdf';
+    if (ext === 'jpg' || ext === 'jpeg' || ext === 'png' || ext === 'webp' || ext === 'gif') return 'img';
+    return 'file';
+  }
+  function resDownloadName(r) {
+    return safeDownloadName(r && r.title, (r && r.storagePath) || '', 'file');
+  }
+  function resStorageActsHtml(r, kind) {
+    if (kind === 'pdf') {
+      return '<div class="res-modal-acts">' +
+        '<button type="button" class="drive-btn term-open-btn" data-action="open-pdf" data-path="' + esc(r.storagePath) + '">📄 바로 열기</button>' +
+        '<button type="button" class="term-save-btn" data-action="save-term" data-path="' + esc(r.storagePath) + '">저장</button>' +
+      '</div>';
+    }
+    if (kind === 'img') {
+      return '<div class="res-img-wrap" id="res-img-wrap"><div class="term-loading">서명 링크 발급 중…</div></div>' +
+        '<p class="res-img-hint" id="res-img-hint" hidden>사진을 탭하면 새 창에서 크게 열려요</p>' +
+        '<div class="res-modal-acts" id="res-storage-acts"></div>';
+    }
+    return '<div class="res-modal-acts" id="res-storage-acts"><div class="term-loading">서명 링크 발급 중…</div></div>';
+  }
+  function fillResStorageActs(r, kind, seq) {
+    var dlName = resDownloadName(r);
+    Promise.all([signedTermUrl(r.storagePath, ''), signedTermUrl(r.storagePath, dlName)]).then(function (urls) {
+      if (seq !== RES_MODAL_SEQ) return;
+      if (kind === 'img') {
+        var wrap = document.getElementById('res-img-wrap');
+        if (wrap) wrap.innerHTML = '<a class="res-img-link" href="' + esc(urls[0]) + '" target="_blank" rel="noopener noreferrer" aria-label="새 창에서 크게 보기">' +
+          '<img class="res-img" src="' + esc(urls[0]) + '" alt="' + esc(r.title) + '"></a>';
+        var hint = document.getElementById('res-img-hint');
+        if (hint) hint.hidden = false;
+      }
+      var acts = document.getElementById('res-storage-acts');
+      if (!acts) return;
+      if (kind === 'img') {
+        acts.innerHTML = '<a class="drive-btn term-open-btn" href="' + esc(urls[1]) + '" download="' + esc(dlName) + '">저장</a>';
+      } else {
+        acts.innerHTML = '<a class="drive-btn term-open-btn" href="' + esc(urls[0]) + '" target="_blank" rel="noopener noreferrer">' + ICONS.external + '<span>열기</span></a>' +
+          '<a class="term-save-btn" href="' + esc(urls[1]) + '" download="' + esc(dlName) + '">저장</a>';
+      }
+    }).catch(function (err) {
+      if (seq !== RES_MODAL_SEQ) return;
+      var errHtml = '<div class="term-error">파일 링크를 발급하지 못했어요.<br>' + esc((err && err.message) || '') + '</div>';
+      var wrap = document.getElementById('res-img-wrap');
+      if (wrap) wrap.innerHTML = errHtml;
+      var acts = document.getElementById('res-storage-acts');
+      if (acts) acts.innerHTML = kind === 'img' ? '' : errHtml;
+    });
+  }
+
   function openResourceModal(id) {
     var r = null;
     for (var i = 0; i < state.resources.length; i++) {
@@ -6122,12 +6259,17 @@
     var modal = document.getElementById('resource-modal');
     if (state.mode === 'real') {
       var warn = warnBadgesHtml(r.tags);
-      var isTerm = r.category === '약관' && !!r.storagePath;
-      var saveUrl = (!isTerm && r.fileUrl) ? driveSaveUrl(r.fileUrl) : '';
+      /* v37: 약관만이 아니라 Storage(nh-terms · nh-resources)에 올린 모든 자료를 앱 안에서 연다 */
+      var hasStorage = !!r.storagePath;
+      var kind = hasStorage ? resKindOf(r) : '';
+      var saveUrl = (!hasStorage && r.fileUrl) ? driveSaveUrl(r.fileUrl) : '';
       var prevMeta = [];
       if (r.date) prevMeta.push(String(r.date).replace(/-/g, '.'));
       if (r.pages) prevMeta.push(r.pages + '쪽');
       if (r.fileSizeBytes) prevMeta.push(fmtFileSize(r.fileSizeBytes));
+      var actsHtml = hasStorage
+        ? resStorageActsHtml(r, kind)
+        : (r.fileUrl ? '<div class="res-modal-acts"><a class="drive-btn" href="' + esc(r.fileUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.external + '<span>열기</span></a>' + (saveUrl ? '<a class="term-save-btn" href="' + esc(saveUrl) + '" target="_blank" rel="noopener noreferrer" download>저장</a>' : '') + '</div>' : '');
       modal.innerHTML =
         '<div class="modal-top"><span class="cat-badge cat-' + esc(r.category) + '">' + esc(r.category) + '</span>' +
           '<button type="button" class="icon-close" data-action="close-modal" aria-label="닫기">×</button></div>' +
@@ -6141,14 +6283,14 @@
         '<p class="modal-summary">' + esc(r.summary) + '</p>' +
         (r.body && r.body.length ? '<div class="modal-body"><b>목차</b><ul>' + r.body.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul></div>' : '') +
         ((r.tags && r.tags.length) ? '<div class="modal-tags">' + r.tags.map(function (t) { return '<span class="modal-tag">#' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
-        (isTerm
-          ? '<div class="res-modal-acts"><button type="button" class="drive-btn term-open-btn" data-action="open-term" data-path="' + esc(r.storagePath) + '">📄 바로 열기</button><button type="button" class="term-save-btn" data-action="save-term" data-path="' + esc(r.storagePath) + '">저장</button></div>'
-          : (r.fileUrl ? '<div class="res-modal-acts"><a class="drive-btn" href="' + esc(r.fileUrl) + '" target="_blank" rel="noopener noreferrer">' + ICONS.external + '<span>열기</span></a>' + (saveUrl ? '<a class="term-save-btn" href="' + esc(saveUrl) + '" target="_blank" rel="noopener noreferrer" download>저장</a>' : '') + '</div>' : '')) +
+        actsHtml +
         '<button type="button" class="modal-close-btn" data-action="close-modal">닫기</button>' +
-        '<p class="modal-note">' + (isTerm ? '로그인한 직원만 열 수 있어요 · 60초 동안 유효한 링크' : '구글 드라이브에서 열기' + (r.date ? ' · ' + esc(r.date) : '')) + '</p>';
+        '<p class="modal-note">' + (hasStorage ? '로그인한 직원만 열 수 있어요 · 60초 동안 유효한 링크' : '구글 드라이브에서 열기' + (r.date ? ' · ' + esc(r.date) : '')) + '</p>';
       document.getElementById('modal-backdrop').classList.add('open');
       document.body.classList.add('sheet-open');
       scheduleHistorySync();
+      RES_MODAL_SEQ += 1;
+      if (hasStorage && kind !== 'pdf') fillResStorageActs(r, kind, RES_MODAL_SEQ);
       return;
     }
     modal.innerHTML =
@@ -6447,6 +6589,7 @@
       /* ----- 약관(nh-terms) · 시상안(nh-awards) ----- */
       case 'open-term': openTermModal(el.getAttribute('data-path')); break;
       case 'save-term': saveTerm(el.getAttribute('data-path')); break;
+      case 'open-pdf': openPdfViewer(el.getAttribute('data-path'), 1, ''); break;   /* v37: 자료실 PDF 도 인앱 PDF.js 뷰어로 */
       case 'open-award': openAward(el.getAttribute('data-award')); break;
       case 'award-page': awardView.pageIdx = Number(el.getAttribute('data-idx')) || 0; renderAwardModal(); break;
       case 'award-save': saveAwardPage(); break;

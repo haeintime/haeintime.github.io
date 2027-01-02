@@ -1019,6 +1019,9 @@ window.GA_SUPABASE = {
   /* seconds 생략 시 60초(기존) · v30 인앱 PDF 뷰어는 300초 서명 링크를 쓴다 */
   function signTerm(path, download, seconds) { return signStorage('nh-terms', path, seconds || 60, download); }
   function signAward(path, download) { return signStorage('nh-awards', path, 120, download); }
+  /* v37 — 자료실 일반 파일(약관 외)은 비공개 버킷 nh-resources, 약관은 기존 nh-terms.
+     어느 버킷인지는 호출하는 app.js 가 정한다(약관 → nh-terms, 나머지 → nh-resources). */
+  function signResource(path, bucket, download, seconds) { return signStorage(bucket || 'nh-resources', path, seconds || 60, download); }
   function deleteVisit(id) {
     return sb().from('visit_logs').delete().eq('id', id).then(function (r) { return unwrap(r, 'visit_logs.delete'); });
   }
@@ -1299,6 +1302,7 @@ window.GA_SUPABASE = {
     deleteExtraAddress: deleteExtraAddress,
     signTerm: signTerm,
     signAward: signAward,
+    signResource: signResource,
     fetchPremiumCalc: fetchPremiumCalc,
     searchKcd: searchKcd,
     searchTermPages: searchTermPages,
